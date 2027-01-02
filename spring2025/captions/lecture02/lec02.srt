@@ -1,0 +1,8909 @@
+1
+00:00:17,170 --> 00:00:19,670
+OK, let's get started.
+好，我们开始吧。
+
+2
+00:00:19,670 --> 00:00:20,990
+Thanks for showing up.
+感谢大家来上课。
+
+3
+00:00:20,990 --> 00:00:22,015
+I know it's super late,
+我知道现在已经很晚了，
+
+4
+00:00:22,015 --> 00:00:24,325
+but... Here we go.
+不过……那我们开始吧。
+
+5
+00:00:24,325 --> 00:00:24,470
+OK.
+好。
+
+6
+00:00:27,430 --> 00:00:29,230
+OK, so this is CS 168.
+好，这是 CS 168。
+
+7
+00:00:29,230 --> 00:00:29,870
+Second lecture.
+第二讲。
+
+8
+00:00:29,870 --> 00:00:32,580
+It's all about the internet design principles.
+主要讲互联网设计原则。
+
+9
+00:00:32,580 --> 00:00:35,695
+So, to start off with today,
+那么，今天一开始，
+
+10
+00:00:35,695 --> 00:00:38,265
+I just want to set the stage for what today's all about.
+我想先为今天整堂课的内容做个铺垫。
+
+11
+00:00:38,265 --> 00:00:41,085
+Last time, we showed you how the internet was built.
+上次我们讲了互联网是如何构建的。
+
+12
+00:00:41,085 --> 00:00:43,660
+We told you things like, here are some layers.
+我们说过这样一些话，比如，这里有若干层。
+
+13
+00:00:43,660 --> 00:00:46,030
+And Layer 3 provides best effort.
+第三层提供尽力而为的服务。
+
+14
+00:00:46,030 --> 00:00:49,230
+And routers understand the first three layers,
+路由器理解前三层，
+
+15
+00:00:49,230 --> 00:00:52,365
+and end hosts understand all five layers.
+终端主机理解全部五层。
+
+16
+00:00:52,365 --> 00:00:57,690
+So, we kind of just told you that this is how the internet was built, and you trusted us.
+所以我们基本上只是告诉你们，互联网就是这样构建的，而你们相信了我们。
+
+17
+00:00:57,690 --> 00:00:58,950
+That was how the internet was built,
+互联网就是这样构建的，
+
+18
+00:00:58,950 --> 00:01:00,360
+and everything was great.
+一切都很美好。
+
+19
+00:01:00,360 --> 00:01:03,005
+So today's question is not how, but why?
+所以今天的问题不是如何，而是为什么？
+
+20
+00:01:03,005 --> 00:01:05,180
+Why did we make all those choices?
+我们为什么做出所有这些选择？
+
+21
+00:01:05,180 --> 00:01:08,745
+Who was it that decided that Layer 3 is all about best effort,
+是谁决定第三层就是尽力而为，
+
+22
+00:01:08,745 --> 00:01:11,610
+and that Layer 3 provides no reliability guarantees?
+而且第三层没有可靠性保证？
+
+23
+00:01:11,610 --> 00:01:14,925
+Who was it that decided that there are these five layers,
+是谁决定有这五层，
+
+24
+00:01:14,925 --> 00:01:17,195
+and that they're built in this particular way?
+并且它们是以这种特定方式构建的？
+
+25
+00:01:17,195 --> 00:01:20,145
+And are there other ways that we could have designed the internet?
+我们是否可以用其他方式设计互联网？
+
+26
+00:01:20,145 --> 00:01:22,820
+So today's all about asking the question of why?
+所以今天就是要问为什么？
+
+27
+00:01:22,820 --> 00:01:24,095
+We know how the internet works.
+我们知道互联网是如何工作的。
+
+28
+00:01:24,095 --> 00:01:26,215
+We've got a good high level picture of it,
+我们对此已经有了一个很好的宏观认识，
+
+29
+00:01:26,215 --> 00:01:30,950
+and today's all about trying to dissect why all these choices were made.
+而今天我们要做的就是剖析为什么当初会做出这些选择。
+
+30
+00:01:32,370 --> 00:01:34,565
+So, why do we even need to think about this?
+那么，我们为什么需要思考这个问题呢？
+
+31
+00:01:34,565 --> 00:01:36,840
+Why can't we just say, well, someone built it,
+为什么我们不能直接说，嗯，有人把它建好了，
+
+32
+00:01:36,840 --> 00:01:39,280
+and it works, so why don't we just use that?
+而且它能用，那我们为什么不用它呢？
+
+33
+00:01:39,280 --> 00:01:41,815
+So, what's cool about the internet is,
+所以，互联网酷的地方在于，
+
+34
+00:01:41,815 --> 00:01:42,970
+as we mentioned last time,
+正如我们上次提到的，
+
+35
+00:01:42,970 --> 00:01:44,710
+it's a unique design challenge.
+它是一个独特的设计挑战。
+
+36
+00:01:44,710 --> 00:01:49,370
+There were a lot of problems that were not solved until people developed the internet.
+有很多问题直到人们开发出互联网才得到解决。
+
+37
+00:01:49,370 --> 00:01:52,435
+For example, how do you handle failures at scale?
+例如，如何应对大规模故障？
+
+38
+00:01:52,435 --> 00:01:55,060
+No one really thought about that until the internet,
+直到互联网出现，才有人真正考虑这个问题，
+
+39
+00:01:55,060 --> 00:01:57,735
+and in the process of designing the internet,
+而在设计互联网的过程中，
+
+40
+00:01:57,735 --> 00:01:59,120
+trying out different things,
+尝试各种不同的方案时，
+
+41
+00:01:59,120 --> 00:02:01,500
+some things worked, and some things didn't.
+有些奏效了，有些没奏效。
+
+42
+00:02:01,500 --> 00:02:08,470
+We actually learned a lot of lessons that are nowadays used in modern systems like cloud services, AI training, etc.
+我们实际上吸取了很多经验教训，如今这些经验被用于云服务、AI 训练等现代系统。
+
+43
+00:02:08,470 --> 00:02:13,530
+So, any sort of modern distributed system borrows lessons from the internet.
+所以，任何现代分布式系统都借鉴了互联网的经验。
+
+44
+00:02:13,530 --> 00:02:18,240
+So, if we go back and really understand why people built the internet, the way that they did,
+因此，如果我们回过头来，真正理解人们当初为何构建互联网、他们构建互联网的方式，
+
+45
+00:02:18,240 --> 00:02:22,090
+it can maybe teach us some lessons about how we built systems today.
+这或许能给我们一些关于如今如何构建系统的启示。
+
+46
+00:02:22,090 --> 00:02:27,555
+So, that's going to be a useful thing as we go back and think about how the internet was built.
+所以，当我们回顾并思考互联网是如何构建的。
+
+47
+00:02:27,555 --> 00:02:29,790
+So, here are some of the questions we might ask about,
+那么，我们可能会问一些问题，比如，
+
+48
+00:02:29,790 --> 00:02:33,750
+how do you build systems that are really big and really complex like the internet?
+如何构建像互联网这样庞大而复杂的系统？
+
+49
+00:02:33,750 --> 00:02:36,400
+So, how do you prioritize the goals?
+那么，如何确定目标的优先级？
+
+50
+00:02:36,400 --> 00:02:37,890
+Everyone has different goals.
+每个人都有不同的目标。
+
+51
+00:02:37,890 --> 00:02:39,735
+Some people want to watch a video,
+有些人想看视频，
+
+52
+00:02:39,735 --> 00:02:43,295
+some people want to send data to compute things.
+有些人想发送数据来进行计算。
+
+53
+00:02:43,295 --> 00:02:46,375
+So, how do you prioritize different users and their goals?
+那么，你如何区分不同用户及其目标的优先级？
+
+54
+00:02:46,375 --> 00:02:48,500
+What are the constraints that we have to deal with?
+我们必须应对的约束条件有哪些？
+
+55
+00:02:48,500 --> 00:02:52,320
+How do we take this really big problem and break it into smaller pieces?
+我们如何把这么大的问题拆解成更小的问题？
+
+56
+00:02:52,320 --> 00:02:54,135
+What abstractions do we need?
+我们需要哪些抽象？
+
+57
+00:02:54,135 --> 00:02:55,850
+What are the trade-offs that we have to consider?
+我们必须考虑哪些权衡？
+
+58
+00:02:55,850 --> 00:03:01,890
+So, all of these are things that we are going to learn as we design the internet and the
+所以，这些都是我们在设计互联网时要学习的东西，而且
+
+59
+00:03:01,890 --> 00:03:04,715
+lessons that we learn can be used for other systems as well.
+我们学到的经验也可以用于其他系统。
+
+60
+00:03:04,715 --> 00:03:10,090
+So, this is why we're thinking about the why and not just telling you how the internet works.
+所以，这就是为什么我们要思考“为什么”，而不仅仅是告诉你互联网是如何工作的。
+
+61
+00:03:10,090 --> 00:03:14,950
+So, there are seven internet design principles that we've identified and we'll go through
+所以，我们已经确定了七项互联网设计原则，我们将逐一介绍
+
+62
+00:03:14,950 --> 00:03:17,815
+each one one by one and we'll focus on a few of them today.
+我们会逐一讲解，今天重点讲其中几个。
+
+63
+00:03:17,815 --> 00:03:21,435
+But before we do that, I just want to point out that these are guidelines.
+但在那之前，我想先说明，这些只是指导原则。
+
+64
+00:03:21,435 --> 00:03:24,450
+So, it's not like somebody came along and said, these are the rules.
+并不是说有人跑来规定：这些就是规则。
+
+65
+00:03:24,450 --> 00:03:26,620
+If you don't follow them, you're in trouble.
+如果不遵守，你就有麻烦了。
+
+66
+00:03:26,620 --> 00:03:29,465
+No one really said these are the rules that we have to follow,
+其实没人说过这些是我们必须遵守的规则，
+
+67
+00:03:29,465 --> 00:03:33,280
+but these are kind of the principles that people have settled on over time.
+但这些算是人们久而久之达成的一些原则。
+
+68
+00:03:33,280 --> 00:03:37,450
+And even today, there are people who are questioning some of these principles and saying,
+甚至到了今天，仍有人质疑其中一些原则，并说，
+
+69
+00:03:37,450 --> 00:03:41,635
+what if we broke this principle and tried to do things differently?
+那如果打破这条原则，尝试不同的做法呢？
+
+70
+00:03:41,635 --> 00:03:44,055
+How would that affect the current design of the internet?
+这会对当前互联网的设计产生什么影响？
+
+71
+00:03:44,055 --> 00:03:45,425
+Could we make things better?
+我们能让事情变得更好吗？
+
+72
+00:03:45,425 --> 00:03:47,270
+What are the trade-offs if we break these rules?
+如果打破这些规则，会有什么取舍？
+
+73
+00:03:47,270 --> 00:03:49,555
+So, these are not unbreakable rules.
+所以，这些并不是不可打破的规则。
+
+74
+00:03:49,555 --> 00:03:56,845
+People will bend them and try to work around them just to see what happens and sometimes it works, sometimes it doesn't.
+人们会变通这些规则，试图绕过它们，看看会发生什么，而有时这样行得通，有时行不通。
+
+75
+00:03:56,845 --> 00:04:04,110
+But these are kind of guiding principles that will help us think about the internet and other similar design tasks.
+但这些算是一些指导原则，能帮助我们思考互联网以及其他类似的设计任务。
+
+76
+00:04:04,110 --> 00:04:05,410
+So, let's go through each one.
+那么，我们逐一来看。
+
+77
+00:04:05,410 --> 00:04:07,775
+So, the first one is decentralized control.
+首先，是去中心化控制。
+
+78
+00:04:07,775 --> 00:04:11,710
+As I mentioned last time, there is no one mastermind running the internet.
+正如我上次提到的，并没有一个幕后主使在操控互联网。
+
+79
+00:04:11,710 --> 00:04:15,810
+It's not like there's a single computer somewhere and it's thinking really hard and
+并不是说某处有一台单独的计算机，它在拼命思考，然后
+
+80
+00:04:15,810 --> 00:04:18,085
+it's running all of the internet for you.
+为你运行整个互联网。
+
+81
+00:04:18,085 --> 00:04:19,830
+There's no such computer like that.
+不存在那样一台计算机。
+
+82
+00:04:19,830 --> 00:04:22,310
+So, the internet is distributed.
+所以，互联网是分布式的。
+
+83
+00:04:22,310 --> 00:04:26,860
+Every network device, every router, every host, is thinking all by itself.
+每一个网络设备、每一个路由器、每一台主机都在独立思考和运作。
+
+84
+00:04:26,860 --> 00:04:28,610
+And by talking to its neighbors,
+通过和邻居交流，
+
+85
+00:04:28,610 --> 00:04:32,815
+it's somehow forming the overall network that's the internet.
+它不知怎么地就形成了整个网络，也就是互联网。
+
+86
+00:04:32,815 --> 00:04:34,540
+So, there is no central mastermind.
+所以，不存在中央主脑。
+
+87
+00:04:34,540 --> 00:04:37,830
+That's a principle that we found out as we designed the internet.
+这是我们在设计互联网时发现的一个原则。
+
+88
+00:04:37,830 --> 00:04:38,750
+But there are alternatives.
+但也有其他方案。
+
+89
+00:04:38,750 --> 00:04:40,790
+So, for example, later in the class,
+比如，在之后的课程中，
+
+90
+00:04:40,790 --> 00:04:45,995
+we'll see something called software defined networking where a bunch of people got together and said, well,
+我们会看到一种叫软件定义网络的东西，有一群人聚在一起说，好吧，
+
+91
+00:04:45,995 --> 00:04:47,675
+why does it have to be like this?
+为什么非得这样？
+
+92
+00:04:47,675 --> 00:04:49,590
+What if there was a central mastermind?
+如果有中央主脑会怎样？
+
+93
+00:04:49,590 --> 00:04:50,905
+How would that change things?
+那会带来什么变化？
+
+94
+00:04:50,905 --> 00:04:55,360
+And so, later we'll see an alternative design where there is a central mastermind.
+所以之后我们会看到一个替代设计，其中有一个中央主控者。
+
+95
+00:04:55,360 --> 00:04:56,800
+And then some people came back and said,
+然后有些人回来提出，
+
+96
+00:04:56,800 --> 00:04:59,385
+actually, the version with the mastermind is good,
+其实有主控者的版本不错，
+
+97
+00:04:59,385 --> 00:05:03,510
+but what if we moved it back to decentralization and had less of a mastermind?
+但如果我们把它改回去中心化、减少主控者会怎样？
+
+98
+00:05:03,510 --> 00:05:05,675
+So, this one is still being debated.
+所以这一点仍在争论。
+
+99
+00:05:05,675 --> 00:05:07,455
+But on the modern internet,
+但在现代互联网上，
+
+100
+00:05:07,455 --> 00:05:08,730
+I think it's safe to say,
+我认为可以稳妥地说，
+
+101
+00:05:08,730 --> 00:05:11,265
+there is no one computer doing all the work.
+没有哪一台计算机承担所有工作。
+
+102
+00:05:11,265 --> 00:05:13,005
+The work is being distributed.
+工作是被分散完成的。
+
+103
+00:05:13,005 --> 00:05:14,765
+We also saw best effort.
+我们还了解了尽力而为服务。
+
+104
+00:05:14,765 --> 00:05:16,805
+That's another internet design principle.
+这是互联网的另一个设计原则。
+
+105
+00:05:16,805 --> 00:05:20,830
+And we mentioned last time that at Layer 3, routers only offer best effort.
+上次我们提到，在第三层，路由器只提供尽力而为服务。
+
+106
+00:05:20,830 --> 00:05:22,385
+That was the design choice.
+那是一种设计选择。
+
+107
+00:05:22,385 --> 00:05:24,630
+And we could have come up with an alternative one.
+我们本可以想出另一种方案。
+
+108
+00:05:24,630 --> 00:05:26,225
+We could have said, actually,
+我们本可以说，实际上，
+
+109
+00:05:26,225 --> 00:05:27,550
+Layer 3 gives you reliability.
+第三层能为你提供可靠性。
+
+110
+00:05:27,550 --> 00:05:30,440
+It guarantees that packets are sent.
+它保证数据包会被发送。
+
+111
+00:05:30,440 --> 00:05:35,870
+And we'll see why you might have chosen the best effort service model later today when we
+今天晚些时候我们会明白，为什么你可能会选择尽力而为服务模型，当我们
+
+112
+00:05:35,870 --> 00:05:38,205
+talk about the end to end principle.
+谈谈端到端原则。
+
+113
+00:05:38,205 --> 00:05:41,380
+But that's another internet design principle.
+但那是另一个互联网设计原则。
+
+114
+00:05:41,380 --> 00:05:43,570
+Okay, so moving right along.
+好，我们继续往下讲。
+
+115
+00:05:43,570 --> 00:05:46,395
+Another one that, again, it's a principle.
+另一个，同样，它是一条原则。
+
+116
+00:05:46,395 --> 00:05:49,330
+It's not an unbreakable rule; it's 'route around trouble.'
+不是不可打破的规则，而是绕开故障
+
+117
+00:05:49,330 --> 00:05:52,570
+So, if something goes down, like a router goes down,
+所以，如果某个东西宕机了，比如路由器宕机了，
+
+118
+00:05:52,570 --> 00:05:55,950
+it shouldn't be the case that the entire internet stops working.
+不应该出现整个互联网都停止工作的情况。
+
+119
+00:05:55,950 --> 00:06:01,090
+Be kind of silly if my computer crashed and suddenly nobody can use the internet.
+要是我的电脑死机了，突然所有人都上不了网，那就太荒唐了。
+
+120
+00:06:01,090 --> 00:06:03,420
+So the network has to be able to handle failures.
+因此，网络必须能够应对故障。
+
+121
+00:06:03,420 --> 00:06:05,860
+And in particular, if the router goes down,
+特别是，如果路由器发生故障，
+
+122
+00:06:05,860 --> 00:06:10,650
+packets should still be able to reach their destination just by taking different paths.
+数据包应当仍能通过不同的路径到达目的地。
+
+123
+00:06:10,650 --> 00:06:12,185
+And when we talk about routing,
+当我们讨论路由时，
+
+124
+00:06:12,185 --> 00:06:14,285
+we'll see this principle in action a lot.
+我们会经常看到这个原则的实际应用。
+
+125
+00:06:14,285 --> 00:06:15,970
+There's a lot of things that we have to do.
+有许多事情我们需要做。
+
+126
+00:06:15,970 --> 00:06:18,910
+So that even if individual routers go down,
+以便即使个别路由器出现故障，
+
+127
+00:06:18,910 --> 00:06:20,510
+the internet still works,
+互联网仍然能够运行，
+
+128
+00:06:20,510 --> 00:06:23,170
+packets can still find their way toward their destination.
+数据包仍能找到通往目的地的路径。
+
+129
+00:06:24,330 --> 00:06:26,915
+Number four, this one we saw last time as well.
+第四点，这个我们上次也提到过。
+
+130
+00:06:26,915 --> 00:06:31,075
+So routers are not responsible for what's inside the packets.
+所以路由器不负责数据包里面有什么。
+
+131
+00:06:31,075 --> 00:06:33,675
+All that they do is they look at the Layer 3 header,
+它们所做的只是查看第三层报头，
+
+132
+00:06:33,675 --> 00:06:36,245
+they say, okay, this is going to Bob's building.
+然后说，好，这是发往鲍勃大楼的。
+
+133
+00:06:36,245 --> 00:06:37,755
+So I'm going to forward it this way,
+所以我会往这个方向转发，
+
+134
+00:06:37,755 --> 00:06:41,525
+because this is the way to get closer to Bob's building.
+因为这条路能更接近鲍勃大楼。
+
+135
+00:06:41,525 --> 00:06:42,150
+And that's it.
+就这样。
+
+136
+00:06:42,150 --> 00:06:44,585
+Routers don't really care about the data inside.
+路由器并不真正关心里面的数据。
+
+137
+00:06:44,585 --> 00:06:47,920
+They don't care about the letters that Alice and Bob are exchanging.
+它们不关心爱丽丝和鲍勃交换的信件。
+
+138
+00:06:47,920 --> 00:06:50,205
+So sometimes we call that dumb infrastructure.
+所以有时我们把它叫作“哑基础设施。”
+
+139
+00:06:50,205 --> 00:06:51,935
+The routers don't have to think that hard.
+路由器不必费太多脑筋。
+
+140
+00:06:51,935 --> 00:06:53,920
+They just have to forward packets.
+它们只需要转发数据包。
+
+141
+00:06:53,920 --> 00:06:57,195
+And later in this class we'll see why this is good for performance.
+稍后在这门课中我们会看到为什么这对性能有好处。
+
+142
+00:06:57,195 --> 00:07:01,750
+You can imagine routers perform better when they only have to look at the packet and
+你可以想象，当路由器只需要查看数据包并
+
+143
+00:07:01,750 --> 00:07:03,065
+forward it instantly.
+立即转发时，性能会更好。
+
+144
+00:07:03,065 --> 00:07:05,340
+They don't have to think too hard about what's inside.
+它们不必费心思考里面有什么。
+
+145
+00:07:05,340 --> 00:07:06,870
+But again, there are alternatives.
+但同样，还有其他选择。
+
+146
+00:07:06,870 --> 00:07:09,410
+So for example, nowadays people might say,
+所以例如，如今人们可能会说，
+
+147
+00:07:09,410 --> 00:07:10,550
+actually, you know what?
+其实，你知道吗？
+
+148
+00:07:10,550 --> 00:07:15,490
+It might be good if routers open up the packets and look at the payloads inside and
+这样可能会更好：如果路由器打开数据包，查看里面的有效载荷
+
+149
+00:07:15,490 --> 00:07:17,945
+look at the letters that Alice and Bob are exchanging.
+并查看 Alice 和 Bob 正在交换的信件。
+
+150
+00:07:17,945 --> 00:07:20,150
+Because if this packet is malicious,
+因为如果这个数据包是恶意的，
+
+151
+00:07:20,150 --> 00:07:22,930
+it's got an attack inside or it's got a virus.
+它里面可能藏有攻击或病毒。
+
+152
+00:07:22,930 --> 00:07:27,955
+Maybe the routers should know about that and drop the packet or alert the users.
+也许路由器应该知道这一点，并丢弃该数据包或提醒用户。
+
+153
+00:07:27,955 --> 00:07:33,590
+So an alternative might be the routers being smarter and detecting attacks and things like that.
+所以另一种方案可能是让路由器更智能，能够检测攻击或者类似的情况。
+
+154
+00:07:33,590 --> 00:07:36,435
+So again, alternatives exist.
+所以，替代方案是存在的。
+
+155
+00:07:36,435 --> 00:07:39,635
+One we're going to talk about a lot today is the end to end principle,
+我们今天要重点讨论的一个方案是端到端原则，
+
+156
+00:07:39,635 --> 00:07:44,885
+or we're going to reason why it is that we put all the layers at the end hosts.
+或者我们要论证为什么把所有层都放在端主机上。
+
+157
+00:07:44,885 --> 00:07:46,980
+And the routers only have layers one through three.
+而路由器只有第一层到第三层。
+
+158
+00:07:46,980 --> 00:07:49,725
+So lots on that later today.
+所以今天晚些时候会详细讲很多。
+
+159
+00:07:49,725 --> 00:07:51,705
+And there's two more layering.
+还有两个分层。
+
+160
+00:07:51,705 --> 00:07:53,650
+We've seen this one a lot already from last time.
+上次我们已经见过很多次了。
+
+161
+00:07:53,650 --> 00:07:59,830
+Remember everyone relies on services from the Layer below them and they provide services to the Layer above them.
+记住，每一层都依赖下一层提供的服务，同时它们也提供服务给上一层。
+
+162
+00:07:59,830 --> 00:08:04,240
+And this is great because it means that different communities can work on different layers.
+这很棒，因为这意味着不同的社区可以致力于不同的层。
+
+163
+00:08:04,240 --> 00:08:07,280
+So for example, if you work in the hardware community,
+所以举个例子，如果你在硬件社区工作，
+
+164
+00:08:07,280 --> 00:08:11,465
+you can spend a lot of work and develop new standards at layers one and two.
+你可以花很多精力在第一层和第二层开发新标准。
+
+165
+00:08:11,465 --> 00:08:17,680
+And you don't really disturb the application developers who are coming up with new protocols at Layer 7.
+而且你不会真正打扰到那些正在提出新的第七层协议的应用开发者。
+
+166
+00:08:17,680 --> 00:08:20,935
+So everyone can innovate at the same time at different layers.
+这样大家就能在不同层同时创新。
+
+167
+00:08:20,935 --> 00:08:21,600
+That's great.
+这很棒。
+
+168
+00:08:21,600 --> 00:08:23,275
+It's something we saw last time.
+这是我们上次看到过的。
+
+169
+00:08:23,275 --> 00:08:24,460
+But later in the class,
+但之后在课上，
+
+170
+00:08:24,460 --> 00:08:26,550
+we're actually going to see protocols that break this.
+我们实际上会看到打破这一点的协议。
+
+171
+00:08:26,550 --> 00:08:27,580
+Let's say, you know what?
+假设有人说：“你知道吗？
+
+172
+00:08:27,580 --> 00:08:29,660
+It's nice that the layers are separate.
+各层分开是挺好。
+
+173
+00:08:29,660 --> 00:08:33,570
+But what if we actually thought about layers seven and four together?
+但如果我们把第七层和第四层放在一起考虑呢？
+
+174
+00:08:33,570 --> 00:08:35,490
+We made it like one mega layer.
+把它们做成一个超级层。
+
+175
+00:08:35,490 --> 00:08:37,010
+That's four and seven together.
+那就是把第四层和第七层合在一起。
+
+176
+00:08:37,010 --> 00:08:40,770
+And it turns out that might be useful if you're trying to optimize for performance.
+事实证明，如果你想优化性能，这可能会很有用。
+
+177
+00:08:40,770 --> 00:08:42,130
+So near the end of the class,
+所以在这门课快结束时，
+
+178
+00:08:42,130 --> 00:08:45,060
+we'll see something called QUIC.
+我们会看到一个叫 QUIC 的东西。
+
+179
+00:08:45,060 --> 00:08:47,800
+That's an alternative where they broke this...
+那是另一种方案，他们打破了这一。
+
+180
+00:08:47,800 --> 00:08:52,210
+And finally, we will see today is the narrow waist.
+最后，我们今天还会看到窄腰结构。
+
+181
+00:08:52,210 --> 00:08:54,395
+And basically, it's a fancy way of saying,
+基本上，这是一种更花哨的说法，
+
+182
+00:08:54,395 --> 00:08:56,240
+there's one Layer 3 protocol.
+意思是只有一种第三层协议。
+
+183
+00:08:56,240 --> 00:08:59,650
+And that's important for making sure that everyone speaks the same language.
+这对于确保所有人使用同一种语言很重要。
+
+184
+00:08:59,650 --> 00:09:01,630
+So those are the seven principles.
+以上就是这七条原则。
+
+185
+00:09:01,630 --> 00:09:03,610
+You're going to see them throughout the class.
+整个课程中你都会看到它们。
+
+186
+00:09:03,610 --> 00:09:06,820
+So it's okay if they don't perfectly make sense just yet.
+所以如果它们现在还不是完全说得通，也没关系。
+
+187
+00:09:06,820 --> 00:09:11,050
+But just know that these are some things that the people who built the internet spend a
+但只需知道，构建互联网的人在这些事情上花了
+
+188
+00:09:11,050 --> 00:09:12,010
+lot of time thinking about.
+大量时间去思考。
+
+189
+00:09:15,750 --> 00:09:16,190
+Questions?
+有问题吗？
+
+190
+00:09:19,450 --> 00:09:24,080
+That's... Okay, so I'm not going to go through all seven principles in great detail today.
+这……好吧，我今天不会详细讲解全部七项原则。
+
+191
+00:09:24,080 --> 00:09:26,740
+Again, they will pop up over and over throughout the class.
+再说一遍，它们会在整个课程中反复出现。
+
+192
+00:09:26,740 --> 00:09:28,355
+But I will call out two of them.
+但我会特别提到其中两条。
+
+193
+00:09:28,355 --> 00:09:33,050
+The narrow waist and the end to end principle because they will bring out some interesting
+也就是窄腰和端到端原则，因为它们会引出一些有趣的
+
+194
+00:09:33,050 --> 00:09:37,070
+questions about internet design that we wanted to talk about.
+关于互联网设计的问题，这些是我们想讨论的。
+
+195
+00:09:37,070 --> 00:09:39,880
+We'll start with this narrow waist principle.
+我们先从这个窄腰原则讲起。
+
+196
+00:09:39,880 --> 00:09:43,330
+So something that I kind of didn't mention in a lot of detail last time,
+这一点我上次没有详细提到，
+
+197
+00:09:43,330 --> 00:09:48,315
+but is important is that multiple protocols can exist at every layer.
+但很重要：每一层都可以存在多种协议。
+
+198
+00:09:48,315 --> 00:09:49,900
+So it's not like at Layer 7,
+所以并不是说在第七层，
+
+199
+00:09:49,900 --> 00:09:51,270
+you only have one choice.
+你只有一个选择。
+
+200
+00:09:51,270 --> 00:09:53,190
+There's actually lots of different protocols.
+实际上有很多不同的协议。
+
+201
+00:09:53,190 --> 00:09:56,320
+There's S-M-T-P, for sending emails,
+有用于发送电子邮件的 SMTP，
+
+202
+00:09:56,320 --> 00:09:59,265
+there's H-T-T-P, there's N-T-P,
+有 HTTP，有 NTP，
+
+203
+00:09:59,265 --> 00:10:00,270
+whatever that is.
+不管那是什么。
+
+204
+00:10:00,270 --> 00:10:01,630
+So you don't need to know what these are.
+所以你不需要知道这些都是什么。
+
+205
+00:10:01,630 --> 00:10:05,320
+But basically, there's lots of different things you can do at Layer 7.
+但基本上，在第七层有很多不同的事情可以做。
+
+206
+00:10:05,320 --> 00:10:08,180
+Lots of different pieces of software that you can run.
+有很多不同的软件可以运行。
+
+207
+00:10:08,180 --> 00:10:10,515
+And likewise, you have a choice at Layer 4,
+同样，在第四层你有选择，
+
+208
+00:10:10,515 --> 00:10:11,965
+you have a choice at Layer 2,
+在第二层你有选择，
+
+209
+00:10:11,965 --> 00:10:13,375
+you have a choice at Layer 1.
+在第一层你也有选择。
+
+210
+00:10:13,375 --> 00:10:15,550
+So all of these different layers,
+所以对于所有这些不同的层，
+
+211
+00:10:15,550 --> 00:10:18,165
+you have a choice of what protocol you want to use.
+你可以选择想使用什么协议。
+
+212
+00:10:18,165 --> 00:10:20,480
+And if two people want to communicate,
+如果两个人想进行通信，
+
+213
+00:10:20,480 --> 00:10:23,550
+they can agree on their own stack of protocols.
+他们可以商定使用自己的协议栈。
+
+214
+00:10:23,550 --> 00:10:25,540
+So maybe Alice and Bob say,
+所以也许爱丽丝和鲍勃会说，
+
+215
+00:10:25,540 --> 00:10:27,270
+we're going to use N-T-P,
+我们将使用 N-T-P，
+
+216
+00:10:27,270 --> 00:10:28,640
+which runs over U-D-P,
+它运行在 U-D-P 之上，
+
+217
+00:10:28,640 --> 00:10:30,790
+which runs over IP, which runs over Wi-Fi.
+U-D-P 运行在 IP 之上，IP 运行在 Wi-Fi 之上。
+
+218
+00:10:30,790 --> 00:10:33,035
+Which runs over radio waves.
+Wi-Fi 运行在无线电波之上。
+
+219
+00:10:33,035 --> 00:10:34,675
+They can choose that stack,
+他们可以选择那个协议栈，
+
+220
+00:10:34,675 --> 00:10:37,180
+or maybe another pair of users says,
+或者另一对用户说，
+
+221
+00:10:37,180 --> 00:10:39,155
+actually, we're going to use S-M-T-P,
+实际上，我们要用 S-M-T-P，
+
+222
+00:10:39,155 --> 00:10:41,970
+which runs over TCP, which runs over IP,
+它运行在 TCP 之上，TCP 运行在 IP 之上，
+
+223
+00:10:41,970 --> 00:10:43,310
+which runs over Ethernet,
+IP 运行在以太网上，
+
+224
+00:10:43,310 --> 00:10:45,050
+which runs over copper wire.
+以太网运行在铜线上。
+
+225
+00:10:45,050 --> 00:10:45,690
+That's great.
+那太好了。
+
+226
+00:10:45,690 --> 00:10:46,950
+You can choose that too.
+你也可以选那个。
+
+227
+00:10:46,950 --> 00:10:49,890
+So you can choose any stack that you want.
+所以你可以选择任何你想要的协议栈。
+
+228
+00:10:49,890 --> 00:10:51,395
+There are some constraints.
+不过有一些限制。
+
+229
+00:10:51,395 --> 00:10:54,165
+Like for example, Ethernet is a Layer 2 protocol.
+比如，以太网是第二层协议。
+
+230
+00:10:54,165 --> 00:10:55,880
+That's for wired connections.
+它用于有线连接。
+
+231
+00:10:55,880 --> 00:10:58,090
+So you would use wires at Layer 1.
+所以第一层你会用线缆。
+
+232
+00:10:58,090 --> 00:11:02,765
+It'd be kind of weird if you used Ethernet and somehow used radio waves.
+如果你用以太网却不知怎么用了无线电波，那就挺奇怪的。
+
+233
+00:11:02,765 --> 00:11:03,930
+Not an important detail,
+这不是什么重要细节，
+
+234
+00:11:03,930 --> 00:11:07,060
+but someone last time asked about Layer 2 and Layer 1.
+但上次有人问到了第二层和第一层。
+
+235
+00:11:07,060 --> 00:11:09,450
+Some Layer 2 protocols are connected,
+有些第二层协议是相连的，
+
+236
+00:11:09,450 --> 00:11:13,075
+or closely related to their corresponding Layer 1 protocol,
+或与其对应的第一层协议密切相关，
+
+237
+00:11:13,075 --> 00:11:15,040
+which is kind of what this is showing.
+这大概就是这里所展示的。
+
+238
+00:11:15,040 --> 00:11:17,350
+Not an important detail, kind of a digression.
+这不是重要细节，算是题外话。
+
+239
+00:11:17,350 --> 00:11:18,695
+But the important thing is,
+但重要的是，
+
+240
+00:11:18,695 --> 00:11:20,595
+two hosts, if they want to communicate,
+两台主机如果想通信，
+
+241
+00:11:20,595 --> 00:11:23,055
+they can agree on a stack of protocols,
+它们可以商定一套协议栈，
+
+242
+00:11:23,055 --> 00:11:24,770
+and they can use that stack of protocols.
+然后使用那套协议栈。
+
+243
+00:11:24,770 --> 00:11:28,635
+And different pairs of users can pick different stacks.
+不同的用户对可以选择不同的协议栈。
+
+244
+00:11:28,635 --> 00:11:31,245
+So it's not like everyone has to use the same stack.
+所以并不是每个人都必须使用相同的协议栈。
+
+245
+00:11:31,245 --> 00:11:33,770
+But if you stare at the stack a little closely,
+但如果你再仔细看看这个协议栈，
+
+246
+00:11:33,770 --> 00:11:36,820
+there is one layer where you don't get a choice.
+有一层你是没有选择的。
+
+247
+00:11:36,820 --> 00:11:38,075
+So, you know, at Layer 2,
+所以，你知道，在第二层，
+
+248
+00:11:38,075 --> 00:11:40,885
+you have these choices and more that we haven't shown.
+你有这些选择，还有更多我们没展示出来的。
+
+249
+00:11:40,885 --> 00:11:43,210
+But there's one layer where you don't get a choice.
+但有一层你是没有选择的。
+
+250
+00:11:43,210 --> 00:11:45,515
+That is Layer 3.
+那就是第三层。
+
+251
+00:11:45,515 --> 00:11:46,750
+There is no choice here.
+这里没有选择。
+
+252
+00:11:46,750 --> 00:11:50,015
+You have to use IP, Internet Protocol.
+你必须使用 IP，也就是互联网协议。
+
+253
+00:11:50,015 --> 00:11:52,430
+That is the only choice at Layer 3.
+这是第三层唯一的选择。
+
+254
+00:11:52,430 --> 00:11:54,895
+And this is the narrow waist that people talk about.
+这就是人们所说的窄腰。
+
+255
+00:11:54,895 --> 00:11:56,325
+You stare at this picture,
+你盯着这张图，
+
+256
+00:11:56,325 --> 00:11:58,370
+and see kind of the narrows in the middle,
+会看到中间有点窄，
+
+257
+00:11:58,370 --> 00:12:01,125
+that's the narrow waist that you're looking at right there.
+那就是你看到的窄腰部分。
+
+258
+00:12:01,125 --> 00:12:04,315
+And this is important because as we said from last time,
+这很重要，因为正如我们上次所说，
+
+259
+00:12:04,315 --> 00:12:06,825
+the Internet is lots of different companies,
+互联网是许多不同的公司，
+
+260
+00:12:06,825 --> 00:12:09,350
+machines, users talking to each other.
+机器、用户互相通信。
+
+261
+00:12:09,350 --> 00:12:12,620
+And if everyone spoke different languages,
+如果每个人都讲不同的语言，
+
+262
+00:12:12,620 --> 00:12:15,770
+there would just be no way to connect everyone up together.
+那就根本无法把所有人连接起来。
+
+263
+00:12:15,770 --> 00:12:18,430
+Like if AT&T had one stack of protocols,
+就像如果 AT&T 有一套协议栈，
+
+264
+00:12:18,430 --> 00:12:21,320
+and Verizon had a totally different stack of protocols,
+而 Verizon 有一套完全不同的协议栈，
+
+265
+00:12:21,320 --> 00:12:22,615
+we would be out of luck.
+那我们就没辙了。
+
+266
+00:12:22,615 --> 00:12:27,510
+There's no way for packets to travel between Verizon and AT&T.
+数据包就无法在 Verizon 和 AT&T 之间传输。
+
+267
+00:12:27,510 --> 00:12:29,810
+So it's important that in our stack,
+所以重要的是，在我们的协议栈中，
+
+268
+00:12:29,810 --> 00:12:34,670
+there is this one convergence point where everyone speaks the same protocol,
+有一个汇聚点，所有人都使用相同的协议，
+
+269
+00:12:34,670 --> 00:12:35,885
+the same language.
+同一种语言。
+
+270
+00:12:35,885 --> 00:12:40,725
+So this way, even if Verizon has a packet and we have to forward to AT&T,
+这样一来，即使 Verizon 有一个数据包，而我们必须转发给 AT&T，
+
+271
+00:12:40,725 --> 00:12:46,415
+that's no problem because the packets eventually get sent over IP.
+也没问题，因为这些数据包最终会通过 IP 发送出去。
+
+272
+00:12:46,415 --> 00:12:49,480
+And that's a protocol that everyone understands.
+而这是所有人都能理解的协议。
+
+273
+00:12:49,480 --> 00:12:51,300
+So it's very important that here,
+所以这里非常重要的是，
+
+274
+00:12:51,300 --> 00:12:52,510
+there's only one choice.
+只有一个选择。
+
+275
+00:12:52,510 --> 00:12:54,795
+If we had tons of different choices,
+如果我们有大量不同的选择，
+
+276
+00:12:54,795 --> 00:12:57,385
+we'd get totally incompatible stacks.
+就会得到完全不兼容的协议栈。
+
+277
+00:12:57,385 --> 00:12:58,455
+This is good.
+这是好事。
+
+278
+00:12:58,455 --> 00:13:01,065
+This ensures that when routers want to forward packets,
+这确保了当路由器想要转发数据包时，
+
+279
+00:13:01,065 --> 00:13:03,720
+everyone is using IP to forward packets.
+所有人都在使用 IP 来转发数据包。
+
+280
+00:13:03,720 --> 00:13:06,115
+We can forward things between different companies,
+我们可以在不同公司之间转发数据，
+
+281
+00:13:06,115 --> 00:13:07,425
+between different users,
+在不同用户之间，
+
+282
+00:13:07,425 --> 00:13:08,640
+between different countries,
+在不同国家之间，
+
+283
+00:13:08,640 --> 00:13:10,990
+but everyone knows what IP is.
+但每个人都知道 IP 是什么。
+
+284
+00:13:10,990 --> 00:13:13,225
+That's what it means to have a narrow waist.
+这就是窄腰的意思。
+
+285
+00:13:13,225 --> 00:13:14,170
+You're staring at it.
+你正盯着它看。
+
+286
+00:13:16,650 --> 00:13:18,010
+Any thoughts on the narrow waist?
+对窄腰有什么想法吗？
+
+287
+00:13:21,730 --> 00:13:22,300
+Yeah.
+嗯。
+
+288
+00:13:22,300 --> 00:13:24,000
+Yeah, that's a good question, too.
+嗯，这也是个好问题。
+
+289
+00:13:24,000 --> 00:13:25,960
+So why does it have to appear on Layer 3?
+那为什么它必须出现在第三层？
+
+290
+00:13:25,960 --> 00:13:27,910
+I mean, I guess you could have put it somewhere else,
+我是说，我想你本可以把它放在别的地方，
+
+291
+00:13:27,910 --> 00:13:30,560
+too, but Layer 3 is where people chose to put it.
+也可以，但第三层是人们选择放置它的地方。
+
+292
+00:13:30,560 --> 00:13:32,220
+That's kind of my best answer.
+这大概是我最好的回答了。
+
+293
+00:13:32,220 --> 00:13:34,420
+I mean, Layer 3 is also the internetwork layer.
+我是说，第三层也是网络互联的地方。
+
+294
+00:13:34,420 --> 00:13:37,225
+That's the Layer where different networks connect to each other.
+这一层是不同网络相互连接的地方。
+
+295
+00:13:37,225 --> 00:13:39,710
+So that might be a good argument for why you put it there.
+所以这可能是把它放在那里的一个有力理由。
+
+296
+00:13:39,710 --> 00:13:41,230
+But yeah, you got me.
+不过好吧，你把我问住了。
+
+297
+00:13:41,230 --> 00:13:42,370
+That's a good question.
+这是个好问题。
+
+298
+00:13:42,370 --> 00:13:43,030
+OK.
+好。
+
+299
+00:13:45,950 --> 00:13:46,630
+OK.
+好。
+
+300
+00:13:46,630 --> 00:13:51,585
+Something else while we're staring at this diagram is when you have packets,
+我们看着这张图时，还有一点：当你拿到数据包时，
+
+301
+00:13:51,585 --> 00:13:54,220
+remember from last time that when you receive a packet,
+还记得上次说过，当你收到一个数据包时，
+
+302
+00:13:54,220 --> 00:13:56,605
+it has all of the headers wrapped around it.
+它外面包裹着所有首部。
+
+303
+00:13:56,605 --> 00:13:59,595
+And then you send the packet up to higher layers.
+然后你把数据包发送到更高层。
+
+304
+00:13:59,595 --> 00:14:02,455
+And every time you send the packet up to a higher layer,
+每次你把数据包发送到更高层时，
+
+305
+00:14:02,455 --> 00:14:03,775
+it unwraps a header.
+它就会拆掉一个报头。
+
+306
+00:14:03,775 --> 00:14:04,590
+That's from last time.
+那是上次讲的内容。
+
+307
+00:14:04,590 --> 00:14:06,240
+So you receive a packet,
+所以你收到一个数据包，
+
+308
+00:14:06,240 --> 00:14:08,435
+it's a bunch of ones and zeros on the wire.
+它只是线路上的一堆 0 和 1。
+
+309
+00:14:08,435 --> 00:14:10,355
+And then you unwrap a header,
+然后你拆掉一个报头，
+
+310
+00:14:10,355 --> 00:14:11,565
+send it up to Layer 2,
+把它发送到第二层，
+
+311
+00:14:11,565 --> 00:14:13,320
+Layer 2 unwraps its header,
+第二层拆掉它的报头，
+
+312
+00:14:13,320 --> 00:14:14,595
+sends it to Layer 3,
+发送到第三层，
+
+313
+00:14:14,595 --> 00:14:16,825
+unwraps a header, unwraps unwraps,
+解封装报头，层层解封装，
+
+314
+00:14:16,825 --> 00:14:18,440
+and they get to the very top.
+最终到达最顶层。
+
+315
+00:14:18,440 --> 00:14:21,165
+But if you stare at this narrow waist architecture,
+但如果你仔细观察这套狭窄的协议栈架构，
+
+316
+00:14:21,165 --> 00:14:24,285
+there's kind of a problem once you reach these higher layers.
+一旦到达这些更高的层级，就会遇到一些问题。
+
+317
+00:14:24,285 --> 00:14:27,090
+So let's say you're at Layer 3 and you unwrap the packet.
+假设你现在处于第三层，正在解封装数据包。
+
+318
+00:14:27,090 --> 00:14:32,420
+Now, there's a TCP protocol and there's a UDP protocol.
+这里有一个 TCP 协议，还有一个 UDP 协议。
+
+319
+00:14:32,420 --> 00:14:35,815
+And you can think of these as different programs running on your computer.
+你可以把它们想象成运行在你电脑上的不同程序。
+
+320
+00:14:35,815 --> 00:14:40,085
+Which of these two programs do you use to process this packet?
+那么你该用这两个程序中的哪一个来处理这个数据包呢？
+
+321
+00:14:40,085 --> 00:14:41,925
+Is this packet a TCP packet,
+这个数据包是 TCP 数据包吗，
+
+322
+00:14:41,925 --> 00:14:45,000
+which means we should have the TCP code process it?
+也就是说应该由 TCP 代码来处理它吗？
+
+323
+00:14:45,000 --> 00:14:46,575
+Or is it a UDP packet,
+还是说它是一个 UDP 数据包，
+
+324
+00:14:46,575 --> 00:14:48,510
+which means the UDP code should process it?
+意味着应该由 UDP 代码来处理呢？
+
+325
+00:14:48,510 --> 00:14:54,530
+And likewise, once the packet reaches TCP and TCP unwraps its Layer 4 header,
+同样地，当数据包到达 TCP 层，TCP 解开它的四层头部后，
+
+326
+00:14:54,530 --> 00:15:01,190
+how does TCP know that it should pass the packet up to the HTTP code and not the SMTP code
+TCP 如何知道应该将数据包向上传递给 HTTP 代码，而不是 SMTP 代码
+
+327
+00:15:01,190 --> 00:15:02,955
+or some other piece of code?
+或是其他某段代码呢？
+
+328
+00:15:02,955 --> 00:15:06,920
+So it's kind of like when I work my way up this stack,
+所以这有点像我在这个协议栈中向上层推进时，
+
+329
+00:15:06,920 --> 00:15:10,740
+there are these points where I'm not really sure which path to take.
+会遇到一些我不太确定该走哪条路径的节点。
+
+330
+00:15:10,740 --> 00:15:11,615
+Should I go this way?
+我应该走这条路吗？
+
+331
+00:15:11,615 --> 00:15:12,510
+Should I go this way?
+还是那条路呢？
+
+332
+00:15:12,510 --> 00:15:13,855
+And likewise with TCP,
+TCP 的情况也是如此，
+
+333
+00:15:13,855 --> 00:15:14,605
+should I go this way?
+我该走这条路吗？
+
+334
+00:15:14,605 --> 00:15:15,520
+Should I go this way?
+我该走这条路吗？
+
+335
+00:15:15,520 --> 00:15:23,150
+So we need something to tell the IP protocol or the TCP protocol which way to send the
+所以我们需要某种机制，告诉 IP 协议或 TCP 协议该往哪边发送
+
+336
+00:15:23,150 --> 00:15:25,325
+packet as it goes further up the stack.
+数据包，让它继续沿协议栈向上传递。
+
+337
+00:15:25,325 --> 00:15:28,960
+What's the next protocol that should handle this packet?
+接下来该由哪个协议来处理这个数据包？
+
+338
+00:15:28,960 --> 00:15:30,725
+So this is the problem we have to solve.
+这就是我们要解决的问题。
+
+339
+00:15:30,725 --> 00:15:33,070
+It's got a name, it's called demultiplexing.
+它有个名字，叫解复用。
+
+340
+00:15:33,070 --> 00:15:37,050
+I have multiple choices and I need to narrow it down to just one.
+我有多个选择，需要把它缩小到只有一个。
+
+341
+00:15:37,050 --> 00:15:39,225
+So demultiplexing says,
+所以解复用的意思是，
+
+342
+00:15:39,225 --> 00:15:41,490
+I need to know which way this packet goes.
+我需要知道这个数据包该往哪边走。
+
+343
+00:15:41,490 --> 00:15:43,120
+And the way we're going to solve this is,
+我们解决这个问题的方法是，
+
+344
+00:15:43,120 --> 00:15:44,630
+well we have this header already.
+嗯，我们已经有了这个报头。
+
+345
+00:15:44,630 --> 00:15:47,945
+The header tells us a lot of useful information about this packet.
+报头告诉了我们很多关于这个数据包的有用信息。
+
+346
+00:15:47,945 --> 00:15:52,990
+And maybe another useful piece of information might be which way this packet should be
+也许另一条有用的信息是，这个数据包应该往哪个方向
+
+347
+00:15:52,990 --> 00:15:53,510
+passed up.
+向上传递。
+
+348
+00:15:53,510 --> 00:15:55,720
+So for example, at Layer 3,
+举个例子，在第三层，
+
+349
+00:15:55,720 --> 00:15:58,780
+IP, we can add a new header field that says,
+也就是 IP 层，我们可以添加一个新的报头字段，表明，
+
+350
+00:15:58,780 --> 00:16:01,845
+this packet is a TCP packet.
+这个数据包是一个 TCP 数据包。
+
+351
+00:16:01,845 --> 00:16:03,635
+So when you unwrap this header,
+所以当你拆开这个报头时，
+
+352
+00:16:03,635 --> 00:16:06,150
+all the stuff inside in blue and purple,
+里面所有蓝色和紫色的内容，
+
+353
+00:16:06,150 --> 00:16:09,710
+this should be passed to the TCP code to process.
+这应该交给 TCP 代码来处理。
+
+354
+00:16:09,710 --> 00:16:11,295
+This is a TCP header,
+这是一个 TCP 头部，
+
+355
+00:16:11,295 --> 00:16:13,350
+send it to TCP, they will handle it.
+把它交给 TCP，它会处理。
+
+356
+00:16:13,350 --> 00:16:16,255
+Or maybe the packet is a UDP packet.
+或者这个数据包是 UDP 包。
+
+357
+00:16:16,255 --> 00:16:18,185
+In that case, the header would say,
+在这种情况下，头部会标明，
+
+358
+00:16:18,185 --> 00:16:21,060
+actually the thing inside is a UDP packet.
+里面其实是一个 UDP 包。
+
+359
+00:16:21,060 --> 00:16:22,725
+So when you unwrap this header,
+所以当你拆开这个头部时，
+
+360
+00:16:22,725 --> 00:16:29,190
+please send this code to the UDP protocol and the UDP protocol will process this packet accordingly.
+请把这个代码发送给 UDP 协议，UDP 协议会相应地处理这个数据包。
+
+361
+00:16:29,190 --> 00:16:31,345
+So that's called demultiplexing,
+这就是所谓的解复用，
+
+362
+00:16:31,345 --> 00:16:35,350
+and the way it's implemented at Layer 3 is you add a new header field,
+而在第三层的实现方式是，添加一个新的首部字段，
+
+363
+00:16:35,350 --> 00:16:37,120
+one that we didn't have before,
+一个以前没有的字段，
+
+364
+00:16:37,120 --> 00:16:43,810
+we have it now, and it basically tells you what's the next layer protocol that needs to process this packet.
+现在有了它，它基本上会告诉你下一层需要用什么协议来处理这个数据包。
+
+365
+00:16:43,810 --> 00:16:49,190
+And so this way, we now know which way the packet needs to get passed up when you reach the end host.
+这样一来，当数据包到达终端主机时，我们就知道它需要往哪个方向向上传递。
+
+366
+00:16:49,190 --> 00:16:53,910
+Does it go to the TCP code, the UDP code, the demultiplexing field tells us.
+是交给 TCP 代码，还是 UDP 代码？解复用字段会告诉我们。
+
+367
+00:16:55,390 --> 00:16:59,060
+Okay, and it turns out the same idea works at Layer 4.
+好，事实证明同样的思路在第四层也适用。
+
+368
+00:16:59,060 --> 00:17:01,300
+So at Layer 4, you get this packet,
+所以在第四层，你拿到这个数据包时，
+
+369
+00:17:01,300 --> 00:17:03,330
+and you can't really tell who this is for,
+而且你根本无法判断这是给谁的，
+
+370
+00:17:03,330 --> 00:17:06,200
+is this for HTTP, is this for SMTP,
+这是给 HTTP 用的，还是给 SMTP 用的，
+
+371
+00:17:06,200 --> 00:17:08,860
+we're actually going to be even more specific here,
+我们在这里实际上要更具体一些，
+
+372
+00:17:08,860 --> 00:17:10,690
+and instead of just saying a protocol,
+而不是仅仅说一个协议，
+
+373
+00:17:10,690 --> 00:17:13,650
+we're actually going to identify a specific application.
+我们实际上要识别一个具体的应用程序。
+
+374
+00:17:13,650 --> 00:17:15,850
+So for example, you can think of,
+所以举个例子，你可以想一下，
+
+375
+00:17:15,850 --> 00:17:18,250
+well, my computer, it's running a couple things right now,
+嗯，我的电脑现在正在运行几个程序，
+
+376
+00:17:18,250 --> 00:17:20,635
+it's running Firefox to show you the slides,
+它正在运行 Firefox 来给你展示幻灯片，
+
+377
+00:17:20,635 --> 00:17:23,530
+it's running Zoom to record this lecture,
+它正在运行 Zoom 来录制这个讲座，
+
+378
+00:17:23,530 --> 00:17:27,855
+it's probably running other things like an email client to send and receive emails.
+它可能还在运行其他东西，比如一个电子邮件客户端来收发邮件。
+
+379
+00:17:27,855 --> 00:17:30,645
+So my computer's running a lot of programs.
+所以我的电脑运行着很多程序。
+
+380
+00:17:30,645 --> 00:17:34,030
+And when my TCP protocol receives a packet,
+当我的 TCP 协议收到一个数据包时，
+
+381
+00:17:34,030 --> 00:17:37,765
+it needs to know, should this packet be passed to Firefox?
+它需要知道，这个数据包应该传给 Firefox 吗？
+
+382
+00:17:37,765 --> 00:17:39,390
+Is this a packet for Firefox?
+这是给 Firefox 的数据包吗？
+
+383
+00:17:39,390 --> 00:17:41,530
+Is this a packet for the email client?
+这是给邮件客户端的数据包吗？
+
+384
+00:17:41,530 --> 00:17:44,930
+Is this a packet for the Slack messaging client?
+这是给 Slack 消息客户端的数据包吗？
+
+385
+00:17:44,930 --> 00:17:48,120
+So that's something else we need to demultiplex as well.
+所以这也是我们需要分用的另一件事。
+
+386
+00:17:48,120 --> 00:17:52,945
+So not only are we demultiplexing the next protocol to handle this packet,
+所以我们不仅是在分用下一个协议来处理这个数据包，
+
+387
+00:17:52,945 --> 00:17:59,010
+but at Layer 7, we're actually demultiplexing the next application to process this packet.
+而且在第七层，我们实际上是在分用下一个应用程序来处理这个数据包。
+
+388
+00:17:59,010 --> 00:18:04,930
+And the way that we're going to label these applications is we'll just give each one a number.
+而我们给这些应用程序打标签的方式，就是给每个应用程序一个编号。
+
+389
+00:18:04,930 --> 00:18:08,455
+So for example, maybe Firefox is number 40,000.
+举个例子，Firefox 的编号可能是 40,000。
+
+390
+00:18:08,455 --> 00:18:11,355
+And the email client is number 50,000.
+电子邮件客户端的编号是 50,000。
+
+391
+00:18:11,355 --> 00:18:14,090
+And the Slack messaging app is number 60,000.
+Slack 即时通讯应用的编号是 60,000。
+
+392
+00:18:14,090 --> 00:18:16,500
+So somehow we pick some numbers.
+所以我们以某种方式挑选一些编号。
+
+393
+00:18:16,500 --> 00:18:17,885
+And then in the header field,
+然后在头部字段中，
+
+394
+00:18:17,885 --> 00:18:25,690
+the header has a field that tells us which application this packet is meant for.
+头部中有一个字段，用来告诉我们这个数据包是发给哪个应用的。
+
+395
+00:18:25,690 --> 00:18:27,840
+So for example, if I receive a packet,
+举个例子，如果我收到一个数据包，
+
+396
+00:18:27,840 --> 00:18:31,020
+and it says the packet is going to port 40,000,
+上面写着这个数据包要发往端口 40,000，
+
+397
+00:18:31,020 --> 00:18:32,985
+well then my TCP code knows,
+那么我的 TCP 代码就知道，
+
+398
+00:18:32,985 --> 00:18:34,680
+okay, this is for Firefox.
+好的，这是给 Firefox 的。
+
+399
+00:18:34,680 --> 00:18:36,165
+So I unwrap the header,
+所以我拆开包头，
+
+400
+00:18:36,165 --> 00:18:37,525
+I take this stuff in purple,
+取出紫色标记的部分，
+
+401
+00:18:37,525 --> 00:18:38,750
+and I send it to Firefox.
+然后发送给 Firefox。
+
+402
+00:18:38,750 --> 00:18:42,625
+Or if I get a packet that says to port 60,000,
+或者如果我收到一个发往 60,000 端口的数据包，
+
+403
+00:18:42,625 --> 00:18:44,525
+I think, okay, that's Slack.
+我想，好的，那是 Slack 的。
+
+404
+00:18:44,525 --> 00:18:47,370
+So what I should do is I should unwrap this header,
+所以我应该做的是拆开这个包头，
+
+405
+00:18:47,370 --> 00:18:49,285
+and send this packet over to Slack,
+把这个数据包发送给 Slack，
+
+406
+00:18:49,285 --> 00:18:52,310
+and then Slack will process whatever it is in purple.
+然后 Slack 会处理紫色标记的内容。
+
+407
+00:18:52,310 --> 00:18:55,800
+So that's what these port numbers are as we call them.
+所以这就是我们所说的端口号的作用。
+
+408
+00:18:55,800 --> 00:19:00,570
+They're ways to identify different applications on a single computer.
+它们是识别单台计算机上不同应用程序的方法。
+
+409
+00:19:00,570 --> 00:19:02,950
+And then we can use those port numbers to demultiplex.
+然后我们可以用这些端口号来进行解复用。
+
+410
+00:19:02,950 --> 00:19:05,570
+When you receive a packet at Layer 4,
+当你在第四层收到一个数据包时，
+
+411
+00:19:05,570 --> 00:19:10,430
+this allows us to send it to the correct end application at Layer 7.
+这让我们能把它发送到第七层正确的终端应用程序。
+
+412
+00:19:13,030 --> 00:19:16,860
+So here's an analogy if ports don't make sense yet.
+所以如果端口还不太好理解，这里打个比方。
+
+413
+00:19:16,860 --> 00:19:18,640
+So what is the port?
+那么什么是端口？
+
+414
+00:19:18,640 --> 00:19:22,970
+Maybe another way of putting it is it allows us to distinguish between applications on the
+也许另一种说法是，它让我们能够区分
+
+415
+00:19:22,970 --> 00:19:23,860
+same computer.
+同一台计算机上的应用程序。
+
+416
+00:19:23,860 --> 00:19:27,825
+So if you think about Firefox and my email program,
+所以如果你想想 Firefox 和我的电子邮件程序，
+
+417
+00:19:27,825 --> 00:19:29,230
+both of them are on my computer,
+它们两个都在我的计算机上，
+
+418
+00:19:29,230 --> 00:19:31,610
+which means they have the same IP address.
+这意味着它们有相同的 IP 地址。
+
+419
+00:19:31,610 --> 00:19:33,540
+My computer has an IP address.
+我的电脑有一个 IP 地址。
+
+420
+00:19:33,540 --> 00:19:35,910
+They both get sent to the same IP address.
+它们都被发送到同一个 IP 地址。
+
+421
+00:19:35,910 --> 00:19:41,040
+So how do I know whether the packet is for the mail client or for Firefox?
+那么我怎么知道这个数据包是给邮件客户端还是给 Firefox 的？
+
+422
+00:19:41,040 --> 00:19:43,330
+Well, that's where the port number comes in.
+嗯，这就是端口号发挥作用的地方。
+
+423
+00:19:43,330 --> 00:19:45,450
+Each application has a different port number.
+每个应用程序都有不同的端口号。
+
+424
+00:19:45,450 --> 00:19:48,260
+It allows us to distinguish between the two applications,
+它让我们能够区分这两个应用程序，
+
+425
+00:19:48,260 --> 00:19:52,130
+even though they have the same Layer 3 IP address.
+尽管它们有相同的第三层 IP 地址。
+
+426
+00:19:52,130 --> 00:19:54,465
+So the analogy that I will come up with,
+所以我要提出的类比，
+
+427
+00:19:54,465 --> 00:19:56,730
+based on our favorite postal analogy,
+是基于我们最喜欢的邮政类比，
+
+428
+00:19:56,730 --> 00:19:58,655
+is think about room numbers.
+想想房间号。
+
+429
+00:19:58,655 --> 00:20:00,475
+So let's say you have a housemate.
+假设你有一个室友。
+
+430
+00:20:00,475 --> 00:20:03,460
+It's two of you, you're living in the same house or the same apartment.
+你们两个人住在同一栋房子或同一间公寓里。
+
+431
+00:20:03,460 --> 00:20:06,085
+That means you both have the same street address.
+这意味着你们俩的街道地址是一样的。
+
+432
+00:20:06,085 --> 00:20:08,430
+So if someone sends a letter to your house,
+所以如果有人往你家寄信，
+
+433
+00:20:08,430 --> 00:20:11,670
+your street address, how do we know is it for you?
+寄到你的街道地址，我们怎么知道是给你的？
+
+434
+00:20:11,670 --> 00:20:13,030
+Is it for your housemate?
+还是给你室友的？
+
+435
+00:20:13,030 --> 00:20:14,340
+We don't know who it's for.
+我们不知道是给谁的。
+
+436
+00:20:14,340 --> 00:20:18,870
+And the way we're going to fix this is we're going to add room numbers inside of your house.
+而解决这个问题的办法，就是在你们的房子里加上房间号。
+
+437
+00:20:18,870 --> 00:20:20,690
+So you're going to go to your room and tape [a number on the door].
+所以你要去你的房间贴 [房间号]。
+
+438
+00:20:20,690 --> 00:20:22,950
+Okay, my room is room 40,000
+好的，我的房间是 40000 号
+
+439
+00:20:22,950 --> 00:20:25,685
+and my buddy's room is room 50,000.
+我伙伴的房间是 50000 号。
+
+440
+00:20:25,685 --> 00:20:27,850
+And this way, when we send and receive mail,
+这样一来，当我们发送和接收邮件时，
+
+441
+00:20:27,850 --> 00:20:29,050
+the mail will say, well,
+邮件上会写着，嗯，
+
+442
+00:20:29,050 --> 00:20:31,640
+actually, this is for room 50,000.
+实际上，这是给 50000 号房间的。
+
+443
+00:20:31,640 --> 00:20:33,810
+And you think, okay, that's my buddy's room.
+然后你想，好吧，那是我伙伴的房间。
+
+444
+00:20:33,810 --> 00:20:34,845
+It's not for me.
+不是给我的。
+
+445
+00:20:34,845 --> 00:20:39,180
+Or, okay, this letter's got a port number of 40,000.
+或者，好吧，这封信的端口号是 40000。
+
+446
+00:20:39,180 --> 00:20:39,820
+So it's for me.
+所以它是给我的。
+
+447
+00:20:39,820 --> 00:20:41,005
+That's my room number.
+那是我的房间号。
+
+448
+00:20:41,005 --> 00:20:46,690
+So another way of thinking of these ports is to room numbers within the same house or the same building.
+所以，理解这些端口的另一种方式，是把它们想成同一栋房子或同一座大楼里的房间号。
+
+449
+00:20:47,890 --> 00:20:51,405
+So to extend this analogy just a little bit more,
+那么，把这个类比再稍微延伸一下，
+
+450
+00:20:51,405 --> 00:20:55,745
+something we should point out is that port numbers actually exist on all the machines.
+我们应该指出的是，端口号实际上存在于所有机器上。
+
+451
+00:20:55,745 --> 00:20:57,340
+So not just my computer,
+所以不只是我的电脑，
+
+452
+00:20:57,340 --> 00:20:59,275
+which has a bunch of applications running,
+上面运行着一堆应用程序，
+
+453
+00:20:59,275 --> 00:21:01,120
+but also like public servers.
+还包括公共服务器。
+
+454
+00:21:01,120 --> 00:21:02,915
+So for example, YouTube,
+比如 YouTube，
+
+455
+00:21:02,915 --> 00:21:06,930
+there must be some computer over in Google's building that's running YouTube.
+在谷歌的大楼里肯定有某台电脑在运行 YouTube。
+
+456
+00:21:06,930 --> 00:21:10,175
+That computer also has a bunch of port numbers,
+那台计算机也有一堆端口号，
+
+457
+00:21:10,175 --> 00:21:13,515
+because that computer is also running a lot of different programs.
+因为那台计算机也在运行很多不同的程序。
+
+458
+00:21:13,515 --> 00:21:15,840
+So the main difference between private machines,
+所以私有机器之间的主要区别，
+
+459
+00:21:15,840 --> 00:21:18,045
+like my machine, and public servers,
+比如我的机器，和公共服务器，
+
+460
+00:21:18,045 --> 00:21:20,785
+like the server that's running YouTube,
+比如运行 YouTube 的服务器，
+
+461
+00:21:20,785 --> 00:21:23,785
+is I can use whatever room numbers I want.
+在于我可以随意使用任何房间号。
+
+462
+00:21:23,785 --> 00:21:25,120
+I can pick my own port numbers,
+我可以自己选择端口号，
+
+463
+00:21:25,120 --> 00:21:25,730
+doesn't matter.
+完全没关系。
+
+464
+00:21:25,730 --> 00:21:29,105
+But by contrast, the public server should use the fixed,
+但相比之下，公共服务器应该使用固定的，
+
+465
+00:21:29,105 --> 00:21:32,720
+well-known port number that everyone in the world knows.
+全世界都知道的知名端口号。
+
+466
+00:21:32,720 --> 00:21:35,560
+So to go back to our favorite analogy again,
+那么再回到我们最喜欢的那个类比，
+
+467
+00:21:35,560 --> 00:21:37,365
+if I am in my own house,
+如果我是在自己家里，
+
+468
+00:21:37,365 --> 00:21:41,350
+nobody cares what room number I assigned to my bathroom.
+没人在乎我把浴室分配成几号房间。
+
+469
+00:21:41,350 --> 00:21:42,810
+If my bathroom is room 50,
+如果我的浴室是 50 号房间，
+
+470
+00:21:42,810 --> 00:21:43,315
+that's great.
+那很好。
+
+471
+00:21:43,315 --> 00:21:44,430
+If my bathroom is room 200,
+如果我的浴室是 200 号房间，
+
+472
+00:21:44,430 --> 00:21:45,640
+that's fine too.
+也没问题。
+
+473
+00:21:45,640 --> 00:21:46,495
+It doesn't matter.
+这无所谓。
+
+474
+00:21:46,495 --> 00:21:50,540
+If I change it, it doesn't matter as long as when I send out a packet,
+就算我改了也无所谓，只要我发出数据包时，
+
+475
+00:21:50,540 --> 00:21:52,800
+the reply goes to that same room number,
+回复能送到同一个房间号就行，
+
+476
+00:21:52,800 --> 00:21:53,610
+things are good.
+情况不错。
+
+477
+00:21:53,610 --> 00:21:56,330
+So it doesn't really matter what number I pick.
+所以我选哪个数字其实无所谓。
+
+478
+00:21:56,330 --> 00:21:59,395
+However, if you think about a public building,
+不过，如果想想公共建筑，
+
+479
+00:21:59,395 --> 00:22:02,340
+like soda hall, those have public room numbers.
+比如索达楼，那里的房间编号是公开的。
+
+480
+00:22:02,340 --> 00:22:05,265
+So Soda 3-10, that's a classroom.
+所以索达楼的 3-10，那是一间教室。
+
+481
+00:22:05,265 --> 00:22:08,620
+You can't just go to Soda 3-10, and like change the number on the room,
+你不能随便去索达楼的 3- 10，然后擅自改掉房间的编号，
+
+482
+00:22:08,620 --> 00:22:10,390
+then you're going to confuse a lot of students.
+那样会让很多学生困惑。
+
+483
+00:22:10,390 --> 00:22:11,270
+So you can't do that.
+所以你不能那么做。
+
+484
+00:22:11,270 --> 00:22:14,470
+So public room numbers, they have to be fixed.
+因此，公共房间编号，它们必须固定不变。
+
+485
+00:22:14,470 --> 00:22:15,925
+Everyone has to know them,
+所有人都必须知道它们，
+
+486
+00:22:15,925 --> 00:22:18,770
+but by contrast in your own private bedroom,
+但相比之下，在你自己的私人卧室里，
+
+487
+00:22:18,770 --> 00:22:20,380
+you can pick any number you want.
+你可以任选你想要的数字。
+
+488
+00:22:20,380 --> 00:22:20,970
+Nobody cares.
+没人在乎。
+
+489
+00:22:20,970 --> 00:22:27,670
+So that's kind of my analogy for port numbers on private computers and public servers.
+所以这可以算是我对私人电脑和公共服务器端口号的类比。
+
+490
+00:22:27,670 --> 00:22:29,115
+And to put it all together,
+把所有内容整合起来，
+
+491
+00:22:29,115 --> 00:22:33,005
+this is what sending packets with port numbers might look like.
+带端口号发送数据包大概就是这样。
+
+492
+00:22:33,005 --> 00:22:35,255
+So let's say you're sending an outgoing packet.
+假设你正在发送一个出站数据包。
+
+493
+00:22:35,255 --> 00:22:36,410
+So your private computer,
+那么你的私人电脑，
+
+494
+00:22:36,410 --> 00:22:38,045
+I want to load a cat video,
+我想加载一个猫咪视频，
+
+495
+00:22:38,045 --> 00:22:39,875
+shouldn't be watching cat videos during lecture,
+上课时不应该看猫咪视频，
+
+496
+00:22:39,875 --> 00:22:41,390
+but if you're watching one,
+但如果你正在看的话，
+
+497
+00:22:41,390 --> 00:22:43,615
+what you would do is you'd pick a port number.
+你要做的就是选一个端口号。
+
+498
+00:22:43,615 --> 00:22:45,655
+This is like your own private room number.
+这就像你自己的私人房间号。
+
+499
+00:22:45,655 --> 00:22:47,750
+So I'm in room 40,000.
+所以我在 40000 号房间。
+
+500
+00:22:47,750 --> 00:22:48,730
+Okay, great.
+好的，很好。
+
+501
+00:22:48,730 --> 00:22:51,095
+That's a room number that I picked for myself.
+这是我自己选的一个房间号。
+
+502
+00:22:51,095 --> 00:22:54,435
+And I'm going to send this to the YouTube server.
+然后我要把这个发送给 YouTube 服务器。
+
+503
+00:22:54,435 --> 00:22:57,750
+But the YouTube server probably has a bunch of different programs running.
+但 YouTube 服务器上可能运行着一堆不同的程序。
+
+504
+00:22:57,750 --> 00:23:02,380
+So what particular program on the YouTube server do I actually want?
+那我到底想要 YouTube 服务器上的哪个程序？
+
+505
+00:23:02,380 --> 00:23:04,630
+I want the one at port 80.
+我想要端口 80 上的那个。
+
+506
+00:23:04,630 --> 00:23:06,035
+80 is a useful number.
+80 是个有用的数字。
+
+507
+00:23:06,035 --> 00:23:07,345
+This is a public number.
+这是个公开的数字。
+
+508
+00:23:07,345 --> 00:23:08,345
+Everyone knows it.
+人人都知道。
+
+509
+00:23:08,345 --> 00:23:08,970
+I know it.
+我知道。
+
+510
+00:23:08,970 --> 00:23:10,030
+Your computer knows it.
+你的电脑知道。
+
+511
+00:23:10,030 --> 00:23:11,015
+You now know it.
+你现在也知道了。
+
+512
+00:23:11,015 --> 00:23:15,010
+Everyone knows that port 80 is the place that YouTube is serving videos.
+大家都知道，端口 80 是 YouTube 提供视频服务的地方。
+
+513
+00:23:15,010 --> 00:23:17,965
+So my from port number,
+所以我的源端口号，
+
+514
+00:23:17,965 --> 00:23:20,510
+I pick at random, whatever I want.
+我随机挑选，想选什么就选什么。
+
+515
+00:23:20,510 --> 00:23:22,690
+But the destination port number,
+但是目标端口号，
+
+516
+00:23:22,690 --> 00:23:25,720
+it says it's not just any program on YouTube server.
+它显示这可不是 YouTube 服务器上的随便哪个程序。
+
+517
+00:23:25,720 --> 00:23:28,695
+It's specifically the program running on port 80,
+而是专门运行在 80 端口上的程序，
+
+518
+00:23:28,695 --> 00:23:30,105
+the one that's serving videos.
+也就是提供视频服务的那个程序。
+
+519
+00:23:30,105 --> 00:23:34,970
+And everyone in the world knows that YouTube serves videos on port 80.
+全世界都知道 YouTube 通过 80 端口提供视频服务。
+
+520
+00:23:34,970 --> 00:23:36,155
+That's fixed.
+这是固定的。
+
+521
+00:23:36,155 --> 00:23:37,815
+So then what's YouTube going to do?
+那么 YouTube 会怎么做呢？
+
+522
+00:23:37,815 --> 00:23:39,355
+YouTube receives your packet.
+YouTube 收到你的数据包。
+
+523
+00:23:39,355 --> 00:23:41,150
+It sees, okay, it's for port 80.
+它看到，好，是发给 80 端口的。
+
+524
+00:23:41,150 --> 00:23:46,365
+So I give the packet to YouTube's video processing application.
+所以我把数据包交给 YouTube 的视频处理应用。
+
+525
+00:23:46,365 --> 00:23:47,890
+It loads the cat video.
+它加载猫咪视频。
+
+526
+00:23:47,890 --> 00:23:49,185
+It gives it back to you.
+然后再把它发回给你。
+
+527
+00:23:49,185 --> 00:23:51,580
+And in the reply, kind of what you'd expect.
+而在回复中，情况基本符合你的预期。
+
+528
+00:23:51,580 --> 00:23:53,905
+The from field and the to field are reversed.
+来源字段和目的字段对调了。
+
+529
+00:23:53,905 --> 00:23:55,935
+It says, this is from port 80.
+它表示，这是来自 80 端口。
+
+530
+00:23:55,935 --> 00:23:59,250
+This is from the program that's serving YouTube videos.
+这是来自提供 YouTube 视频服务的程序。
+
+531
+00:23:59,250 --> 00:24:01,875
+And it's to port 40,000.
+而目的端口是 40,000。
+
+532
+00:24:01,875 --> 00:24:03,640
+That's the room that requested it.
+那就是发起请求的那个“房间。”
+
+533
+00:24:03,640 --> 00:24:05,950
+And remember, all of this is at Layer 4.
+记住，所有这些都发生在第四层。
+
+534
+00:24:05,950 --> 00:24:08,750
+It doesn't mean we can replace Layer 3.
+这并不意味着我们可以取代第三层。
+
+535
+00:24:08,750 --> 00:24:10,150
+We need both of them.
+我们两者都需要。
+
+536
+00:24:10,150 --> 00:24:13,005
+So just like how I can't go to the post office and say,
+就像我不能去邮局说，
+
+537
+00:24:13,005 --> 00:24:15,115
+hey, send this mail to room 50.
+嘿，把这封信送到 50 号房间。
+
+538
+00:24:15,115 --> 00:24:17,695
+What are you talking about room 50 of what building?
+你说什么呢？50 号房间，哪栋楼的？
+
+539
+00:24:17,695 --> 00:24:23,070
+So just like how we have to specify both the room number and the physical street address.
+就像我们必须同时指定房间号和实际街道地址一样。
+
+540
+00:24:23,070 --> 00:24:25,670
+In these packets, we have multiple layers.
+在这些数据包中，我们有多个层次。
+
+541
+00:24:25,670 --> 00:24:28,095
+We have to specify the computer.
+我们必须指定计算机。
+
+542
+00:24:28,095 --> 00:24:30,920
+That is the IP address at Layer 3.
+也就是第三层的 IP 地址。
+
+543
+00:24:30,920 --> 00:24:33,805
+And also we have to specify the port number.
+而且我们还必须指定端口号。
+
+544
+00:24:33,805 --> 00:24:38,190
+That is the application running on that particular computer.
+那就是在那台特定电脑上运行的应用程序。
+
+545
+00:24:38,190 --> 00:24:43,220
+So these two layers together specify one application on one computer.
+所以这两层合在一起，确定了一台电脑上的某个应用程序。
+
+546
+00:24:43,220 --> 00:24:44,670
+And then they can go back and forth.
+然后它们就可以来回通信。
+
+547
+00:24:48,950 --> 00:24:54,530
+So that's what ports look like when you use them to exchange packets between two hosts.
+所以这就是用端口在两台主机之间交换数据包时，端口所呈现的样子。
+
+548
+00:24:57,350 --> 00:24:59,950
+Okay, who has questions while this mic dies?
+好，趁这个麦克风还没彻底没电，谁有问题？
+
+549
+00:25:01,290 --> 00:25:02,550
+Yeah, go for it.
+好，请讲。
+
+550
+00:25:16,720 --> 00:25:17,825
+That's a good question.
+这个问题问得好。
+
+551
+00:25:17,825 --> 00:25:19,800
+So here's what I would think about.
+我会这样来考虑。
+
+552
+00:25:19,800 --> 00:25:23,125
+The IP address is associated with a device,
+IP 地址是与设备关联的，
+
+553
+00:25:23,125 --> 00:25:27,060
+like my computer or the big computer in YouTube's building.
+比如我的电脑，或者 YouTube 大楼里的那台大型计算机。
+
+554
+00:25:27,060 --> 00:25:30,605
+So that's how I would think about the IP address.
+所以这就是我理解 IP 地址的方式。
+
+555
+00:25:30,605 --> 00:25:32,885
+It's a unique device.
+它是一个唯一的设备。
+
+556
+00:25:32,885 --> 00:25:36,875
+And then the port number identifies a specific application on that device,
+然后端口号标识该设备上的特定应用程序，
+
+557
+00:25:36,875 --> 00:25:38,935
+because computers run multiple programs.
+因为计算机会运行多个程序。
+
+558
+00:25:38,935 --> 00:25:41,520
+But the IP address does specify like one machine.
+但 IP 地址确实指定了一台机器。
+
+559
+00:25:41,520 --> 00:25:43,640
+It's not like all of us have one IP.
+并不是我们所有人共用一个 IP。
+
+560
+00:25:44,660 --> 00:25:46,780
+My device has an IP, your device has an IP.
+我的设备有一个 IP，你的设备也有一个 IP。
+
+561
+00:25:46,780 --> 00:25:48,780
+So each computer has an IP.
+所以每台计算机都有一个 IP。
+
+562
+00:25:48,780 --> 00:25:49,140
+Does that help?
+这样解释有帮助吗？
+
+563
+00:25:50,520 --> 00:25:51,260
+Yeah, one more.
+嗯，再问一个。
+
+564
+00:25:56,280 --> 00:25:57,445
+Yeah, that's a good question.
+对，这是个好问题。
+
+565
+00:25:57,445 --> 00:25:58,120
+How do you know the port?
+你怎么知道端口号的？
+
+566
+00:25:58,120 --> 00:26:02,160
+Okay, well, hopefully I find a working battery.
+好吧，希望我能找到一块能用的电池。
+
+567
+00:26:02,160 --> 00:26:05,030
+Yeah, how do you know which port to use?
+对，你怎么知道该用哪个端口？
+
+568
+00:26:05,030 --> 00:26:06,895
+So we're going to talk about this a bit later,
+这个我们稍后会详细讨论，
+
+569
+00:26:06,895 --> 00:26:09,320
+but these are fixed well known ports that everyone knows.
+但这些是固定的知名端口，人人都知道。
+
+570
+00:26:09,320 --> 00:26:11,380
+It's kind of like asking who the president is,
+这有点像问总统是谁，
+
+571
+00:26:11,380 --> 00:26:12,705
+like it's true.
+就是那种理所当然的事实。
+
+572
+00:26:12,705 --> 00:26:14,150
+You know, we might not have talked before,
+你知道的，我们之前可能没聊过，
+
+573
+00:26:14,150 --> 00:26:16,505
+but it's a piece of information that everyone knows.
+但这是大家都知道的信息。
+
+574
+00:26:16,505 --> 00:26:17,600
+That's a good question though.
+不过这是个好问题。
+
+575
+00:26:30,730 --> 00:26:32,650
+Okay, this seems functional.
+好，这看起来能正常工作。
+
+576
+00:26:32,650 --> 00:26:33,430
+We'll use it.
+我们就用它吧。
+
+577
+00:26:36,370 --> 00:26:37,610
+Okay, great.
+好，太好了。
+
+578
+00:26:37,610 --> 00:26:41,730
+One thing I want to call out when we're talking about ports is there's actually two things
+在讲端口时，我想特别指出一点：其实有两种东西
+
+579
+00:26:41,730 --> 00:26:43,220
+in networking called ports.
+在网络中都叫端口。
+
+580
+00:26:43,220 --> 00:26:44,615
+I don't know why they did this.
+我不知道他们为什么这么做。
+
+581
+00:26:44,615 --> 00:26:45,505
+It's kind of annoying,
+这有点烦人，
+
+582
+00:26:45,505 --> 00:26:49,570
+but there just happened to be two things that are both called ports that are completely
+但恰好有两种东西都叫端口，而且它们完全
+
+583
+00:26:49,570 --> 00:26:51,225
+unrelated to each other.
+互不相关。
+
+584
+00:26:51,225 --> 00:26:54,870
+So the one we have been talking about so far is a logical port.
+所以我们到目前为止讨论的是逻辑端口。
+
+585
+00:26:54,870 --> 00:26:57,710
+This is something that only exists in software.
+它只存在于软件中。
+
+586
+00:26:57,710 --> 00:26:59,575
+It's not like a physical object.
+它不像物理实体。
+
+587
+00:26:59,575 --> 00:27:02,590
+And it's a number identifying an application.
+它是一个用于标识应用程序的编号。
+
+588
+00:27:02,590 --> 00:27:03,890
+So on YouTube server,
+所以在 YouTube 服务器上，
+
+589
+00:27:03,890 --> 00:27:07,075
+the program running cat videos is number 80.
+播放猫咪视频的程序编号是 80。
+
+590
+00:27:07,075 --> 00:27:10,630
+And on my computer, the web browser is number 40,000.
+而在我的电脑上，网页浏览器是 40,000 号。
+
+591
+00:27:10,630 --> 00:27:12,090
+Those are logical ports.
+这些都是逻辑端口。
+
+592
+00:27:12,090 --> 00:27:13,785
+They only exist in software.
+它们只存在于软件中。
+
+593
+00:27:13,785 --> 00:27:16,750
+Later in the class, we'll see something called the physical port.
+课程后面我们还会讲到物理端口。
+
+594
+00:27:16,750 --> 00:27:20,260
+That's the actual hole that you plug the cable into.
+这就是实际插网线的那个接口。
+
+595
+00:27:20,260 --> 00:27:22,490
+And it's an actual thing that exists in hardware.
+它是硬件中真实存在的东西。
+
+596
+00:27:22,490 --> 00:27:27,585
+These two things have literally nothing to do with each other besides the name.
+这两个东西除了名字相同之外， literally 没有任何关系。
+
+597
+00:27:27,585 --> 00:27:30,100
+So it can be tempting to confuse them.
+所以很容易把它们搞混。
+
+598
+00:27:30,100 --> 00:27:34,520
+When it's ambiguous, we will try our best to specify a logical port,
+当有歧义时，我们会尽量明确说明是逻辑端口，
+
+599
+00:27:34,520 --> 00:27:40,025
+a physical port, but just know that sometimes people will get lazy and call both of these things ports.
+还是物理端口，但要知道有时候人们会偷懒，把这两样东西都叫做端口。
+
+600
+00:27:40,025 --> 00:27:41,520
+And we just have to deal with it.
+而我们只能接受这个现实。
+
+601
+00:27:41,520 --> 00:27:43,950
+It's unfortunate, but that's what they named them.
+这确实挺无奈的，但他们就是这么命名的。
+
+602
+00:27:44,950 --> 00:27:46,025
+Sorry.
+抱歉。
+
+603
+00:27:46,025 --> 00:27:47,810
+I don't know why I'm apologizing.
+我不知道我为什么要道歉。
+
+604
+00:27:47,810 --> 00:27:48,570
+It's not my choice.
+这不是我的选择。
+
+605
+00:27:48,570 --> 00:27:49,490
+But that's what they named it.
+但人家就是这么命名的。
+
+606
+00:27:51,150 --> 00:27:52,210
+Okay.
+好的。
+
+607
+00:27:52,210 --> 00:27:57,570
+So one more thing while we're here talking about layers and ports and these networking
+那么，趁我们在这里讨论层、端口和这些网络
+
+608
+00:27:57,570 --> 00:27:58,405
+stacks.
+协议栈的时候，还有一件事。
+
+609
+00:27:58,405 --> 00:28:03,690
+I figured this is as good as time as any to tell you where the layers are implemented.
+我想趁这个机会告诉你们这些层是在哪里实现的。
+
+610
+00:28:03,690 --> 00:28:09,210
+So if you actually open up your computer and think about where this program is running TCP
+所以如果你真的打开电脑，想想这个运行 TCP 的程序在哪里
+
+611
+00:28:09,210 --> 00:28:11,690
+or where the program is running Firefox,
+或者运行 Firefox 的程序在哪里，
+
+612
+00:28:11,690 --> 00:28:13,610
+this is roughly the picture that you would get.
+你大致会看到这样的画面。
+
+613
+00:28:13,610 --> 00:28:16,240
+So at the very lowest layer,
+所以在最底层，
+
+614
+00:28:16,240 --> 00:28:18,500
+we have the network interface card.
+我们有网络接口卡。
+
+615
+00:28:18,500 --> 00:28:20,985
+This is an actual computer chip,
+这是一枚实际的计算机芯片，
+
+616
+00:28:20,985 --> 00:28:26,550
+like a physical piece of hardware that's running on your computer that's responsible for
+是运行在你计算机上的物理硬件，负责
+
+617
+00:28:26,550 --> 00:28:28,310
+sending and receiving packets.
+发送和接收数据包。
+
+618
+00:28:28,310 --> 00:28:33,330
+So this is an actual chip that takes the ones and the zeros and broadcast them as a radio
+所以这是一枚实际芯片，它把 1 和 0 转换成无线电
+
+619
+00:28:33,330 --> 00:28:35,675
+wave or sends them out across the wire.
+波广播出去，或者通过线路发送出去。
+
+620
+00:28:35,675 --> 00:28:37,910
+That's an actual thing that hardware has to do.
+这是硬件必须实际完成的事情。
+
+621
+00:28:37,910 --> 00:28:43,030
+And layers 1 and 2 that are thinking in terms of packets and sending ones and zeros across
+而第一层和第二层考虑的是数据包，以及把 1 和 0 发送到
+
+622
+00:28:43,030 --> 00:28:49,035
+the wire, they are implemented down here in hardware at the network interface card.
+线路上，它们是在这里通过网络接口卡由硬件实现的。
+
+623
+00:28:49,035 --> 00:28:50,670
+Then if I move up a little bit,
+然后如果我往上移一点，
+
+624
+00:28:50,670 --> 00:28:53,220
+layers 3 and 4, they're implemented in software.
+第三层和第四层是由软件实现的。
+
+625
+00:28:53,220 --> 00:28:54,955
+These are actual pieces of code.
+这些是实际的代码片段。
+
+626
+00:28:54,955 --> 00:28:58,310
+So it's not like a chip that you actually program.
+所以它不像一个你实际要编程的芯片。
+
+627
+00:28:58,310 --> 00:29:00,265
+These are pieces of code that you can run.
+这些是你可以运行的代码片段。
+
+628
+00:29:00,265 --> 00:29:05,590
+You can even open up your operating system and see the code for TCP in the operating system.
+你甚至可以打开你的操作系统，看到 TCP 的代码就在操作系统中。
+
+629
+00:29:05,590 --> 00:29:10,725
+So this is software and it's usually implemented in your operating system.
+所以这是软件，通常在你的操作系统中实现。
+
+630
+00:29:10,725 --> 00:29:12,520
+So for example, if you're running Windows,
+例如，如果你运行的是 Windows，
+
+631
+00:29:12,520 --> 00:29:19,250
+the code for Windows itself has an implementation of TCP or the code for Mac itself has an
+Windows 本身的代码中就有 TCP 的实现，或者 Mac 本身的代码中也有
+
+632
+00:29:19,250 --> 00:29:20,765
+implementation of TCP.
+TCP 的实现。
+
+633
+00:29:20,765 --> 00:29:23,590
+So it's running at the operating system level.
+所以它运行在操作系统层面。
+
+634
+00:29:23,590 --> 00:29:26,305
+And finally, the actual applications,
+最后是实际的应用程序，
+
+635
+00:29:26,305 --> 00:29:27,560
+these are running on your computer,
+它们运行在你的计算机上，
+
+636
+00:29:27,560 --> 00:29:28,850
+kind of at a user level.
+可以说是在用户层面。
+
+637
+00:29:28,850 --> 00:29:34,550
+So if I open a text editor and I run a piece of Python code that's running in the user
+所以如果我打开一个文本编辑器，运行一段 Python 代码，它运行在用户
+
+638
+00:29:34,550 --> 00:29:37,085
+space, not at the operating system level.
+空间，而不是操作系统层面。
+
+639
+00:29:37,085 --> 00:29:39,245
+So those are the applications.
+这些就是应用程序。
+
+640
+00:29:39,245 --> 00:29:42,835
+And maybe another way of looking at this picture is at the very bottom,
+也许看待这幅图的另一种方式是，在最底层，
+
+641
+00:29:42,835 --> 00:29:44,975
+the hardware is thinking in terms of packets.
+硬件是以数据包为单位来处理的。
+
+642
+00:29:44,975 --> 00:29:46,630
+It's got the packet mindset.
+它秉持的是数据包思维。
+
+643
+00:29:46,630 --> 00:29:48,820
+It thinks about, here's the blob of data.
+它想的是，这是一团数据。
+
+644
+00:29:48,820 --> 00:29:50,280
+I send it across the wire.
+我把它通过网络发出去。
+
+645
+00:29:50,280 --> 00:29:52,545
+I received a bunch of ones and zeros.
+我收到了一堆 1 和 0。
+
+646
+00:29:52,545 --> 00:29:53,860
+That's a blob of data.
+那是一团数据。
+
+647
+00:29:53,860 --> 00:29:56,190
+So it's thinking really hard in terms of packets.
+所以它完全从数据包的角度来思考。
+
+648
+00:29:56,190 --> 00:29:58,160
+It doesn't think about connections.
+它不考虑连接。
+
+649
+00:29:58,160 --> 00:29:59,230
+It doesn't think, oh,
+它不会想，哦，
+
+650
+00:29:59,230 --> 00:30:01,655
+you seem to be talking to this YouTube server a lot.
+你好像经常和这个 YouTube 服务器通信。
+
+651
+00:30:01,655 --> 00:30:07,030
+It just thinks about every single packet independently with no connection between them.
+它只是独立地看待每个数据包，包与包之间没有连接。
+
+652
+00:30:07,030 --> 00:30:08,375
+And here at the very top,
+而在最顶层，
+
+653
+00:30:08,375 --> 00:30:11,045
+these applications think in terms of connections.
+这些应用是以连接的角度来思考的。
+
+654
+00:30:11,045 --> 00:30:13,320
+So for example, when I open my web browser,
+举个例子，当我打开网页浏览器时，
+
+655
+00:30:13,320 --> 00:30:14,920
+my web browser is thinking,
+我的浏览器会想，
+
+656
+00:30:14,920 --> 00:30:17,675
+I've made a connection to YouTube.
+我已经和 YouTube 建立了连接。
+
+657
+00:30:17,675 --> 00:30:21,110
+And YouTube and I are exchanging lots of data so I can download a video.
+然后 YouTube 和我正在交换大量数据，这样我就能下载视频了。
+
+658
+00:30:21,110 --> 00:30:23,750
+So up here, at Layer 7,
+所以在这里，第七层，
+
+659
+00:30:23,750 --> 00:30:26,720
+it makes sense to think about long-term connections.
+考虑长期连接是合理的。
+
+660
+00:30:26,720 --> 00:30:28,095
+Down here in hardware,
+而在底层的硬件中，
+
+661
+00:30:28,095 --> 00:30:32,315
+it makes sense to think about individual packets flying across the network.
+考虑在网络中飞驰的单个数据包才是合理的。
+
+662
+00:30:32,315 --> 00:30:33,850
+And the operating system,
+而操作系统，
+
+663
+00:30:33,850 --> 00:30:35,225
+at layers three and four,
+在第三层和第四层，
+
+664
+00:30:35,225 --> 00:30:38,150
+you can almost think of them as bridging the two abstractions.
+你几乎可以把它们看作是在桥接这两种抽象概念。
+
+665
+00:30:38,150 --> 00:30:40,185
+So it takes individual packets.
+所以它接收单个数据包。
+
+666
+00:30:40,185 --> 00:30:44,000
+It works to reassemble them into long-term connections and things like that.
+它会将这些数据包重新组装成长期的连接之类的东西。
+
+667
+00:30:44,000 --> 00:30:46,770
+And that's something we'll study a lot when we talk about layers three and four.
+当我们讨论第三层和第四层时，我们会大量研究这一点。
+
+668
+00:30:46,770 --> 00:30:48,540
+But roughly speaking,
+但粗略地说，
+
+669
+00:30:48,540 --> 00:30:54,150
+you can think of layers three and four as bridging the gap between the hardware thinking
+你可以把第三层和第四层看作是在弥合硬件思考
+
+670
+00:30:54,150 --> 00:30:58,100
+about packets and the application thinking in terms of connections.
+数据包与应用程序从连接角度思考之间的差距。
+
+671
+00:30:58,100 --> 00:31:02,190
+So this is what your computer would look like if you opened it up and thought about where
+所以如果你打开电脑，思考一下哪里
+
+672
+00:31:02,190 --> 00:31:04,210
+each of these protocols are implemented.
+这些协议每一个都已经实现。
+
+673
+00:31:06,730 --> 00:31:08,640
+Okay, and as mentioned before,
+好的，正如之前提到的，
+
+674
+00:31:08,640 --> 00:31:12,780
+demultiplexing is useful when I pass packets up the stack.
+解复用在我将数据包沿协议栈向上传递时很有用。
+
+675
+00:31:12,780 --> 00:31:14,780
+So if I receive a packet down here,
+所以如果我在这里收到一个数据包，
+
+676
+00:31:14,780 --> 00:31:16,260
+I send it up the stack.
+我把它沿协议栈向上发送。
+
+677
+00:31:16,260 --> 00:31:17,980
+So it goes up here to the IP layer.
+所以它向上来到 IP 层。
+
+678
+00:31:17,980 --> 00:31:19,710
+And then the IP layer at Layer 3,
+然后第三层的 IP 层，
+
+679
+00:31:19,710 --> 00:31:21,850
+I think, which way does this packet go?
+我在想，这个数据包该往哪里走？
+
+680
+00:31:21,850 --> 00:31:23,380
+Does it go to the TCP code,
+是去 TCP 代码，
+
+681
+00:31:23,380 --> 00:31:28,515
+the UDP code, the Layer 3 header will tell us the next protocol is TCP.
+还是 UDP 代码，第三层头部会告诉我们下一个协议是 TCP。
+
+682
+00:31:28,515 --> 00:31:31,450
+So send it that way or the next protocol is UDP.
+所以按那种方式发送，否则下一个协议就是 UDP。
+
+683
+00:31:31,450 --> 00:31:32,860
+So send it that way.
+那就按那种方式发送。
+
+684
+00:31:32,860 --> 00:31:38,270
+And then whenever TCP and UDP receive the packet with Layer 4 header on it,
+然后，每当 TCP 和 UDP 收到带有四层首部的数据包时，
+
+685
+00:31:38,270 --> 00:31:40,445
+the Layer 4 header will have a port number.
+四层首部中会有一个端口号。
+
+686
+00:31:40,445 --> 00:31:41,585
+And the port number will say,
+端口号会表明，
+
+687
+00:31:41,585 --> 00:31:46,110
+okay, great, send it to the zoom application or send it to the email application.
+好，没问题，把它发送给 Zoom 应用，或者发送给电子邮件应用。
+
+688
+00:31:46,110 --> 00:31:48,645
+So as the packet travels upwards,
+因此，当数据包向上传输时，
+
+689
+00:31:48,645 --> 00:31:53,820
+demultiplexing passes the packet in the correct direction on the end host.
+解复用会把数据包在端主机上转发到正确的方向。
+
+690
+00:31:53,820 --> 00:31:55,280
+Something you've already seen before,
+这些你之前已经见过，
+
+691
+00:31:55,280 --> 00:31:56,700
+but here it is again.
+但这里再展示一次。
+
+692
+00:31:56,700 --> 00:31:59,535
+And here's another way of thinking of ports also.
+这里还有另一种理解端口的方式。
+
+693
+00:31:59,535 --> 00:32:04,150
+So maybe another way of thinking of logical ports is you can think of them as the way to
+所以，或许理解逻辑端口的另一种方式是，你可以把它们看作一种途径，用来
+
+694
+00:32:04,150 --> 00:32:07,845
+connect the operating system to the application itself.
+把操作系统连接到应用程序本身。
+
+695
+00:32:07,845 --> 00:32:08,830
+This one's a little funky,
+这个概念有点奇怪，
+
+696
+00:32:08,830 --> 00:32:12,570
+and it might make more sense later when we talk about layers four and seven.
+等我们讲到第四层和第七层时，可能会更容易理解。
+
+697
+00:32:12,570 --> 00:32:17,490
+But you can almost think of the port as the way the operating system knows which
+但你差不多可以把端口看作一种方式，让操作系统知道该把
+
+698
+00:32:17,490 --> 00:32:19,690
+application to pass the packet to.
+数据包传给哪个应用程序。
+
+699
+00:32:19,690 --> 00:32:21,240
+So all of this stuff,
+所以所有这些内容，
+
+700
+00:32:21,240 --> 00:32:21,995
+layers three and four,
+第三层和第四层，
+
+701
+00:32:21,995 --> 00:32:23,570
+it's in the operating system.
+都在操作系统里。
+
+702
+00:32:23,570 --> 00:32:25,755
+And if you know anything about operating systems,
+如果你对操作系统有所了解，
+
+703
+00:32:25,755 --> 00:32:28,510
+you'll know that they run a lot of processes at the same time.
+就会知道它们会同时运行大量进程。
+
+704
+00:32:28,510 --> 00:32:31,605
+It's juggling all of these programs running at the same time.
+它就像在同时抛接所有这些正在运行的程序。
+
+705
+00:32:31,605 --> 00:32:33,745
+And you can think of the port as saying,
+你可以把端口想象成在说，
+
+706
+00:32:33,745 --> 00:32:37,745
+okay, I have five different programs all sending and receiving packets.
+“好的，我有五个不同的程序都在发送和接收数据包。
+
+707
+00:32:37,745 --> 00:32:39,655
+Which one is this packet for?
+这个数据包是给哪个程序的？”
+
+708
+00:32:39,655 --> 00:32:44,550
+The operating system gives the packet to the correct application using the port number.
+操作系统会利用端口号将数据包交给正确的应用程序。
+
+709
+00:32:44,550 --> 00:32:49,505
+So you can also think of the logical port as bridging the application.
+所以你也可以把逻辑端口看作是在连接应用程序。
+
+710
+00:32:49,505 --> 00:32:51,780
+That's like the code that you wrote as a user,
+就像你作为用户编写的代码，
+
+711
+00:32:51,780 --> 00:32:53,570
+or that you downloaded as a user,
+或者你作为用户下载的代码，
+
+712
+00:32:53,570 --> 00:32:55,015
+and the operating system,
+还有操作系统，
+
+713
+00:32:55,015 --> 00:32:59,255
+which is running on your computer the whole time and juggling all these processes.
+它一直在你的电脑上运行，同时处理所有这些进程。
+
+714
+00:32:59,255 --> 00:33:01,050
+So that's another way of thinking of ports.
+所以这是理解端口的另一种思路。
+
+715
+00:33:04,150 --> 00:33:05,190
+Okay, I've talked a lot.
+好了，我已经讲了很多。
+
+716
+00:33:06,390 --> 00:33:06,750
+Any questions?
+有什么问题吗？
+
+717
+00:33:06,750 --> 00:33:10,430
+This battery has one bar left.
+这个电池还剩一格电量。
+
+718
+00:33:10,430 --> 00:33:11,915
+So we'll see how much longer it goes.
+所以我们看看它还能撑多久。
+
+719
+00:33:11,915 --> 00:33:13,190
+I have a lot of batteries here.
+我这里有很多电池。
+
+720
+00:33:13,190 --> 00:33:14,025
+They're just all used.
+只是它们都用过了。
+
+721
+00:33:14,025 --> 00:33:15,150
+So we'll see what happens.
+所以我们看看会发生什么。
+
+722
+00:33:16,430 --> 00:33:17,970
+Okay, enough talking about batteries.
+好了，关于电池就聊到这里。
+
+723
+00:33:19,190 --> 00:33:20,030
+Okay, so here's another.
+好，接下来是另一个。
+
+724
+00:33:21,270 --> 00:33:22,530
+That's off topic.
+那跑题了。
+
+725
+00:33:22,530 --> 00:33:24,480
+Okay, here's another principle that matters.
+好，还有一个重要的原则。
+
+726
+00:33:24,480 --> 00:33:25,925
+It's the end to end principles.
+就是端到端原则。
+
+727
+00:33:25,925 --> 00:33:27,890
+So we saw a lot of different internet principles.
+我们看到了很多不同的互联网原则。
+
+728
+00:33:27,890 --> 00:33:30,635
+We talked about the narrow waist principle just now.
+我们刚才谈了窄腰原则。
+
+729
+00:33:30,635 --> 00:33:33,815
+It gave us a chance to talk about demultiplexing.
+它让我们有机会讨论解复用。
+
+730
+00:33:33,815 --> 00:33:36,365
+Now let's talk about the end to end principle.
+现在我们来谈谈端到端原则。
+
+731
+00:33:36,365 --> 00:33:38,595
+So this one's really useful,
+这个原则非常有用，
+
+732
+00:33:38,595 --> 00:33:40,750
+and it's going to help us answer the question.
+这将帮助我们回答这个问题。
+
+733
+00:33:40,750 --> 00:33:43,035
+Why was Layer 3 best effort?
+为什么第三层采用尽力而为的方式？
+
+734
+00:33:43,035 --> 00:33:46,190
+Last time we told you, that's how the internet is built.
+上次我们讲过，互联网就是这样构建的。
+
+735
+00:33:46,190 --> 00:33:48,365
+Routers think about layers 1, 2, 3.
+路由器考虑的是第一层、第二层和第三层。
+
+736
+00:33:48,365 --> 00:33:50,650
+They do their best; they forward packets,
+它们尽力转发数据包，
+
+737
+00:33:50,650 --> 00:33:52,535
+but they don't think about Layer 4,
+但它们不考虑第四层，
+
+738
+00:33:52,535 --> 00:33:56,190
+which means routers have no ability to offer reliability.
+这意味着路由器无法提供可靠性。
+
+739
+00:33:56,190 --> 00:33:57,995
+They don't know about Layer 4.
+它们不了解第四层。
+
+740
+00:33:57,995 --> 00:34:02,890
+They don't think about resending packets that are lost, fixing packets that are corrupt.
+它们不会考虑重发丢失的数据包、修复损坏的数据包。
+
+741
+00:34:02,890 --> 00:34:04,945
+Routers just don't think about those things.
+路由器根本不会考虑这些事情。
+
+742
+00:34:04,945 --> 00:34:07,080
+And that's a design choice that someone made.
+这是某人做出的设计选择。
+
+743
+00:34:07,080 --> 00:34:09,170
+So why did they choose that design?
+那么他们为什么选择这种设计？
+
+744
+00:34:09,170 --> 00:34:11,055
+What's the argument for doing this?
+这样做的理由是什么？
+
+745
+00:34:11,055 --> 00:34:13,135
+And what would the alternative look like?
+而替代方案会是什么样子？
+
+746
+00:34:13,135 --> 00:34:16,070
+What does it look like if you actually go in the network and say,
+如果你真正进入网络并说，
+
+747
+00:34:16,070 --> 00:34:19,425
+no, actually the network guarantees that packets show up.
+不，实际上网络保证数据包会到达。
+
+748
+00:34:19,425 --> 00:34:21,315
+If a router gets a packet,
+如果路由器收到一个数据包，
+
+749
+00:34:21,315 --> 00:34:23,430
+it promises to send it to its destination.
+它承诺将其发送到目的地。
+
+750
+00:34:23,430 --> 00:34:25,090
+What would that look like?
+那会是什么样子？
+
+751
+00:34:25,090 --> 00:34:27,335
+And why did we not choose that design?
+那我们为什么没有选择那种设计？
+
+752
+00:34:27,335 --> 00:34:31,810
+So the end to end principles going to help us think about these questions and formulate an
+所以端到端原则将帮助我们思考这些问题，并形成一个
+
+753
+00:34:31,810 --> 00:34:35,190
+answer for why the internet was designed in this way.
+回答为什么互联网是这样设计的。
+
+754
+00:34:36,670 --> 00:34:40,005
+Okay, so to do this, we need a reliability protocol.
+好的，为了做到这一点，我们需要一个可靠性协议。
+
+755
+00:34:40,005 --> 00:34:43,240
+Unfortunately, we don't have one because we haven't talked about one yet.
+不幸的是，我们还没有，因为我们还没讨论过。
+
+756
+00:34:43,240 --> 00:34:47,810
+So let me give you the simplest, dumbest, reliability protocol that I could think of.
+所以让我给你们介绍我能想到的最简单的、最笨的可靠性协议。
+
+757
+00:34:47,810 --> 00:34:49,085
+So later in this class,
+所以在这门课后面，
+
+758
+00:34:49,085 --> 00:34:52,405
+we're going to spend four lectures talking about TCP,
+我们会用四节课来讲 TCP，
+
+759
+00:34:52,405 --> 00:34:55,430
+which is an industrial grade reliability protocol.
+它是一种工业级的可靠性协议。
+
+760
+00:34:55,430 --> 00:34:57,015
+But since you don't know what that is yet,
+但既然你们还不了解它，
+
+761
+00:34:57,015 --> 00:35:01,430
+here is an extremely simple reliability protocol on one slide.
+这里先用一页幻灯片介绍一个极其简单的可靠性协议。
+
+762
+00:35:01,430 --> 00:35:02,640
+So here's how it goes.
+具体是这样的。
+
+763
+00:35:02,640 --> 00:35:04,915
+Alice would like to send 10 packets to Bob.
+Alice 想向 Bob 发送 10 个数据包。
+
+764
+00:35:04,915 --> 00:35:06,005
+I don't care about the order.
+我不关心它们的顺序。
+
+765
+00:35:06,005 --> 00:35:07,410
+I just care that they arrive.
+我只关心它们能否到达。
+
+766
+00:35:07,410 --> 00:35:09,340
+So here's what Alice is going to do.
+所以 Alice 会这样做。
+
+767
+00:35:09,340 --> 00:35:12,790
+She's going to stamp the packets with numbers 1 through 10 and send them.
+她会给这些数据包标上 1 到 10 的编号，然后把它们发送出去。
+
+768
+00:35:12,790 --> 00:35:14,135
+That's it.
+就是这样。
+
+769
+00:35:14,135 --> 00:35:17,690
+And Bob has two things that could happen at Bob's end.
+而鲍勃这边可能发生两种情况。
+
+770
+00:35:17,690 --> 00:35:20,725
+He could either receive the 10 packets and declare success.
+他可能收到 10 个数据包并宣布成功。
+
+771
+00:35:20,725 --> 00:35:24,055
+I got the packets, they're numbered 1 through 10, everything is good.
+我收到了这些包，编号从 1 到 10，一切正常。
+
+772
+00:35:24,055 --> 00:35:27,965
+Or Bob might notice, actually, I got nine packets.
+或者鲍勃可能会注意到，实际上，我只收到了九个包。
+
+773
+00:35:27,965 --> 00:35:30,960
+I didn't get number six and declare failure.
+我没收到编号 6 的包，于是宣布失败。
+
+774
+00:35:30,960 --> 00:35:32,585
+Those are Bob's two choices.
+这就是鲍勃的两个选择。
+
+775
+00:35:32,585 --> 00:35:35,570
+So at the end of the day, when all is said and done,
+所以归根结底，
+
+776
+00:35:35,570 --> 00:35:37,290
+either Bob received 10 packets,
+要么 Bob 收到了 10 个数据包，
+
+777
+00:35:37,290 --> 00:35:39,470
+numbered 1 through 10 and declared success.
+编号为 1 到 10，并宣布成功。
+
+778
+00:35:39,470 --> 00:35:42,560
+Or he didn't receive all 10 packets.
+要么他没有收到全部 10 个数据包。
+
+779
+00:35:42,560 --> 00:35:44,905
+He missed a couple and declared failure.
+他漏掉了几个，并宣布失败。
+
+780
+00:35:44,905 --> 00:35:46,420
+Everything else we don't care about.
+其他一切我们都不关心。
+
+781
+00:35:46,420 --> 00:35:47,615
+What if the packet gets corrupted?
+如果数据包损坏了怎么办？
+
+782
+00:35:47,615 --> 00:35:49,590
+I don't care what if they get reordered.
+我不管它们乱序了怎么办。
+
+783
+00:35:49,590 --> 00:35:50,700
+I don't care for today.
+今天先不管这些。
+
+784
+00:35:50,700 --> 00:35:52,660
+I want something that fits on one slide.
+我想要能放在一张幻灯片上的内容。
+
+785
+00:35:52,660 --> 00:35:54,045
+So those are the two options.
+所以这就是两种选择。
+
+786
+00:35:54,045 --> 00:35:56,175
+You get all 10, or you don't get all 10.
+你要么拿到全部 10 个，要么没拿到全部 10 个。
+
+787
+00:35:56,175 --> 00:35:56,910
+That's it.
+就是这样。
+
+788
+00:35:56,910 --> 00:36:01,430
+And it's important that Bob actually declares the correct thing happened.
+重要的是，鲍勃必须如实宣布实际发生的结果。
+
+789
+00:36:01,430 --> 00:36:07,460
+So it would be very bad if Bob received nine packets and started celebrating a declared victory.
+所以，如果鲍勃收到了 9 个数据包，就开始庆祝并宣布胜利。
+
+790
+00:36:07,460 --> 00:36:09,740
+Because you didn't get all 10 packets.
+因为你并没有拿到全部 10 个数据包。
+
+791
+00:36:09,740 --> 00:36:12,645
+That'd be the protocol not working properly.
+那就说明协议没有正常运行。
+
+792
+00:36:12,645 --> 00:36:14,545
+So for this protocol to work properly,
+所以，要让这个协议正常运行，
+
+793
+00:36:14,545 --> 00:36:15,950
+if you get 10 packets,
+如果你拿到了 10 个数据包，
+
+794
+00:36:15,950 --> 00:36:18,155
+you have to declare success.
+你必须宣布成功。
+
+795
+00:36:18,155 --> 00:36:19,450
+If you don't get 10 packets,
+如果你没有收到 10 个数据包，
+
+796
+00:36:19,450 --> 00:36:20,750
+you have to declare failure.
+你必须宣布失败。
+
+797
+00:36:20,750 --> 00:36:24,390
+It's not okay to receive nine packets and declare success.
+收到 9 个数据包就宣布成功是不行的。
+
+798
+00:36:24,390 --> 00:36:27,010
+It's also not okay to receive 10 packets and declare failure.
+收到 10 个数据包却宣布失败也不行。
+
+799
+00:36:27,010 --> 00:36:29,025
+So that's the protocol.
+这就是协议。
+
+800
+00:36:29,025 --> 00:36:31,990
+Super simple reliability protocol for today.
+今天要讲的超级简单的可靠性协议。
+
+801
+00:36:32,990 --> 00:36:34,455
+So let's go through the two options.
+那么让我们来看看这两种选择。
+
+802
+00:36:34,455 --> 00:36:38,930
+What could possibly happen depending on where I put reliability?
+取决于我把可靠性放在哪里，可能会发生什么情况？
+
+803
+00:36:38,930 --> 00:36:40,500
+So here's the alternate approach.
+所以这是另一种方法。
+
+804
+00:36:40,500 --> 00:36:41,790
+The one we did in slides.
+我们在幻灯片中做的那个。
+
+805
+00:36:41,790 --> 00:36:46,375
+Let's say I actually go into the network and I install reliability.
+假设我真的进入网络并安装可靠性。
+
+806
+00:36:46,375 --> 00:36:48,505
+So what this means is that Alice and Bob,
+所以这意味着 Alice 和 Bob，
+
+807
+00:36:48,505 --> 00:36:49,590
+they can relax.
+他们可以放松。
+
+808
+00:36:49,590 --> 00:36:54,630
+They don't care about things about checking for reliability and checking if things show up.
+他们不必担心检查可靠性以及检查东西是否出现。
+
+809
+00:36:54,630 --> 00:36:56,230
+The network guarantees it.
+网络保证这一点。
+
+810
+00:36:56,230 --> 00:36:58,980
+So all these routers get together and they say,
+所以所有这些路由器聚在一起说，
+
+811
+00:36:58,980 --> 00:37:02,970
+we promise we're going to deliver your packets trust us.
+我们承诺我们会交付你的数据包，相信我们。
+
+812
+00:37:02,970 --> 00:37:04,475
+You don't have to worry about it.
+你不必担心。
+
+813
+00:37:04,475 --> 00:37:05,445
+Just relax.
+放轻松。
+
+814
+00:37:05,445 --> 00:37:06,525
+When you send packets,
+当你发送数据包时，
+
+815
+00:37:06,525 --> 00:37:09,025
+we are going to guarantee that they arrive.
+我们会保证它们到达。
+
+816
+00:37:09,025 --> 00:37:13,690
+So these routers are offering a new guarantee that doesn't exist in the real internet.
+所以这些路由器提供了一种真实互联网中不存在的全新保证。
+
+817
+00:37:13,690 --> 00:37:17,990
+This is an alternate universe where the network does implement reliability.
+这是一个平行宇宙，这里的网络确实实现了可靠性。
+
+818
+00:37:17,990 --> 00:37:21,640
+These routers guarantee that things will show up.
+这些路由器保证数据一定会到达。
+
+819
+00:37:21,640 --> 00:37:23,730
+So how's that going to work?
+那这要怎么实现呢？
+
+820
+00:37:23,730 --> 00:37:25,380
+Here's how I think about doing it.
+我是这样考虑实现它的。
+
+821
+00:37:25,380 --> 00:37:28,400
+Each router is going to check if it receives all 10 packets.
+每个路由器都会检查是否收到了全部 10 个数据包。
+
+822
+00:37:28,400 --> 00:37:30,005
+If it receives the 10 packets,
+如果它收到了这 10 个数据包，
+
+823
+00:37:30,005 --> 00:37:32,710
+it will forward the 10 packets over to its neighbor.
+它会把 10 个数据包转发给它的邻居。
+
+824
+00:37:32,710 --> 00:37:36,570
+And if this router receives 10 packets forward to its neighbor,
+如果这个路由器收到 10 个数据包，就转发给它的邻居，
+
+825
+00:37:36,570 --> 00:37:37,620
+forward to its neighbor,
+转发给它的邻居，
+
+826
+00:37:37,620 --> 00:37:39,520
+if you don't receive 10 packets,
+如果你没有收到 10 个数据包，
+
+827
+00:37:39,520 --> 00:37:40,690
+it will just say fail.
+它就会直接说失败。
+
+828
+00:37:40,690 --> 00:37:42,695
+Remember, failure is an option.
+记住，失败也是一种选项。
+
+829
+00:37:42,695 --> 00:37:45,765
+As long as Bob properly declares failure,
+只要 Bob 正确声明失败，
+
+830
+00:37:45,765 --> 00:37:46,630
+it's okay.
+就没问题。
+
+831
+00:37:46,630 --> 00:37:49,630
+So router number two doesn't get all 10 packets.
+所以二号路由器没有收到全部 10 个数据包。
+
+832
+00:37:49,630 --> 00:37:51,090
+It'll just say, oops,
+它就会说，哎呀，
+
+833
+00:37:51,090 --> 00:37:51,945
+I got nine.
+我得到了 9。
+
+834
+00:37:51,945 --> 00:37:52,955
+So that's a fail.
+所以这是失败的。
+
+835
+00:37:52,955 --> 00:37:54,310
+I'll send it to router three.
+我会把它发送给路由器三。
+
+836
+00:37:54,310 --> 00:37:55,915
+router three will say fail.
+路由器三会说失败。
+
+837
+00:37:55,915 --> 00:38:00,530
+router three will tell Bob fail and Bob will correctly identify that a failure occurred.
+路由器三会告诉鲍勃失败，而鲍勃会正确识别出发生了故障。
+
+838
+00:38:00,530 --> 00:38:04,780
+So, again, not the greatest reliability protocol,
+所以，再次强调，这不是最可靠的协议，
+
+839
+00:38:04,780 --> 00:38:06,345
+but Bob did the right thing.
+但鲍勃做了正确的事。
+
+840
+00:38:06,345 --> 00:38:10,310
+He declared that there was a failure because there actually was a failure.
+他宣布发生了故障，因为确实发生了故障。
+
+841
+00:38:10,310 --> 00:38:13,315
+So, again, what is this protocol doing?
+所以，再次强调，这个协议在做什么？
+
+842
+00:38:13,315 --> 00:38:18,110
+It's offloading all the problems of reliability into the network itself.
+它把所有可靠性问题都转移到了网络本身。
+
+843
+00:38:18,110 --> 00:38:22,470
+These routers are doing all the hard work and Bob is just sitting back and relaxing.
+这些路由器承担了所有繁重的工作，而鲍勃只是悠闲地坐着。
+
+844
+00:38:22,470 --> 00:38:25,075
+He doesn't even think about counting the packets.
+他甚至根本不去想统计数据包的事。
+
+845
+00:38:25,075 --> 00:38:26,375
+Who needs counting?
+谁还需要计数啊？
+
+846
+00:38:26,375 --> 00:38:30,620
+The routers are going to tell me if I succeeded or I failed.
+路由器会告诉我到底是成功了还是失败了。
+
+847
+00:38:30,620 --> 00:38:32,240
+So, if this router says fail,
+所以，如果这个路由器显示失败，
+
+848
+00:38:32,240 --> 00:38:33,315
+I know I failed.
+我就知道自己失败了。
+
+849
+00:38:33,315 --> 00:38:34,785
+If this router says success,
+如果这个路由器显示成功，
+
+850
+00:38:34,785 --> 00:38:36,105
+I know it's succeeded.
+我就知道它成功了。
+
+851
+00:38:36,105 --> 00:38:36,750
+That's it.
+就这么简单。
+
+852
+00:38:36,750 --> 00:38:38,880
+I just trust whatever the router says.
+路由器说什么，我就信什么。
+
+853
+00:38:38,880 --> 00:38:42,580
+So, that's what reliability in the network might look like.
+所以，网络中的可靠性大概就是这样。
+
+854
+00:38:42,580 --> 00:38:47,570
+We make the routers do all the work and we just trust what they say because they will tell
+我们让路由器承担所有工作，只是相信它们说的话，因为它们会告诉
+
+855
+00:38:47,570 --> 00:38:50,490
+us whether or not the packets arrived or if they didn't arrive.
+我们数据包是否到达，或者是否没有到达。
+
+856
+00:38:50,490 --> 00:38:54,130
+So, that's reliability in the network.
+所以，这就是网络中的可靠性。
+
+857
+00:38:55,150 --> 00:38:58,645
+So, here's the fact that it's kind of surprising when I saw it for the first time.
+所以，有个事实我第一次看到时还挺惊讶的。
+
+858
+00:38:58,645 --> 00:39:00,740
+This solution doesn't work.
+这个方案行不通。
+
+859
+00:39:00,740 --> 00:39:02,855
+There's simply no way to make it work.
+根本没办法让它行得通。
+
+860
+00:39:02,855 --> 00:39:06,395
+So, here's an example where this solution just simply will never work.
+所以，举个例子，这个方案就是永远行不通。
+
+861
+00:39:06,395 --> 00:39:10,530
+Let's say this router is broken, whatever program did, made a mistake.
+假设这个路由器坏了，不管程序做了什么，比如犯了一个错误。
+
+862
+00:39:10,530 --> 00:39:13,990
+And this router always returns true.
+而这个路由器总是返回 true。
+
+863
+00:39:13,990 --> 00:39:16,135
+It always declares victory.
+它总是宣布胜利。
+
+864
+00:39:16,135 --> 00:39:20,605
+Even if it receives 9 packets or 8 packets or 2 packets,
+即使它收到 9 个数据包、8 个数据包或 2 个数据包，
+
+865
+00:39:20,605 --> 00:39:22,585
+this router is just broken.
+这个路由器就是坏了。
+
+866
+00:39:22,585 --> 00:39:26,380
+And it always reports that it received all 10 packets.
+而且它总是报告自己收到了全部 10 个数据包。
+
+867
+00:39:26,380 --> 00:39:28,695
+So, if router number 3 is buggy,
+所以，如果 3 号路由器有 bug，
+
+868
+00:39:28,695 --> 00:39:29,945
+well, then what happens?
+那么，会发生什么？
+
+869
+00:39:29,945 --> 00:39:31,945
+Let's say router number 1 sends packets,
+假设 1 号路由器发送数据包，
+
+870
+00:39:31,945 --> 00:39:34,330
+10 packets, router number 2 sends 10 packets.
+10 个数据包，2 号路由器发送 10 个数据包。
+
+871
+00:39:34,330 --> 00:39:36,365
+Oops, some of them got dropped.
+糟糕，有些数据包被丢弃了。
+
+872
+00:39:36,365 --> 00:39:38,265
+Router number 3 only got 9,
+3 号路由器只收到了 9 个，
+
+873
+00:39:38,265 --> 00:39:40,125
+but router number 3 is buggy.
+但 3 号路由器有故障。
+
+874
+00:39:40,125 --> 00:39:42,240
+So, it just celebrates victory anyway.
+所以它还是照样庆祝胜利。
+
+875
+00:39:42,240 --> 00:39:43,980
+Tells Bob, and remember,
+它告诉 Bob，记住，
+
+876
+00:39:43,980 --> 00:39:48,690
+Bob just trusts that the network works because the network is guaranteeing reliability.
+Bob 只是相信网络能正常工作，因为网络保证了可靠性。
+
+877
+00:39:48,690 --> 00:39:53,795
+So, Bob also celebrates success even though he only got 9 packets.
+所以 Bob 也只管庆祝成功，尽管他只收到了 9 个数据包。
+
+878
+00:39:53,795 --> 00:39:57,740
+So, here's a case where the network did the wrong thing.
+所以，这就是一个网络做错了事的例子。
+
+879
+00:39:57,740 --> 00:40:00,445
+So, because router number 3 is buggy,
+所以，因为 3 号路由器有故障，
+
+880
+00:40:00,445 --> 00:40:02,110
+it caused Bob to do the wrong thing.
+导致 Bob 也做错了事。
+
+881
+00:40:02,110 --> 00:40:07,420
+He declared success even though he did not receive all 10 packets.
+尽管他没有收到全部 10 个数据包，他却宣布成功了。
+
+882
+00:40:07,420 --> 00:40:09,440
+So, kind of a surprising fact,
+所以，这是一个有点令人惊讶的事实，
+
+883
+00:40:09,440 --> 00:40:10,800
+but it's true.
+但确实如此。
+
+884
+00:40:10,800 --> 00:40:12,985
+Because routers can be buggy like this,
+因为路由器可能会出现这样的故障，
+
+885
+00:40:12,985 --> 00:40:17,900
+we actually cannot guarantee that this scheme is correct.
+我们实际上无法保证这个方案是正确的。
+
+886
+00:40:17,900 --> 00:40:23,510
+Maybe we'll get more into the philosophy of why this is true in a couple of slides,
+也许过几页幻灯片，我们会更深入地探讨其中的原理，
+
+887
+00:40:23,510 --> 00:40:25,295
+but let me just give you the alternative.
+但让我先给你另一种方案。
+
+888
+00:40:25,295 --> 00:40:29,410
+So, the alternative is checking reliability at the end hosts.
+所以，另一种方案是在终端主机上检查可靠性。
+
+889
+00:40:29,410 --> 00:40:32,275
+So, now these routers don't give any guarantees.
+所以，现在这些路由器不提供任何保证。
+
+890
+00:40:32,275 --> 00:40:33,235
+All bets are off.
+一切都说不准了。
+
+891
+00:40:33,235 --> 00:40:34,790
+This is like what the real internet does.
+这就像真实互联网的做法。
+
+892
+00:40:34,790 --> 00:40:37,225
+These routers say, I'll send the packet.
+这些路由器会说：我来发送数据包。
+
+893
+00:40:37,225 --> 00:40:38,465
+If it gets there, great.
+如果能送到，那很好。
+
+894
+00:40:38,465 --> 00:40:39,680
+If it doesn't get there,
+如果送不到，
+
+895
+00:40:39,680 --> 00:40:40,765
+it sucks to be you.
+那就算你倒霉。
+
+896
+00:40:40,765 --> 00:40:42,300
+So, it's best effort.
+所以，这就是尽力而为。
+
+897
+00:40:42,300 --> 00:40:44,955
+Instead of trusting what the routers say,
+与其相信路由器说的话，
+
+898
+00:40:44,955 --> 00:40:48,530
+Bob is going to do the work of actually counting the packets himself.
+鲍勃会自己动手，真正去统计数据包。
+
+899
+00:40:48,530 --> 00:40:53,590
+So, now you can think of almost the code for checking reliability is no longer in these
+所以，现在你可以认为，检查可靠性的代码几乎已经不再存在于这些
+
+900
+00:40:53,590 --> 00:40:56,485
+routers, it's now in Bob's computer.
+路由器中，而是在鲍勃的电脑里。
+
+901
+00:40:56,485 --> 00:41:02,590
+So, I've moved the job of checking for reliability out of the routers into Bob's computer.
+所以，我把检查可靠性的工作从路由器移到了 Bob 的电脑上。
+
+902
+00:41:02,590 --> 00:41:04,860
+So, now Bob's the one counting.
+所以，现在由 Bob 来数数。
+
+903
+00:41:04,860 --> 00:41:08,150
+And he either counts to 10 and notices I get all 10 packets,
+他要么数到 10，发现我收到了全部 10 个数据包，
+
+904
+00:41:08,150 --> 00:41:11,780
+or he doesn't count to 10 and says a couple got missed.
+要么没数到 10，就说有几个包丢了。
+
+905
+00:41:11,780 --> 00:41:14,015
+So, this is what the actual internet does.
+所以，这就是真实互联网的做法。
+
+906
+00:41:14,015 --> 00:41:16,805
+We check reliability at the end hosts.
+我们在端主机上检查可靠性。
+
+907
+00:41:16,805 --> 00:41:18,370
+And Bob is the one to do the checking.
+而负责检查的是 Bob。
+
+908
+00:41:20,790 --> 00:41:22,570
+I'm going to swap out the battery one more time.
+我再换一次电池。
+
+909
+00:41:22,570 --> 00:41:23,150
+Okay.
+好的。
+
+910
+00:41:24,370 --> 00:41:32,580
+[inaudible] Your lecture, I have a lot.
+[inaudible] 你的讲座，我有很多。
+
+911
+00:41:32,580 --> 00:41:32,760
+Okay.
+好的。
+
+912
+00:41:35,600 --> 00:41:36,105
+Okay.
+好的。
+
+913
+00:41:36,105 --> 00:41:36,620
+I think this works.
+我觉得这个可行。
+
+914
+00:41:38,400 --> 00:41:38,855
+Okay.
+好的。
+
+915
+00:41:38,855 --> 00:41:42,015
+So, to recap, there were two possible solutions.
+那么，总结一下，有两种可能的解决方案。
+
+916
+00:41:42,015 --> 00:41:46,180
+One of them was to put the code for checking reliability in the routers,
+其中一种是把检查可靠性的代码放在路由器里，
+
+917
+00:41:46,180 --> 00:41:48,695
+which meant that it wasn't in the end hosts.
+这意味着它不在终端主机里。
+
+918
+00:41:48,695 --> 00:41:52,785
+The routers do all the work and the end host trust whatever the router says.
+路由器承担所有工作，终端主机信任路由器所说的一切。
+
+919
+00:41:52,785 --> 00:41:55,100
+Unfortunately, this does not work.
+遗憾的是，这行不通。
+
+920
+00:41:55,100 --> 00:41:57,720
+We already saw that the routers can be buggy.
+我们已经看到，路由器可能会出问题。
+
+921
+00:41:57,720 --> 00:42:03,010
+And the only way to really make this work is to have Bob do the counting as well.
+而真正让这套方案奏效的唯一办法，就是让鲍勃也来计数。
+
+922
+00:42:03,010 --> 00:42:05,695
+But wait a minute, if Bob does the counting,
+但等一下，如果让鲍勃来计数，
+
+923
+00:42:05,695 --> 00:42:07,440
+isn't that just solution 2?
+那不就是方案二了吗？
+
+924
+00:42:07,440 --> 00:42:09,365
+Solution 2 was having Bob count.
+方案二就是让鲍勃来计数。
+
+925
+00:42:09,365 --> 00:42:11,850
+So, to fix solution 1,
+所以，要修复方案一，
+
+926
+00:42:11,850 --> 00:42:14,190
+you basically have to make it solution 2.
+你基本上就得把它变成方案二。
+
+927
+00:42:14,190 --> 00:42:17,890
+That's kind of a deep philosophical point.
+这算是一个挺有深度的哲学观点。
+
+928
+00:42:17,890 --> 00:42:19,190
+But if you stare at it a bit,
+但如果你盯着它多看一会儿，
+
+929
+00:42:19,190 --> 00:42:19,980
+you'll see what I mean.
+就会明白我的意思了。
+
+930
+00:42:19,980 --> 00:42:22,405
+So, solution 1 says the routers check.
+所以，方案 1 是让路由器进行检查。
+
+931
+00:42:22,405 --> 00:42:24,695
+It doesn't work because routers can be buggy.
+但这行不通，因为路由器可能会出错。
+
+932
+00:42:24,695 --> 00:42:28,150
+The only way to guarantee correctness is to have Bob check as well.
+确保正确性的唯一方法，是让 Bob 也进行检查。
+
+933
+00:42:28,150 --> 00:42:29,200
+But if Bob is checking,
+但如果让 Bob 检查，
+
+934
+00:42:29,200 --> 00:42:31,405
+you've basically just built solution 2.
+你基本上就已经实现了方案 2。
+
+935
+00:42:31,405 --> 00:42:33,595
+So, why not just use solution 2?
+那为什么不直接用方案 2 呢？
+
+936
+00:42:33,595 --> 00:42:38,050
+So, the second fact here is that solution 2 by itself does work.
+这里的第二个事实是，方案 2 本身确实可行。
+
+937
+00:42:38,050 --> 00:42:41,680
+If you have Bob check that he received all 10 packets,
+如果你让 Bob 检查他是否收到了全部 10 个数据包，
+
+938
+00:42:41,680 --> 00:42:43,160
+the solution will work.
+这个方案就能奏效。
+
+939
+00:42:43,160 --> 00:42:45,540
+So, I haven't really proven it,
+所以，我其实还没有真正证明这一点，
+
+940
+00:42:45,540 --> 00:42:46,840
+but you can kind of think about it.
+但你可以大致这样理解。
+
+941
+00:42:46,840 --> 00:42:48,100
+If Bob's the one counting,
+如果由 Bob 来计数，
+
+942
+00:42:48,100 --> 00:42:52,200
+he either counts to 10, declare a success or doesn't count to 10, it fails.
+他要么数到 10，宣布成功；要么没数到 10，就算失败。
+
+943
+00:42:52,200 --> 00:42:54,635
+So, solution 2 should work fine.
+所以，方案 2 应该没问题。
+
+944
+00:42:54,635 --> 00:42:59,155
+So, these two facts combine basically tell us that the second solution,
+所以，这两个事实结合起来，基本上告诉我们，第二个方案，
+
+945
+00:42:59,155 --> 00:43:00,600
+having the end host check,
+也就是让终端主机来检查，
+
+946
+00:43:00,600 --> 00:43:01,910
+that's the better one.
+是更好的那个。
+
+947
+00:43:01,910 --> 00:43:03,800
+And the argument goes like this.
+论证是这样的。
+
+948
+00:43:03,800 --> 00:43:07,365
+In both solutions, the end host has got to do the checking.
+在两种方案中，都必须由终端主机进行检查。
+
+949
+00:43:07,365 --> 00:43:10,190
+In solution 1, having routers by itself check,
+在方案 1 中，让路由器自行检查，
+
+950
+00:43:10,190 --> 00:43:10,990
+it's not going to work.
+这是行不通的。
+
+951
+00:43:10,990 --> 00:43:12,560
+You've got to have the end host do the checking.
+必须让终端主机来做检查。
+
+952
+00:43:12,560 --> 00:43:15,550
+In solution 2, the end host are checking.
+在方案 2 中，由终端主机进行检查。
+
+953
+00:43:15,550 --> 00:43:18,450
+So, the end host have to do the check either way.
+所以，无论哪种方式，都必须由终端主机进行检查。
+
+954
+00:43:18,450 --> 00:43:20,665
+And we also said that in solution 2,
+而且我们还说过，在方案 2 中，
+
+955
+00:43:20,665 --> 00:43:23,375
+end host checking by themselves is already enough.
+终端主机自行检查就已经足够了。
+
+956
+00:43:23,375 --> 00:43:26,080
+If Bob is doing the checking already and that's enough,
+如果 Bob 已经在做检查，而且这就足够了，
+
+957
+00:43:26,080 --> 00:43:29,420
+then there is no need to make the routers do extra work.
+那就没必要让路由器做额外的工作。
+
+958
+00:43:29,420 --> 00:43:32,115
+So, this being solution 2 is strictly better.
+所以，方案 2 严格来说更好。
+
+959
+00:43:32,115 --> 00:43:34,445
+It's kind of a deep philosophical argument,
+这有点像深层次的哲学论证，
+
+960
+00:43:34,445 --> 00:43:35,660
+but that's how it goes.
+但事情就是这样。
+
+961
+00:43:35,660 --> 00:43:38,160
+End hosts have got to do the work either way.
+无论怎样，端主机都得做这项工作。
+
+962
+00:43:38,160 --> 00:43:40,175
+And if end hosts are going to do the work either way,
+而且如果端主机无论如何都要做这项工作，
+
+963
+00:43:40,175 --> 00:43:42,765
+and end host checking is enough,
+并且端主机检查就足够了，
+
+964
+00:43:42,765 --> 00:43:44,790
+might as well just have end hosts do it.
+那还不如就让端主机来做。
+
+965
+00:43:44,790 --> 00:43:46,165
+Don't have the routers do it.
+别让路由器来做。
+
+966
+00:43:46,165 --> 00:43:47,040
+It doesn't matter.
+这无所谓。
+
+967
+00:43:47,040 --> 00:43:49,130
+If you have routers check,
+如果让路由器检查，
+
+968
+00:43:49,130 --> 00:43:52,685
+it's going to be extra complexity and it doesn't help with correctness.
+这只会增加额外的复杂度，而且对正确性没有帮助。
+
+969
+00:43:52,685 --> 00:43:55,235
+So, there's just no point having routers check at all.
+所以，让路由器来做检查根本没有意义。
+
+970
+00:43:55,235 --> 00:43:59,360
+All of this argument that I've just presented is called the end to end principle.
+我刚才提出的所有这些论证，就叫做端到端原则。
+
+971
+00:43:59,360 --> 00:44:04,715
+It basically says that there are certain features out there, like reliability, like we just saw,
+它基本上是说，有些特性，比如我们刚才看到的可靠性，
+
+972
+00:44:04,715 --> 00:44:08,065
+but you could actually make a similar argument for things like security,
+但其实你也可以对安全性之类的东西做出类似的论证，
+
+973
+00:44:08,065 --> 00:44:11,600
+that have to be implemented at the end host for correctness.
+这些特性必须在端主机上实现才能保证正确性。
+
+974
+00:44:11,600 --> 00:44:12,510
+That's a rule.
+这是一条规则。
+
+975
+00:44:12,510 --> 00:44:16,075
+The end host has to do checking in order for it to be correct.
+端主机必须进行检查，才能保证正确性。
+
+976
+00:44:16,075 --> 00:44:19,215
+If you just do it in the network, it's just not enough.
+如果你只在网络中做检查，这还不够。
+
+977
+00:44:19,215 --> 00:44:20,760
+The end host have to do it,
+终端主机必须来做，
+
+978
+00:44:20,760 --> 00:44:22,120
+and if the end host do it,
+如果终端主机来做，
+
+979
+00:44:22,120 --> 00:44:23,045
+it will work.
+就能行得通。
+
+980
+00:44:23,045 --> 00:44:26,605
+So, there's no point in making the network do extra checks.
+所以，让网络做额外检查没有意义。
+
+981
+00:44:26,605 --> 00:44:29,860
+That's the end to end principle in one slide.
+这就是用一页幻灯片概括的端到端原则。
+
+982
+00:44:32,120 --> 00:44:34,345
+Okay, a little bit more philosophy on it.
+好，再稍微多讲一点它的理念。
+
+983
+00:44:34,345 --> 00:44:35,900
+So, to reiterate it one more time,
+所以，再重申一次，
+
+984
+00:44:35,900 --> 00:44:38,380
+because it is kind of a weird argument, not going to lie.
+因为，说实话，这个论点有点奇怪。
+
+985
+00:44:38,380 --> 00:44:43,085
+But the problem with solution 1 is that Bob had to trust someone else.
+但解决方案 1 的问题在于，Bob 必须信任别人。
+
+986
+00:44:43,085 --> 00:44:45,775
+Bob was saying, I'm going to let the network do all the work,
+Bob 说，我要让网络做所有的工作，
+
+987
+00:44:45,775 --> 00:44:48,735
+and I'm going to relax and just trust what the network says.
+我就放松一下，相信网络所说的一切。
+
+988
+00:44:48,735 --> 00:44:50,175
+But the problem with that is,
+但问题在于，
+
+989
+00:44:50,175 --> 00:44:51,680
+if the network is buggy,
+如果网络有故障，
+
+990
+00:44:51,680 --> 00:44:53,390
+Bob can't do anything about it.
+Bob 对此无能为力。
+
+991
+00:44:53,390 --> 00:44:55,440
+Bob can't like go to the router and fix it.
+Bob 没法去路由器那儿修好它。
+
+992
+00:44:55,440 --> 00:44:57,665
+Because who knows which router is broken.
+因为谁知道哪个路由器坏了。
+
+993
+00:44:57,665 --> 00:45:00,150
+Could be a router on the other side of the world.
+可能是世界另一端的路由器。
+
+994
+00:45:00,150 --> 00:45:02,725
+So, Bob is trusting someone else for correctness.
+所以，鲍勃在正确性上依赖别人。
+
+995
+00:45:02,725 --> 00:45:03,810
+And if there's a bug,
+如果有漏洞，
+
+996
+00:45:03,810 --> 00:45:05,370
+Bob is just out of luck.
+Bob 就只能自认倒霉。
+
+997
+00:45:05,370 --> 00:45:07,060
+Nothing he can do to fix it.
+他无能为力，无法修复。
+
+998
+00:45:07,060 --> 00:45:09,615
+By contrast, in the second solution,
+相比之下，在第二种解决方案中，
+
+999
+00:45:09,615 --> 00:45:11,540
+Bob was trusting himself.
+Bob 信任的是自己。
+
+1000
+00:45:11,540 --> 00:45:13,975
+So, even if there was a bug in Bob's code,
+所以，即使 Bob 的代码有漏洞，
+
+1001
+00:45:13,975 --> 00:45:15,705
+Bob can fix it himself.
+Bob 也能自己修复。
+
+1002
+00:45:15,705 --> 00:45:19,010
+So, that's another nice thing about putting reliability in the end hosts.
+所以，将可靠性放在终端主机中还有另一个好处。
+
+1003
+00:45:19,010 --> 00:45:23,080
+It gives the two end hosts the power to decide their own fate.
+它让两个终端主机有权决定自己的命运。
+
+1004
+00:45:23,080 --> 00:45:25,760
+They don't have to rely on someone else being correct.
+他们不必依赖别人是否正确。
+
+1005
+00:45:25,760 --> 00:45:27,900
+They just have to trust themselves.
+他们只能相信自己。
+
+1006
+00:45:27,900 --> 00:45:29,225
+And if something is broken,
+如果出了故障，
+
+1007
+00:45:29,225 --> 00:45:31,045
+they have the power to fix it.
+他们有能力修复。
+
+1008
+00:45:31,045 --> 00:45:33,110
+By contrast, in the network solution,
+相比之下，在网络方案中，
+
+1009
+00:45:33,110 --> 00:45:35,525
+where we put all the reliability in the network,
+我们把所有可靠性都放在网络里，
+
+1010
+00:45:35,525 --> 00:45:37,710
+if something breaks, tough luck.
+一旦出问题，只能自认倒霉。
+
+1011
+00:45:37,710 --> 00:45:39,305
+There's nothing you can do to fix it.
+你根本没法修复。
+
+1012
+00:45:39,305 --> 00:45:41,710
+So, that's kind of the end to end principle.
+这就是所谓的端到端原则。
+
+1013
+00:45:41,710 --> 00:45:43,075
+Restated a little bit,
+稍微换个说法，
+
+1014
+00:45:43,075 --> 00:45:45,225
+but ultimately the point is here.
+但归根结底，重点就在这里。
+
+1015
+00:45:45,225 --> 00:45:47,965
+Reliability has to be implemented at the end hosts.
+可靠性必须在端主机上实现。
+
+1016
+00:45:47,965 --> 00:45:50,665
+Putting it in the routers is just not correct.
+把它放在路由器里是不正确的。
+
+1017
+00:45:50,665 --> 00:45:51,660
+There's no way to make it work.
+没办法让它工作。
+
+1018
+00:45:55,550 --> 00:45:57,150
+Any questions?
+有问题吗？
+
+1019
+00:45:57,150 --> 00:45:57,470
+Yeah.
+嗯。
+
+1020
+00:46:19,530 --> 00:46:20,690
+Sorry.
+抱歉。
+
+1021
+00:46:20,690 --> 00:46:21,460
+Yeah.
+嗯。
+
+1022
+00:46:21,460 --> 00:46:23,975
+So, I mean, there's kind of an argument of if all the packets get dropped,
+所以，我的意思是，有一种观点是，如果所有数据包都被丢弃，
+
+1023
+00:46:23,975 --> 00:46:25,695
+are you really connected to the internet?
+你真的连接到互联网了吗？
+
+1024
+00:46:25,695 --> 00:46:30,890
+I think my best answer to that is this protocol is extremely simple and it abstracts away
+我认为对此我最好的回答是，这个协议极其简单，并且它抽象掉了
+
+1025
+00:46:30,890 --> 00:46:32,925
+like four lectures worth of content.
+差不多有四节课的内容量。
+
+1026
+00:46:32,925 --> 00:46:35,890
+So, if you want to think about more complicated reliability protocols,
+所以，如果你想考虑更复杂的可靠性协议，
+
+1027
+00:46:35,890 --> 00:46:38,290
+like what if all the packets get dropped in things like that?
+比如所有数据包都被丢弃了之类的场景？
+
+1028
+00:46:38,290 --> 00:46:41,310
+You'd have to have a more robust reliability protocol,
+你就得有一个更健壮的可靠性协议，
+
+1029
+00:46:41,310 --> 00:46:44,660
+like TCP, which will be four lectures worth of protocol.
+比如 TCP，那得讲四节课。
+
+1030
+00:46:44,660 --> 00:46:47,565
+But since we just use this really silly one slide protocol,
+但因为我们只用了这个特别简单的单页幻灯片协议，
+
+1031
+00:46:47,565 --> 00:46:49,620
+it's got some deficiencies,
+它有一些缺陷，
+
+1032
+00:46:49,620 --> 00:46:51,550
+because it's a one slide protocol.
+因为它只是个单页幻灯片协议。
+
+1033
+00:46:51,550 --> 00:46:52,630
+That's a good question though.
+不过这是个好问题。
+
+1034
+00:46:55,850 --> 00:46:57,350
+Okay, so that's the end to end principle.
+好，那么这就是端到端原则。
+
+1035
+00:46:57,350 --> 00:46:59,530
+It'll take some chewing on to really wrap your head around,
+这需要花点时间消化，才能真正理解透彻，
+
+1036
+00:46:59,530 --> 00:47:01,190
+but that's what it is.
+但事实就是如此。
+
+1037
+00:47:01,190 --> 00:47:02,725
+So, as we said earlier,
+所以，正如我们之前所说，
+
+1038
+00:47:02,725 --> 00:47:04,910
+the end to end principle is a design principle.
+端到端原则是一种设计原则。
+
+1039
+00:47:04,910 --> 00:47:06,450
+It is not a hard and fast rule.
+它不是一成不变的硬性规则。
+
+1040
+00:47:06,450 --> 00:47:11,045
+So, it turns out, there are actually cases where you want to break this rule.
+所以，实际上有些情况下你确实想打破这条规则。
+
+1041
+00:47:11,045 --> 00:47:13,490
+So, you actually can break this rule and say,
+你完全可以打破这条规则，然后说，
+
+1042
+00:47:13,490 --> 00:47:14,210
+you know what?
+你知道吗？
+
+1043
+00:47:14,210 --> 00:47:17,630
+I am going to have these routers guarantee correctness.
+我要让这些路由器来保证正确性。
+
+1044
+00:47:17,630 --> 00:47:19,635
+Do they have to guarantee a correctness?
+它们必须保证正确性吗？
+
+1045
+00:47:19,635 --> 00:47:20,630
+No.
+不会。
+
+1046
+00:47:20,630 --> 00:47:24,945
+Does adding reliability make things more correct?
+增加可靠性会让事情更正确吗？
+
+1047
+00:47:24,945 --> 00:47:25,555
+No.
+不会。
+
+1048
+00:47:25,555 --> 00:47:27,590
+But I could still add reliability.
+但我仍然可以增加可靠性。
+
+1049
+00:47:27,590 --> 00:47:32,010
+And the main reason I think why you might want to add reliability is for performance.
+我认为你可能想要增加可靠性的主要原因是性能。
+
+1050
+00:47:32,010 --> 00:47:34,585
+So, this is not to make things more correct.
+所以，这不是为了让事情更正确。
+
+1051
+00:47:34,585 --> 00:47:36,910
+It's just to make things perform better.
+只是为了让它性能更好。
+
+1052
+00:47:36,910 --> 00:47:41,910
+And we still have to have the second solution where the sender and the recipient check for
+而且我们仍然需要第二种方案，即发送方和接收方检查
+
+1053
+00:47:41,910 --> 00:47:44,595
+all 10 packets in order to have correctness.
+所有 10 个数据包以确保正确性。
+
+1054
+00:47:44,595 --> 00:47:46,510
+So, we're not making things more correct.
+所以，我们并没有让事情更正确。
+
+1055
+00:47:46,510 --> 00:47:51,165
+We're just breaking the end to end principle as a performance optimization.
+我们只是把违反端到端原则当作一种性能优化手段。
+
+1056
+00:47:51,165 --> 00:47:54,320
+And whether you want to do this or not really depends on your network,
+至于要不要这么做，其实取决于你的网络状况，
+
+1057
+00:47:54,320 --> 00:47:56,450
+like how reliable are your links.
+比如链路有多可靠。
+
+1058
+00:47:56,450 --> 00:47:58,325
+Do packets get dropped all the time.
+会不会经常丢包。
+
+1059
+00:47:58,325 --> 00:47:59,030
+And things like that.
+诸如此类的情况。
+
+1060
+00:47:59,030 --> 00:48:04,235
+So, here's an example where breaking the end to end principle might actually be worthwhile.
+所以，这里有个例子，说明违反端到端原则可能实际上是值得的。
+
+1061
+00:48:04,235 --> 00:48:06,580
+So, let's say these links are really bad.
+那么，假设这些链路非常糟糕。
+
+1062
+00:48:06,580 --> 00:48:08,585
+They drop packets all the time,
+它们一直在丢包，
+
+1063
+00:48:08,585 --> 00:48:10,525
+like they drop packets 10% of the time.
+比如有 10%的时间都在丢包。
+
+1064
+00:48:10,525 --> 00:48:13,825
+You send 10 packets, one of them gets dropped on average.
+你发送 10 个数据包，平均其中一个会被丢弃。
+
+1065
+00:48:13,825 --> 00:48:18,010
+So, if you do that, only 65% of packets,
+所以，如果这样做，只有 65%的数据包，
+
+1066
+00:48:18,010 --> 00:48:21,855
+I guess 35% of packets will actually reach the destination.
+我猜 35%的数据包才能真正到达目的地。
+
+1067
+00:48:21,855 --> 00:48:25,350
+65% of them will get dropped along one of these links.
+其中 65%会在这条链路的某一环被丢弃。
+
+1068
+00:48:25,350 --> 00:48:26,785
+You don't have to know the math,
+你不必懂这些数学，
+
+1069
+00:48:26,785 --> 00:48:28,170
+but roughly speaking,
+但粗略来说，
+
+1070
+00:48:28,170 --> 00:48:29,310
+if there are 10 links,
+如果有 10 条链路，
+
+1071
+00:48:29,310 --> 00:48:31,445
+and each one fails 10% of the time.
+每条链路有 10%的时间会失败。
+
+1072
+00:48:31,445 --> 00:48:35,265
+65% of the time, some things not getting to its destination.
+有 65%的情况下，会有东西无法到达目的地。
+
+1073
+00:48:35,265 --> 00:48:40,310
+In other words, your protocol is going to drop packets a lot.
+换句话说，你的协议会大量丢包。
+
+1074
+00:48:40,310 --> 00:48:43,715
+By contrast, what if we added a little bit of reliability?
+相比之下，如果我们增加一点可靠性会怎样？
+
+1075
+00:48:43,715 --> 00:48:46,710
+And again, there's a super simple reliability protocol,
+同样，有一个非常简单的可靠性协议，
+
+1076
+00:48:46,710 --> 00:48:48,475
+more complicated ones exist.
+当然也有更复杂的。
+
+1077
+00:48:48,475 --> 00:48:52,710
+But let's just do a really stupid one that's every link sends two copies of the packet.
+但我们就用一个很傻的办法：每条链路都发送数据包的两份拷贝。
+
+1078
+00:48:52,710 --> 00:48:54,990
+So, just send two copies of the packet.
+所以，只需发送数据包的两份拷贝。
+
+1079
+00:48:54,990 --> 00:48:57,350
+Now, the failure rate has dropped 0.1%,
+现在，故障率已经降到了 0.1%，
+
+1080
+00:48:57,350 --> 00:49:00,120
+and 99% of packets reach the end.
+并且 99%的数据包能到达终点。
+
+1081
+00:49:00,120 --> 00:49:01,205
+So, we went from, like,
+所以，我们从大约，
+
+1082
+00:49:01,205 --> 00:49:06,640
+35% of packets reaching the end host to 99% of packets reaching the end host.
+35%的数据包到达终端主机，提升到了 99%的数据包到达终端主机。
+
+1083
+00:49:06,640 --> 00:49:08,645
+Just by having these routers,
+仅仅通过使用这些路由器，
+
+1084
+00:49:08,645 --> 00:49:10,820
+think a little bit about reliability.
+稍微考虑一下可靠性。
+
+1085
+00:49:10,820 --> 00:49:15,235
+So, this is a case where we took some of the code for implementing reliability,
+所以，这是一个例子：我们把一些实现可靠性的代码，
+
+1086
+00:49:15,235 --> 00:49:17,290
+and we moved it into the routers.
+移到了路由器里。
+
+1087
+00:49:17,290 --> 00:49:18,210
+And we told these routers,
+然后我们告诉这些路由器，
+
+1088
+00:49:18,210 --> 00:49:20,005
+hey, these links suck.
+嘿，这些链路糟透了。
+
+1089
+00:49:20,005 --> 00:49:22,315
+Please send every packet twice.
+请把每个数据包发送两次。
+
+1090
+00:49:22,315 --> 00:49:25,965
+And the result is actually a better connection.
+结果实际上连接更好了。
+
+1091
+00:49:25,965 --> 00:49:29,185
+So, this is a case where we didn't make things more correct.
+所以，这个例子中，我们并没有让正确性变得更高。
+
+1092
+00:49:29,185 --> 00:49:32,610
+The recipient still has to count to 10 to check if the packet showed up.
+接收方仍然要数到 10 来检查数据包是否到达。
+
+1093
+00:49:32,610 --> 00:49:35,860
+But we've at least made it more likely that the packet show up.
+但我们至少让数据包更有可能到达了。
+
+1094
+00:49:35,860 --> 00:49:42,485
+So, I think this is a good choice for breaking the end to end principle in exchange for better performance.
+所以，我认为这是一个很好的选择，可以打破端到端原则，换取更好的性能。
+
+1095
+00:49:42,485 --> 00:49:43,715
+It's not for correctness.
+这不是为了正确性。
+
+1096
+00:49:43,715 --> 00:49:46,075
+The original argument for correctness still holds.
+支持正确性的原有论点仍然成立。
+
+1097
+00:49:46,075 --> 00:49:47,970
+It's for making things perform better.
+这样做是为了提升性能。
+
+1098
+00:49:49,310 --> 00:49:52,710
+This is actually something you'll see at the very end when we talk about wireless links
+实际上，当我们讲到无线链路时，你会在最后看到这种情况
+
+1099
+00:49:52,710 --> 00:49:54,170
+which tend to suck like this.
+无线链路往往就像这样表现很差。
+
+1100
+00:49:56,530 --> 00:49:59,710
+Okay, so, who came up with all this gibberish?
+好了，那么这些乱七八糟的东西是谁想出来的？
+
+1101
+00:49:59,710 --> 00:50:01,615
+So, this was David D. Clark.
+这是大卫·D·克拉克。
+
+1102
+00:50:01,615 --> 00:50:05,290
+He was one of the guys who was thinking about these questions.
+他是思考这些问题的人之一。
+
+1103
+00:50:05,290 --> 00:50:06,565
+I shouldn't say gibberish,
+我不该胡说八道，
+
+1104
+00:50:06,565 --> 00:50:07,980
+that's mean to our friend here.
+这对我们这位朋友太刻薄了。
+
+1105
+00:50:07,980 --> 00:50:14,230
+But David D. Clark was someone who thought really hard about these internet design questions and these big picture questions.
+但大卫·D·克拉克是那个深入思考这些互联网设计问题以及这些宏观问题的人。
+
+1106
+00:50:14,230 --> 00:50:18,335
+And he wrote this really classic paper in 1988,
+他在 1988 年写了一篇非常经典的论文，
+
+1107
+00:50:18,335 --> 00:50:21,175
+the design philosophy of the DARPA internet protocols.
+《DARPA 互联网协议的设计哲学。》
+
+1108
+00:50:21,175 --> 00:50:24,515
+And a lot of the design principles that we're talking about now,
+我们现在讨论的许多设计原则，
+
+1109
+00:50:24,515 --> 00:50:29,295
+came from this paper and the things that David Clark and colleagues were thinking about.
+都源自这篇论文，以及大卫·克拉克和同事们所思考的内容。
+
+1110
+00:50:29,295 --> 00:50:33,520
+So, in fact, this little snippet is basically what we were just talking about.
+所以，实际上，这个小片段基本上就是我们刚才讨论的内容。
+
+1111
+00:50:33,520 --> 00:50:35,795
+And he came up with this in 1988.
+他在 1988 年提出了这个。
+
+1112
+00:50:35,795 --> 00:50:37,810
+He said, the function in question,
+他说，所讨论的这个函数，
+
+1113
+00:50:37,810 --> 00:50:43,850
+that is reliability, can completely and correctly be implemented only with the knowledge and help.
+也就是可靠性，只有借助知识和帮助才能完整且正确地实现。
+
+1114
+00:50:43,850 --> 00:50:46,260
+Of the application at the endpoints.
+即输入端应用的知识。
+
+1115
+00:50:46,260 --> 00:50:47,380
+So, what is he saying?
+那么，他在说什么？
+
+1116
+00:50:47,380 --> 00:50:48,470
+He's basically saying,
+他基本上是说，
+
+1117
+00:50:48,470 --> 00:50:50,675
+just have the end hosts do the checking.
+只要让末端主机来做检查。
+
+1118
+00:50:50,675 --> 00:50:52,490
+It's going to work, it's correct,
+这就能行，是正确的，
+
+1119
+00:50:52,490 --> 00:50:54,035
+and that's all you need.
+这就是你所需要的全部。
+
+1120
+00:50:54,035 --> 00:50:54,940
+You don't need more.
+你不需要更多。
+
+1121
+00:50:54,940 --> 00:50:59,855
+Therefore, providing that function as a feature of the communication system is not possible.
+因此，把这项功能作为通信系统的一项特性来提供是不可能的。
+
+1122
+00:50:59,855 --> 00:51:00,765
+What is he saying?
+他在说什么？
+
+1123
+00:51:00,765 --> 00:51:05,095
+He's saying, if you put reliability in the routers, it's not going to work.
+他说，如果把可靠性放在路由器里，那是行不通的。
+
+1124
+00:51:05,095 --> 00:51:07,440
+So, he's arguing the same thing that we just did.
+所以，他主张的正是我们刚才说的。
+
+1125
+00:51:07,440 --> 00:51:08,650
+And what does he say at the end?
+那他最后说了什么？
+
+1126
+00:51:08,650 --> 00:51:14,170
+Sometimes an incomplete version of the function might be useful as a performance enhancement.
+有时，该功能的不完整版本可能作为一种性能增强。
+
+1127
+00:51:14,170 --> 00:51:16,905
+We just saw what happens with all the links that are failing.
+面对所有失效的链接，我们会被搞得焦头烂额。
+
+1128
+00:51:16,905 --> 00:51:19,805
+So, David D. Clark, in three sentences,
+那么，David de Clark，用三句话，
+
+1129
+00:51:19,805 --> 00:51:22,750
+just outline the thing that I spent 20 minutes talking to you about.
+简单概括一下我花了 20 分钟跟你讲的内容。
+
+1130
+00:51:23,950 --> 00:51:28,790
+So, it's kind of cool that these ideas date back almost to the start of the internet.
+这些想法几乎可以追溯到互联网诞生之初，还挺酷的。
+
+1131
+00:51:29,830 --> 00:51:32,930
+And there were people thinking about these big picture questions.
+而且当时就有人在思考这些宏观问题。
+
+1132
+00:51:35,390 --> 00:51:37,050
+Okay, that's it for the end to end principle.
+好了，端到端原则就讲到这里。
+
+1133
+00:51:38,910 --> 00:51:41,050
+Any thoughts before I move on to the second half of today?
+在我进入今天下半部分之前，有什么想法吗？
+
+1134
+00:51:42,670 --> 00:51:45,010
+Do you want like a one minute break?
+你们想休息一分钟吗？
+
+1135
+00:51:46,390 --> 00:51:48,180
+Okay, take a one minute break.
+好，休息一分钟。
+
+1136
+00:51:48,180 --> 00:51:49,440
+There are no more batteries.
+电池都用完了。
+
+1137
+00:51:49,440 --> 00:51:52,190
+So, this is going to be interesting last 30 minutes.
+所以，接下来的 30 分钟会很有意思。
+
+1138
+00:54:38,100 --> 00:54:39,140
+Okay, is everyone going to keep going?
+好，大家都能继续坚持吗？
+
+1139
+00:54:39,140 --> 00:54:46,405
+five, four, three, two, one.
+五、四、三、二、一。
+
+1140
+00:54:46,405 --> 00:54:47,200
+Okay, I'm going to keep going.
+好，我继续讲。
+
+1141
+00:54:49,240 --> 00:54:51,295
+Okay, so in the second half of today,
+好，那么在今天下半场，
+
+1142
+00:54:51,295 --> 00:54:56,465
+so in the first half we talked about internet design principles, architecture choices.
+上半场我们讲了互联网设计原则、架构选择。
+
+1143
+00:54:56,465 --> 00:54:57,850
+In the second half of today,
+在今天下半场，
+
+1144
+00:54:57,850 --> 00:54:59,515
+we're going to keep thinking about design.
+我们将继续思考设计。
+
+1145
+00:54:59,515 --> 00:55:04,635
+We're going to really focus in on one critical question, which is resource sharing.
+我们将真正聚焦于一个关键问题 —— 资源共享。
+
+1146
+00:55:04,635 --> 00:55:07,160
+And we're going to see lots of different solutions for resource sharing.
+我们将看到许多不同的资源共享解决方案。
+
+1147
+00:55:07,160 --> 00:55:10,460
+And why have we decided on the one that we did?
+以及我们为什么决定采用我们所选的那个方案？
+
+1148
+00:55:10,460 --> 00:55:14,295
+So it's still about design, but it's about a very specific design question.
+所以这仍然是关于设计，但这是一个非常具体的设计问题。
+
+1149
+00:55:14,295 --> 00:55:17,390
+And the design question is, the internet is shared.
+这个设计问题是，互联网是共享的。
+
+1150
+00:55:17,390 --> 00:55:18,675
+We all have to share.
+我们都必须共享。
+
+1151
+00:55:18,675 --> 00:55:23,615
+So it's not like you have a dedicated router that's sending packets for you.
+所以并不是说你有一个专用路由器在为你发送数据包。
+
+1152
+00:55:23,615 --> 00:55:25,300
+So for example, this router here,
+举个例子，这里的这个路由器，
+
+1153
+00:55:25,300 --> 00:55:29,110
+it's responsible for serving data to both A and C.
+它负责为 A 和 C 两者提供数据服务。
+
+1154
+00:55:29,110 --> 00:55:29,840
+They have to share.
+它们必须共享。
+
+1155
+00:55:29,840 --> 00:55:33,795
+And for example, this link right here between R1 and R2,
+再比如，这里的这条 R1 和 R2 之间的链路，
+
+1156
+00:55:33,795 --> 00:55:36,260
+it's being shared by two different flows,
+它被两个不同的数据流共享，
+
+1157
+00:55:36,260 --> 00:55:39,530
+the one from A to B, and the one from C to D.
+一个是 A 到 B 的，另一个是 C 到 D 的。
+
+1158
+00:55:39,530 --> 00:55:43,065
+So if C to D are talking and A to B are also talking,
+所以如果 C 到 D 在通信，同时 A 到 B 也在通信，
+
+1159
+00:55:43,065 --> 00:55:45,230
+they're both sharing this link.
+它们都在共享这条链路。
+
+1160
+00:55:45,230 --> 00:55:48,400
+So an important question is, how do we share?
+所以一个重要的问题是，我们如何共享？
+
+1161
+00:55:48,400 --> 00:55:53,510
+Like, who decides how much A to B gets and how much bandwidth C to D gets?
+比如，谁来决定 A 到 B 获得多少，以及 C 到 D 获得多少带宽？
+
+1162
+00:55:53,510 --> 00:55:55,025
+Is it unfair?
+这不公平吗？
+
+1163
+00:55:55,025 --> 00:55:56,780
+What happens if one of them tries to cheat?
+如果其中一方试图作弊怎么办？
+
+1164
+00:55:56,780 --> 00:55:57,680
+Who enforces that?
+谁来执行？
+
+1165
+00:55:57,680 --> 00:56:01,815
+So an important question we have to ask is, how does sharing work?
+所以我们必须问的一个重要问题是，共享是如何运作的？
+
+1166
+00:56:01,815 --> 00:56:03,700
+And that's what we're going to spend the rest of today on.
+这就是我们今天剩余时间要讨论的内容。
+
+1167
+00:56:05,380 --> 00:56:09,775
+So roughly speaking, there's two different ways to give resources to users.
+粗略地说，向用户分配资源有两种不同的方式。
+
+1168
+00:56:09,775 --> 00:56:13,150
+And here we're really abstracting away what resources means.
+这里我们暂且抽象地讨论“资源”这一概念。
+
+1169
+00:56:13,150 --> 00:56:16,845
+So it could be, as mentioned before, bandwidth on a link.
+所以可能是，正如之前提到的，链路上的带宽。
+
+1170
+00:56:16,845 --> 00:56:20,650
+But this kind of idea works for almost any resource you can think of.
+但这种想法几乎适用于你能想到的任何资源。
+
+1171
+00:56:20,650 --> 00:56:22,060
+Like, what about your computer?
+比如，你的电脑呢？
+
+1172
+00:56:22,060 --> 00:56:23,440
+It's got a limited amount of CPU.
+它的 CPU 资源有限。
+
+1173
+00:56:23,440 --> 00:56:27,590
+And I have five different programs competing for CPU usage.
+而且我有五个不同的程序在争夺 CPU 使用率。
+
+1174
+00:56:27,590 --> 00:56:30,130
+How do I allocate CPU to my computer?
+我该如何为我的电脑分配 CPU？
+
+1175
+00:56:30,130 --> 00:56:32,615
+Or, I don't know, there's like,
+或者，我不知道，就像，
+
+1176
+00:56:32,615 --> 00:56:33,975
+I can't think of any other one,
+我想不出其他的了，
+
+1177
+00:56:33,975 --> 00:56:38,405
+but there's all these different resource allocation problems in real life.
+但在现实生活中存在各种不同的资源分配问题。
+
+1178
+00:56:38,405 --> 00:56:41,135
+And all of them kind of have the same character.
+这些问题大致都有相同的特点。
+
+1179
+00:56:41,135 --> 00:56:47,100
+So there's two different ways we can allocate a limited amount of resources to lots of users who want them.
+面对许多有资源需求的用户，我们有两种不同的方式来分配有限资源。
+
+1180
+00:56:47,100 --> 00:56:50,080
+So one way is static allocation.
+一种方式是静态分配。
+
+1181
+00:56:50,080 --> 00:56:53,320
+Everyone gets a fixed amount for all time.
+每个人始终获得固定的资源量。
+
+1182
+00:56:53,320 --> 00:56:54,735
+So for example, my computer,
+比如说，我的电脑，
+
+1183
+00:56:54,735 --> 00:56:56,015
+I could say, all right,
+我可以规定，
+
+1184
+00:56:56,015 --> 00:56:57,615
+my CPU can do, you know,
+我的 CPU 每秒可以执行，
+
+1185
+00:56:57,615 --> 00:57:00,220
+a thousand computations per second.
+一千次运算。
+
+1186
+00:57:00,220 --> 00:57:03,530
+And so this application in blue gets a third of it.
+于是，蓝色的应用程序分得三分之一。
+
+1187
+00:57:03,530 --> 00:57:05,525
+This application in red gets a third of it.
+红色的应用程序分得三分之一。
+
+1188
+00:57:05,525 --> 00:57:07,585
+This application in green gets a third of it.
+绿色的应用程序也分得三分之一。
+
+1189
+00:57:07,585 --> 00:57:09,420
+And that's true for all time.
+而且一直都是这样。
+
+1190
+00:57:09,420 --> 00:57:11,275
+So it doesn't matter what time it is.
+无论什么时候。
+
+1191
+00:57:11,275 --> 00:57:15,660
+Everyone gets exactly one third of the available capacity.
+每个应用都恰好获得可用容量的三分之一。
+
+1192
+00:57:15,660 --> 00:57:20,185
+By contrast, the other option is called statistical multiplexing,
+相比之下，另一种方式叫统计复用，
+
+1193
+00:57:20,185 --> 00:57:25,110
+which is a really fancy way of saying you dynamically allocate based on demand.
+说白了，就是根据需求动态分配资源。
+
+1194
+00:57:25,110 --> 00:57:27,355
+So for example, maybe at this time,
+比如在某个时刻，
+
+1195
+00:57:27,355 --> 00:57:31,170
+the red application needs a lot of resources.
+红色应用需要大量资源。
+
+1196
+00:57:31,170 --> 00:57:33,755
+So we give the red application a lot of resources.
+所以我们给红色应用分配大量资源。
+
+1197
+00:57:33,755 --> 00:57:36,210
+And right now the blue application doesn't need any.
+此时蓝色应用不需要资源。
+
+1198
+00:57:36,210 --> 00:57:38,730
+So at this particular slice in time,
+所以在这个时间点，
+
+1199
+00:57:38,730 --> 00:57:41,480
+blue gets zero, red gets a lot, green gets some.
+蓝色应用分到零，红色应用分到很多，绿色应用分到一些。
+
+1200
+00:57:41,480 --> 00:57:45,035
+And maybe later, the blue application starts up and says,
+再过一会儿，蓝色应用启动并表示，
+
+1201
+00:57:45,035 --> 00:57:46,560
+actually, I need a lot too.
+其实我也需要很多资源。
+
+1202
+00:57:46,560 --> 00:57:48,640
+So now the blue application gets some,
+于是蓝色应用现在分到一些资源，
+
+1203
+00:57:48,640 --> 00:57:50,180
+the red application gets some.
+红色应用也分到一些。
+
+1204
+00:57:50,180 --> 00:57:51,765
+And maybe at this slice of time,
+而在另一个时刻，
+
+1205
+00:57:51,765 --> 00:57:55,095
+the green application is gone to sleep, and it doesn't need any.
+绿色应用可能进入休眠，不再需要资源。
+
+1206
+00:57:55,095 --> 00:57:57,680
+So what this picture is showing is that over time,
+这张图展示的是，随着时间推移，
+
+1207
+00:57:57,680 --> 00:58:04,320
+the amount of resources that we give out to each of these three users is different, depending on what they need.
+取决于他们的需求，分给这三个用户的资源量会有所不同。
+
+1208
+00:58:04,320 --> 00:58:05,860
+So those are our two choices.
+所以我们有两种选择。
+
+1209
+00:58:05,860 --> 00:58:12,605
+Either give everyone a fixed amount or dynamically change the amount that we give to them based on what they want.
+要么给每个人固定的资源量，要么根据他们的需求动态调整分配量。
+
+1210
+00:58:12,605 --> 00:58:14,390
+So which of these is better?
+哪种方式更好？
+
+1211
+00:58:14,390 --> 00:58:17,555
+That's a question that we have to answer as we're designing things.
+设计系统时，我们必须回答这个问题。
+
+1212
+00:58:17,555 --> 00:58:19,280
+But as a bit of a spoiler,
+先透露一下答案，
+
+1213
+00:58:19,280 --> 00:58:22,540
+network resources use statistical multiplexing.
+网络资源采用统计复用。
+
+1214
+00:58:22,540 --> 00:58:26,905
+So it's not like each of us has a dedicated amount of network that we can use,
+我们每个人并没有一份专属的网络资源，
+
+1215
+00:58:26,905 --> 00:58:28,715
+and it's the same all the time.
+而且这份资源始终保持不变。
+
+1216
+00:58:28,715 --> 00:58:32,420
+For example, if I was the only person in the room,
+例如，如果房间里只有我一个人，
+
+1217
+00:58:32,420 --> 00:58:36,660
+it's not like I can only use a tiny amount of the network because that's all I've been allocated.
+我不会因为只分配到一小部分网络资源，就只能使用这么少的资源。
+
+1218
+00:58:36,660 --> 00:58:38,515
+If I'm the only person in the room,
+如果房间里只有我一个人，
+
+1219
+00:58:38,515 --> 00:58:39,815
+I can use all the network.
+我可以使用整个网络的容量。
+
+1220
+00:58:39,815 --> 00:58:41,065
+And if there's a lot of us,
+如果我们人很多，
+
+1221
+00:58:41,065 --> 00:58:43,235
+then we each get smaller slices,
+那每个人分到的份额就会变小，
+
+1222
+00:58:43,235 --> 00:58:44,380
+roughly speaking.
+大致如此。
+
+1223
+00:58:44,380 --> 00:58:46,740
+So that's statistical multiplexing,
+这就是统计复用，
+
+1224
+00:58:46,740 --> 00:58:48,055
+depending on the demand,
+根据需求，
+
+1225
+00:58:48,055 --> 00:58:49,760
+like how many people are in the room,
+比如房间里有多少人，
+
+1226
+00:58:49,760 --> 00:58:51,460
+or how much we're all using,
+或者大家用了多少网络资源，
+
+1227
+00:58:51,460 --> 00:58:53,500
+our allocation can be different.
+分配给每个人的资源量可以不同。
+
+1228
+00:58:53,500 --> 00:58:56,680
+It's not like each of us has a fixed amount for all of the time.
+我们每个人并非始终拥有固定的资源量。
+
+1229
+00:58:56,680 --> 00:58:58,595
+So that's what the real network does,
+现实中的网络就是这样运作的，
+
+1230
+00:58:58,595 --> 00:59:03,070
+and to prove why statistical multiplexing is the right choice,
+为了说明统计复用是正确的选择，
+
+1231
+00:59:03,070 --> 00:59:05,700
+we're going to make another argument for why that's true.
+我们再来论证一次。
+
+1232
+00:59:05,700 --> 00:59:09,875
+So as a reminder, fixed means everyone gets the same amount.
+提醒一下：固定分配意味着每个人获得相同的资源量。
+
+1233
+00:59:09,875 --> 00:59:14,530
+Dynamic means we can give people different amounts at different times.
+动态分配意味着我们可以在不同时间给不同的人分配不同的资源量。
+
+1234
+00:59:14,530 --> 00:59:19,280
+And the key idea is that everyone's demand changes over time.
+关键在于，每个人的需求都会随时间变化。
+
+1235
+00:59:19,280 --> 00:59:25,850
+So for example, Alice might need ten of the resource in the morning and two at all other times.
+例如，Alice 早上可能需要十个单位的资源，其他时候只需要两个单位。
+
+1236
+00:59:25,850 --> 00:59:27,910
+Or Bob might be a night owl.
+或者 Bob 可能是个夜猫子。
+
+1237
+00:59:27,910 --> 00:59:31,090
+He wants ten at night, and at all other times he wants two.
+他晚上需要十个单位，其他时候只需要两个。
+
+1238
+00:59:31,090 --> 00:59:33,860
+So how do we give Alice and Bob what they want?
+那我们怎样才能满足 Alice 和 Bob 的需求？
+
+1239
+00:59:33,860 --> 00:59:36,115
+Can we use the fixed approach,
+固定分配可行吗，
+
+1240
+00:59:36,115 --> 00:59:37,600
+and we use the dynamic approach,
+动态分配又如何，
+
+1241
+00:59:37,600 --> 00:59:38,735
+which is better?
+哪种更好？
+
+1242
+00:59:38,735 --> 00:59:41,105
+So think about the fixed approach.
+先看看固定分配。
+
+1243
+00:59:41,105 --> 00:59:44,885
+In the fixed approach, remember, we want to satisfy everyone's demand.
+采用固定分配时，记住，我们要满足所有人的需求。
+
+1244
+00:59:44,885 --> 00:59:47,495
+So in order to satisfy everyone's demand,
+因此，
+
+1245
+00:59:47,495 --> 00:59:49,960
+we need to allocate for everyone's peak.
+我们必须按每个人的峰值需求来分配资源。
+
+1246
+00:59:49,960 --> 00:59:54,240
+That is, Alice needs ten at the worst time, the mornings.
+也就是说，Alice 在需求最高的时候（早上）需要十个单位。
+
+1247
+00:59:54,240 --> 00:59:56,340
+So we need to give Alice ten,
+所以我们得给 Alice 十个单位，
+
+1248
+00:59:56,340 --> 00:59:58,820
+even though most other times she's not using ten.
+尽管她大多数时候用不到十个。
+
+1249
+00:59:58,820 --> 01:00:02,280
+And likewise, Bob needs ten for his peak usage,
+同样，Bob 的峰值需求是十个单位，
+
+1250
+01:00:02,280 --> 01:00:05,600
+which is at night, even though most of the time he doesn't use it.
+出现在晚上，尽管他大多数时候用不到这么多。
+
+1251
+01:00:05,600 --> 01:00:08,015
+So we have to give Alice ten and Bob ten.
+所以我们必须给 Alice 十个单位、给 Bob 十个单位。
+
+1252
+01:00:08,015 --> 01:00:10,540
+That's the only way to satisfy this demand.
+只有这样才能满足这些需求。
+
+1253
+01:00:10,540 --> 01:00:12,335
+Alice needs ten for her peak,
+Alice 的峰值需求是十个单位，
+
+1254
+01:00:12,335 --> 01:00:13,995
+Bob needs ten for his peak,
+Bob 的峰值需求也是十个单位，
+
+1255
+01:00:13,995 --> 01:00:17,230
+and in total, we need twenty units of this thing.
+总共需要二十个单位的资源。
+
+1256
+01:00:17,230 --> 01:00:18,620
+Could be bandwidth, whatever.
+比如带宽之类的资源。
+
+1257
+01:00:18,620 --> 01:00:19,910
+We need twenty of it.
+我们需要二十个单位。
+
+1258
+01:00:19,910 --> 01:00:21,010
+That's a lot.
+这可不少。
+
+1259
+01:00:21,010 --> 01:00:23,020
+And it turns out most of it is wasted.
+而且结果证明，大部分资源都会被浪费。
+
+1260
+01:00:23,020 --> 01:00:25,550
+For example, when Alice isn't using ten,
+例如，Alice 不需要十个单位时，
+
+1261
+01:00:25,550 --> 01:00:26,750
+and she's only using two,
+她只用两个，
+
+1262
+01:00:26,750 --> 01:00:28,720
+the other eights just go to waste.
+剩下的八个单位就白白闲置了。
+
+1263
+01:00:28,720 --> 01:00:29,745
+No one's using it.
+没人使用它们。
+
+1264
+01:00:29,745 --> 01:00:30,850
+And likewise with Bob,
+Bob 也是一样，
+
+1265
+01:00:30,850 --> 01:00:32,990
+in the morning when Bob is not using ten,
+早上 Bob 不需要十个单位时，
+
+1266
+01:00:32,990 --> 01:00:35,010
+the other eight, they go to waste.
+剩下的八个也会浪费掉。
+
+1267
+01:00:35,010 --> 01:00:39,195
+But this is the only way we can give Alice and Bob all of their demand,
+但如果采用固定分配，只有这样才能满足 Alice 和 Bob 的全部需求，
+
+1268
+01:00:39,195 --> 01:00:41,375
+if we used fixed allocation,
+如果采用固定分配，
+
+1269
+01:00:41,375 --> 01:00:44,670
+that is, we give them the same at all times.
+也就是始终给他们相同的资源量。
+
+1270
+01:00:44,670 --> 01:00:47,935
+By contrast, what's something smarter we could do?
+相比之下，我们可以采用什么更聪明的办法？
+
+1271
+01:00:47,935 --> 01:00:49,330
+Something smarter is,
+更聪明的做法是，
+
+1272
+01:00:49,330 --> 01:00:51,385
+why don't we just give them ten when they want it,
+他们需要十个单位时，就给十个，
+
+1273
+01:00:51,385 --> 01:00:52,960
+and give them two when they want two?
+需要两个单位时，就给两个。
+
+1274
+01:00:52,960 --> 01:00:56,025
+Why do we have to allocate ten for them the whole time?
+为什么非要始终给他们分配十个单位？
+
+1275
+01:00:56,025 --> 01:00:59,805
+Let's be smarter, and let's just dynamically change what they need.
+我们可以灵活一些，动态调整他们获得的资源量。
+
+1276
+01:00:59,805 --> 01:01:01,945
+So when the user wants ten, give them ten.
+用户需要十个单位时，就给他们十个。
+
+1277
+01:01:01,945 --> 01:01:04,150
+When the user wants two, give them two.
+用户需要两个单位时，就给他们两个。
+
+1278
+01:01:04,150 --> 01:01:08,330
+And if you do this, it turns out you only need twelve to satisfy demand.
+这样一来，满足需求总共只需要十二个单位。
+
+1279
+01:01:08,330 --> 01:01:09,960
+Because at the worst times,
+因为在需求最高的时段，
+
+1280
+01:01:09,960 --> 01:01:13,185
+Alice needs ten, but Bob only needs two in the mornings.
+Alice 需要十个，但早上 Bob 只需要两个。
+
+1281
+01:01:13,185 --> 01:01:14,845
+And at night, Bob needs ten,
+到了晚上，Bob 需要十个，
+
+1282
+01:01:14,845 --> 01:01:15,950
+Alice needs two.
+而 Alice 只需要两个。
+
+1283
+01:01:15,950 --> 01:01:20,200
+So therefore, we only need twelve at any time to satisfy demand.
+因此，任何时候只需十二个单位就能满足需求。
+
+1284
+01:01:20,200 --> 01:01:26,520
+So dynamic allocation means we have to build fewer resources to satisfy everyone.
+动态分配意味着只需构建更少的资源，就能满足所有人的需求。
+
+1285
+01:01:26,520 --> 01:01:27,435
+And the fixed approach,
+如果采用固定分配，
+
+1286
+01:01:27,435 --> 01:01:34,255
+we'd have to build twenty of whatever this is to satisfy demand and the dynamic approach, we only need twelve.
+为了满足需求，我们得准备二十个单位；而采用动态分配，只需要十二个。
+
+1287
+01:01:34,255 --> 01:01:35,430
+And that's nicer.
+这样更合算。
+
+1288
+01:01:35,430 --> 01:01:38,035
+So to summarize all of this argument,
+总结一下刚才的论证，
+
+1289
+01:01:38,035 --> 01:01:44,660
+we're basically saying the peak of aggregate demand is less than the aggregate of peak demands.
+总需求的峰值小于各自需求峰值的总和。
+
+1290
+01:01:44,660 --> 01:01:47,280
+That's kind of a mouthful to say the thing I just argued.
+这句话听起来有点绕口，但概括了我刚才的论证。
+
+1291
+01:01:47,280 --> 01:01:49,295
+But basically what this is saying is,
+它的意思是，
+
+1292
+01:01:49,295 --> 01:01:52,725
+if you add up all the demands together and look for the peak,
+把所有人的需求加起来，再找出总需求的峰值，
+
+1293
+01:01:52,725 --> 01:01:58,480
+that's going to be less than if I take everyone's individual peaks and add them together.
+这个值会小于把每个人的需求峰值分别相加所得的总和。
+
+1294
+01:01:59,620 --> 01:02:01,095
+I drew a picture for this.
+我为此画了张图。
+
+1295
+01:02:01,095 --> 01:02:02,180
+So let's look at a picture.
+我们来看图。
+
+1296
+01:02:02,180 --> 01:02:03,400
+So here's Alice's demand.
+这是 Alice 的需求。
+
+1297
+01:02:05,060 --> 01:02:06,300
+Oh, actually, I do need a battery.
+哦，等等，我确实需要一块电池。
+
+1298
+01:02:07,460 --> 01:02:09,400
+Drop these off right here.
+把这些放在这里。
+
+1299
+01:02:09,400 --> 01:02:11,485
+And then we just put them in here.
+然后把它们装进去。
+
+1300
+01:02:11,485 --> 01:02:12,955
+Here, I can give you a little screener.
+我可以给你一个小屏幕。
+
+1301
+01:02:12,955 --> 01:02:13,335
+Okay.
+好。
+
+1302
+01:02:13,335 --> 01:02:13,910
+Thanks.
+谢谢。
+
+1303
+01:02:13,910 --> 01:02:15,000
+Your life's over.
+你的人生结束了。
+
+1304
+01:02:15,000 --> 01:02:16,100
+I didn't know you were open.
+我不知道你已经开门了。
+
+1305
+01:02:16,100 --> 01:02:16,300
+What's that?
+那是什么？
+
+1306
+01:02:26,110 --> 01:02:26,730
+They just knew.
+他们就是知道了。
+
+1307
+01:02:28,750 --> 01:02:30,395
+Okay, we'll send them flowers or something later.
+好吧，我们之后给他们送点花什么的。
+
+1308
+01:02:30,395 --> 01:02:33,635
+Okay, so here's statistical multiplexing in picture form.
+这张图展示了统计复用。
+
+1309
+01:02:33,635 --> 01:02:35,820
+So here's Alice's demand.
+这是 Alice 的需求。
+
+1310
+01:02:35,820 --> 01:02:37,080
+She needs a lot in the morning.
+她早上需要很多资源。
+
+1311
+01:02:37,080 --> 01:02:38,110
+Here's Bob's demand.
+这是 Bob 的需求。
+
+1312
+01:02:38,110 --> 01:02:39,360
+He needs a lot at night.
+他晚上需要很多资源。
+
+1313
+01:02:39,360 --> 01:02:42,190
+This axis is time and this axis is demand.
+横轴表示时间，纵轴表示需求量。
+
+1314
+01:02:42,190 --> 01:02:44,675
+So there's two ways I can approach this.
+我可以用两种方式来处理这个问题。
+
+1315
+01:02:44,675 --> 01:02:47,740
+One way to approach it is to do fixed allocation.
+一种方式是固定分配。
+
+1316
+01:02:47,740 --> 01:02:49,265
+A's peak is 10.
+A 的峰值是 10。
+
+1317
+01:02:49,265 --> 01:02:52,290
+So that means A needs a fixed 10 all the time.
+所以 A 始终需要固定的 10 个单位。
+
+1318
+01:02:52,290 --> 01:02:56,005
+And B's peak is 10, which means he needs a fixed 10 all the time.
+B 的峰值也是 10，因此他始终需要固定的 10 个单位。
+
+1319
+01:02:56,005 --> 01:02:58,205
+So if I was doing fixed allocation,
+如果采用固定分配，
+
+1320
+01:02:58,205 --> 01:02:59,345
+A needs 10.
+A 需要 10 个单位。
+
+1321
+01:02:59,345 --> 01:03:00,490
+B needs 10.
+B 需要 10 个单位。
+
+1322
+01:03:00,490 --> 01:03:02,255
+And in total, we need 20.
+总共需要 20 个单位。
+
+1323
+01:03:02,255 --> 01:03:04,160
+That's what this picture is showing.
+图中展示的就是这种情况。
+
+1324
+01:03:04,160 --> 01:03:11,070
+The aggregate of the peak means I take everyone's peak first and then I sum all the peaks together and I get 20.
+“各自峰值之和”的意思是先找出每个人的峰值，再把所有峰值加起来， 得到 20。
+
+1325
+01:03:11,070 --> 01:03:14,110
+This is what the fixed approach looks like at the bottom.
+图的下半部分展示了固定分配的情况。
+
+1326
+01:03:14,110 --> 01:03:16,670
+And people sometimes call it aggregate of peak.
+人们有时把这种方式称为“峰值之和。”
+
+1327
+01:03:16,670 --> 01:03:18,525
+By contrast, up here,
+相比之下，上半部分展示的是，
+
+1328
+01:03:18,525 --> 01:03:20,665
+this is the peak of aggregate approach.
+“总和的峰值”这种方法。
+
+1329
+01:03:20,665 --> 01:03:21,410
+That is...
+也就是说。
+
+1330
+01:03:21,410 --> 01:03:27,810
+This is the approach we do if we first sum up their demands and then take the peak as the second step.
+这种方法先把每个人的需求加起来，再找出峰值，作为第二步。
+
+1331
+01:03:27,810 --> 01:03:29,790
+So here we've summed up their demands.
+这里我们先把他们的需求加在一起。
+
+1332
+01:03:29,790 --> 01:03:31,930
+There's a peak in the morning when Alice needs it.
+早上 Alice 需要资源时，总需求达到一个峰值。
+
+1333
+01:03:31,930 --> 01:03:34,105
+There's a peak at night when Bob needs it.
+晚上 Bob 需要资源时，总需求也达到一个峰值。
+
+1334
+01:03:34,105 --> 01:03:37,170
+And the peak of this new graph is 12.
+这条新曲线的峰值是 12。
+
+1335
+01:03:37,170 --> 01:03:39,115
+Because Alice needs 10.
+因为 Alice 需要 10 个单位。
+
+1336
+01:03:39,115 --> 01:03:40,700
+Bob needs 2 at that time.
+而 Bob 此时需要 2 个单位。
+
+1337
+01:03:40,700 --> 01:03:42,680
+In total, they just need 12.
+总共只需要 12 个单位。
+
+1338
+01:03:42,680 --> 01:03:48,310
+So in picture form, what we are saying is this computation up top where you add the two
+图中上方的计算方式是把两条需求曲线相加，
+
+1339
+01:03:48,310 --> 01:03:50,735
+graphs together and then look for the peak.
+然后找出总需求的峰值。
+
+1340
+01:03:50,735 --> 01:03:55,990
+This is always going to be less than the computation at the bottom where you first take
+这个结果总会小于下方的计算结果；下方的方法是先分别找出
+
+1341
+01:03:55,990 --> 01:03:58,020
+the peaks and just add them up.
+各自的峰值，再把它们相加。
+
+1342
+01:03:58,020 --> 01:04:00,565
+So the second approach is strictly worse.
+所以第二种方法明显更差。
+
+1343
+01:04:00,565 --> 01:04:03,570
+You're always going to get a worse result if you do this second thing.
+采用这种方法，结果总会更差。
+
+1344
+01:04:04,810 --> 01:04:08,775
+So here's another picture of it in math form and picture form.
+这里还有一张图和相应的数学表达。
+
+1345
+01:04:08,775 --> 01:04:10,830
+In the fixed allocation approach,
+在固定分配方式下，
+
+1346
+01:04:10,830 --> 01:04:13,535
+Bob gets all this blue area all the time,
+Bob 始终获得整块蓝色区域，
+
+1347
+01:04:13,535 --> 01:04:15,550
+even though most of it's going to waste.
+尽管其中大部分都会被浪费。
+
+1348
+01:04:15,550 --> 01:04:18,940
+Likewise, Alice gets all of this red area all the time,
+同样，Alice 始终获得整块红色区域，
+
+1349
+01:04:18,940 --> 01:04:21,330
+even though most of it is going to waste.
+其中大部分也会被浪费。
+
+1350
+01:04:21,330 --> 01:04:24,480
+By contrast, in the dynamic allocation approach,
+相比之下，采用动态分配时，
+
+1351
+01:04:24,480 --> 01:04:25,845
+we can do something like this.
+我们可以这样分配。
+
+1352
+01:04:25,845 --> 01:04:27,045
+So at the morning peak,
+早上需求达到峰值时，
+
+1353
+01:04:27,045 --> 01:04:28,465
+Alice gets all this space.
+Alice 获得这整块资源。
+
+1354
+01:04:28,465 --> 01:04:30,050
+Bob gets just this little red space.
+Bob 只获得这一小块红色区域。
+
+1355
+01:04:30,050 --> 01:04:31,790
+At night, when Bob needs a lot,
+到了晚上 Bob 需要很多资源时，
+
+1356
+01:04:31,790 --> 01:04:37,045
+he gets all this red space and a little bit of the bottom and Alice gets the remaining blue space.
+他获得整块红色区域和底部的一小块，Alice 则获得剩下的蓝色区域。
+
+1357
+01:04:37,045 --> 01:04:43,570
+So everyone's demands are satisfied and we only needed 12 as opposed to 20 in total.
+这样既满足了所有人的需求，总共也只需要 12 个单位，而不是 20 个。
+
+1358
+01:04:43,570 --> 01:04:45,800
+And here it is again in math form.
+这里再次用数学形式表示。
+
+1359
+01:04:45,800 --> 01:04:50,630
+If you take everyone's demands and you sum them first to get this graph and then take the
+先把每个人的需求相加，得到这条曲线，再求它的
+
+1360
+01:04:50,630 --> 01:04:53,845
+max of that, that's always going to give you a better result,
+最大值，总能得到更好的结果，
+
+1361
+01:04:53,845 --> 01:04:58,835
+less resources than the other approach where you sum...
+所需资源也少于另一种方法；另一种方法是先相加。
+
+1362
+01:04:58,835 --> 01:05:01,960
+where you take everyone's peak first and then sum all the peaks up.
+先分别求出每个人的峰值，再把所有峰值相加。
+
+1363
+01:05:01,960 --> 01:05:03,615
+That's going to be strictly worse.
+结果会明显更差。
+
+1364
+01:05:03,615 --> 01:05:10,765
+And in practice, this equation would be more of an equality if you replace this max with an average, but not too important.
+实际中，如果把这个最大值换成平均值，这个等式会更接近等号， 不过这点不太重要。
+
+1365
+01:05:10,765 --> 01:05:13,135
+The important thing is this approach is worse,
+关键是，这种方法更差，
+
+1366
+01:05:13,135 --> 01:05:14,650
+this approach is better.
+而另一种方法更好。
+
+1367
+01:05:14,650 --> 01:05:16,220
+So that's the argument.
+这就是论证。
+
+1368
+01:05:16,220 --> 01:05:20,550
+And in one line, people say the peak of the aggregate is less than the aggregate of the peak.
+一句话概括：总和的峰值小于各自峰值的总和。
+
+1369
+01:05:20,550 --> 01:05:22,130
+That's what these pictures show.
+这些图展示的就是这一点。
+
+1370
+01:05:24,550 --> 01:05:25,070
+Thoughts?
+大家有什么想法吗？
+
+1371
+01:05:28,910 --> 01:05:32,665
+Okay, so that's what it looks like to share resources.
+这就是资源共享的方式。
+
+1372
+01:05:32,665 --> 01:05:35,030
+We saw two different ways to share resources.
+我们看到了两种不同的资源共享方法。
+
+1373
+01:05:35,030 --> 01:05:39,425
+And we decided that statistical multiplexing is the way to go.
+并且认定统计复用更可取。
+
+1374
+01:05:39,425 --> 01:05:41,245
+We're not doing the fixed resource thing.
+我们不采用固定分配资源的方式。
+
+1375
+01:05:41,245 --> 01:05:43,600
+We're going to dynamically allocate.
+而是动态分配。
+
+1376
+01:05:43,600 --> 01:05:45,640
+So that brings up another question.
+这就引出了另一个问题。
+
+1377
+01:05:45,640 --> 01:05:48,090
+How do you dynamically allocate resources?
+怎样动态分配资源？
+
+1378
+01:05:48,090 --> 01:05:53,340
+Who decides, you know, when this person wants more, give them more?
+谁来决定某个人需要更多资源时，就给他更多？
+
+1379
+01:05:53,340 --> 01:05:55,230
+When it's night, please give Bob more.
+比如晚上多给 Bob 一些。
+
+1380
+01:05:55,230 --> 01:05:57,130
+When it's the mornings, give Alice more.
+早上多给 Alice 一些。
+
+1381
+01:05:57,130 --> 01:05:58,690
+How do we decide that stuff?
+这些该由谁决定？
+
+1382
+01:05:58,690 --> 01:06:02,030
+Who decides how to dynamically allocate resources?
+谁来决定如何动态分配资源？
+
+1383
+01:06:02,030 --> 01:06:07,670
+And it turns out there are two different approaches to dynamically allocating resources.
+事实证明，动态分配资源有两种不同的方法。
+
+1384
+01:06:07,670 --> 01:06:13,765
+So here I also have an analogy because another place where you dynamically allocate resources is a restaurant.
+我还用餐馆作个类比，因为餐馆也是动态分配资源的地方。
+
+1385
+01:06:13,765 --> 01:06:16,655
+So it's not like a restaurant is fixed resource.
+餐馆不会采用固定分配资源的方式。
+
+1386
+01:06:16,655 --> 01:06:18,495
+If the restaurant was fixed resource,
+如果餐馆采用固定分配，
+
+1387
+01:06:18,495 --> 01:06:20,730
+it means you have a table there.
+就意味着你有一张专属餐桌。
+
+1388
+01:06:20,730 --> 01:06:23,440
+24 hours a day, and you can use it whenever you want,
+每天 24 小时都归你使用，你想什么时候来都行，
+
+1389
+01:06:23,440 --> 01:06:24,690
+no one else can use it.
+而且别人不能使用。
+
+1390
+01:06:24,690 --> 01:06:25,795
+I don't know about you.
+我不知道你们怎么想。
+
+1391
+01:06:25,795 --> 01:06:27,575
+I don't know restaurants that work like that.
+我不知道有哪家餐馆会这样经营。
+
+1392
+01:06:27,575 --> 01:06:29,120
+Where there's just a table for you,
+我没听说过有餐馆这样经营，
+
+1393
+01:06:29,120 --> 01:06:30,330
+no one else can use it.
+专门给你留一张桌子，别人不能用。
+
+1394
+01:06:30,330 --> 01:06:31,755
+And there's a table for someone else,
+再给另一个人留一张桌子，
+
+1395
+01:06:31,755 --> 01:06:32,990
+and no one else can use it.
+别人也不能用。
+
+1396
+01:06:32,990 --> 01:06:35,070
+That's a very silly way to run a restaurant.
+这种经营方式很荒唐。
+
+1397
+01:06:35,070 --> 01:06:36,435
+Because most of the time,
+因为大多数时候，
+
+1398
+01:06:36,435 --> 01:06:38,730
+the table is not going to be used.
+这些桌子都用不上。
+
+1399
+01:06:38,730 --> 01:06:42,115
+Instead, restaurants do dynamic allocation.
+相反，餐馆采用动态分配。
+
+1400
+01:06:42,115 --> 01:06:45,495
+They give the tables to the customers based on who needs it.
+根据顾客的需求安排餐桌。
+
+1401
+01:06:45,495 --> 01:06:46,520
+And if you don't need it,
+如果你不需要餐桌，
+
+1402
+01:06:46,520 --> 01:06:47,765
+you don't get a table.
+就不会给你安排。
+
+1403
+01:06:47,765 --> 01:06:49,150
+That's a lot better.
+这样好多了。
+
+1404
+01:06:49,150 --> 01:06:54,070
+And in a restaurant, there's two different ways to dynamically give tables to customers
+我能想到餐馆动态安排餐桌的两种方法。
+
+1405
+01:06:54,070 --> 01:06:55,360
+that I can think of.
+这是我能想到的两种方式。
+
+1406
+01:06:55,360 --> 01:06:57,010
+So one of them is reservations.
+一种是预约。
+
+1407
+01:06:58,030 --> 01:06:59,485
+Customers call ahead of time and say,
+顾客提前打电话说，
+
+1408
+01:06:59,485 --> 01:07:00,910
+hey, I want to have dinner tonight.
+“嘿，我今晚想吃晚饭。
+
+1409
+01:07:00,910 --> 01:07:02,970
+Can I get a table at 6 p.m.
+能给我安排一张餐桌吗？时间是下午 6 点。
+
+1410
+01:07:02,970 --> 01:07:04,090
+to 8 p.m.?
+到 8 点？”
+
+1411
+01:07:04,090 --> 01:07:05,020
+And the restaurant says,
+餐馆会说，
+
+1412
+01:07:05,020 --> 01:07:07,235
+okay, well, this table is yours from 6 to 8.
+“好，这张桌子 6 点到 8 点归你。
+
+1413
+01:07:07,235 --> 01:07:08,305
+You can use it.
+你可以使用。”
+
+1414
+01:07:08,305 --> 01:07:09,905
+And when the reservation is up,
+预约时间一到，
+
+1415
+01:07:09,905 --> 01:07:10,725
+you're done.
+你就得离开。
+
+1416
+01:07:10,725 --> 01:07:12,310
+And the other approach is,
+另一种方法是，
+
+1417
+01:07:12,310 --> 01:07:13,220
+first come first serve.
+先到先得。
+
+1418
+01:07:13,220 --> 01:07:14,615
+You show up, you get a table,
+你到了就能得到一张桌子，
+
+1419
+01:07:14,615 --> 01:07:15,835
+you show up, and it's full.
+如果你到了但餐馆客满。
+
+1420
+01:07:15,835 --> 01:07:16,915
+You got to wait in line.
+那你就得排队等候。
+
+1421
+01:07:16,915 --> 01:07:18,645
+So those are our two choices.
+这就是两种选择。
+
+1422
+01:07:18,645 --> 01:07:21,780
+And in the network, we can do both of those things, too.
+网络中也可以采用这两种方式。
+
+1423
+01:07:21,780 --> 01:07:24,500
+So in the network, if you implement reservations,
+在网络中实现资源预留时，
+
+1424
+01:07:24,500 --> 01:07:26,005
+they don't call it reservations.
+它不叫“资源预留。”
+
+1425
+01:07:26,005 --> 01:07:27,505
+They call it circuit switching.
+而叫电路交换。
+
+1426
+01:07:27,505 --> 01:07:29,030
+But the idea is basically the same.
+但基本思路是一样的。
+
+1427
+01:07:29,030 --> 01:07:30,685
+When you start a connection,
+建立连接时，
+
+1428
+01:07:30,685 --> 01:07:33,335
+you explicitly say you have a connection,
+你要明确发起连接，
+
+1429
+01:07:33,335 --> 01:07:35,040
+and you say what the demand is.
+并说明自己的需求。
+
+1430
+01:07:35,040 --> 01:07:40,725
+You say, I want to use 10 units of resource from 6 p.m. to 8 p.m.
+比如：“我想从下午 6 点到晚上 8 点使用 10 个单位的资源。”
+
+1431
+01:07:40,725 --> 01:07:41,470
+That's mine.
+这些资源归我使用。
+
+1432
+01:07:41,470 --> 01:07:42,405
+I want it.
+我想要这些资源。”
+
+1433
+01:07:42,405 --> 01:07:43,510
+And during the connection,
+在连接期间，
+
+1434
+01:07:43,510 --> 01:07:44,330
+that's all yours.
+这些资源都归你使用。
+
+1435
+01:07:44,330 --> 01:07:45,550
+No one else can use it.
+别人不能使用。
+
+1436
+01:07:45,550 --> 01:07:46,350
+And when you're done,
+等你用完之后，
+
+1437
+01:07:46,350 --> 01:07:48,430
+you release it for other people to use.
+就释放资源供其他人使用。
+
+1438
+01:07:48,430 --> 01:07:50,585
+And the other approach is best effort.
+另一种方法是尽力而为。
+
+1439
+01:07:50,585 --> 01:07:52,325
+This is like first come first serve.
+这就像先到先得。
+
+1440
+01:07:52,325 --> 01:07:53,375
+And it basically says,
+基本意思是，
+
+1441
+01:07:53,375 --> 01:07:55,425
+just send the packet and hope for the best.
+直接发送数据包，尽力而为。
+
+1442
+01:07:55,425 --> 01:07:56,830
+And if there's too many packets,
+如果数据包太多，
+
+1443
+01:07:56,830 --> 01:08:00,465
+some packets just have to wait in line or get turned away.
+有些数据包就得排队等待，或者被拒绝。
+
+1444
+01:08:00,465 --> 01:08:01,840
+They just don't get service.
+它们得不到服务。
+
+1445
+01:08:01,840 --> 01:08:07,980
+So reservations are circuit switching, and first come, first served is packet switching.
+所以，资源预留对应电路交换，先到先得对应分组交换。
+
+1446
+01:08:07,980 --> 01:08:10,075
+Just send the packets hope for the best.
+直接发送数据包，尽力而为。
+
+1447
+01:08:10,075 --> 01:08:12,110
+If too many packets are here,
+如果数据包太多，
+
+1448
+01:08:12,110 --> 01:08:14,330
+some of them have to wait in line or get kicked out.
+有些就得排队，或者被丢弃。
+
+1449
+01:08:14,330 --> 01:08:16,810
+So those are the two approaches.
+这就是两种方法。
+
+1450
+01:08:16,810 --> 01:08:21,220
+But just remember that both of them are still statistical multiplexing.
+但要记住，两者都属于统计复用。
+
+1451
+01:08:21,220 --> 01:08:22,875
+They're both dynamic allocation.
+它们都是动态分配。
+
+1452
+01:08:22,875 --> 01:08:27,090
+They're not the fixed approach where everyone has their own table, 24 hours a day.
+它们不是 24 小时给每个人留一个餐桌的固定方式。
+
+1453
+01:08:27,090 --> 01:08:30,275
+So here's the picture form of circuit switching.
+下面用图来说明电路交换。
+
+1454
+01:08:30,275 --> 01:08:32,640
+We reserve capacity ahead of time.
+我们提前预留容量。
+
+1455
+01:08:32,640 --> 01:08:34,390
+So let's say A and B want to talk.
+假设 A 和 B 想要通信。
+
+1456
+01:08:34,390 --> 01:08:36,365
+Well, then what they could do is they could say,
+他们可以这样做，
+
+1457
+01:08:36,365 --> 01:08:38,920
+I need five units of resources,
+“我需要五个单位的资源，”
+
+1458
+01:08:38,920 --> 01:08:40,230
+megabits per second, whatever.
+比如每秒多少兆比特之类的。
+
+1459
+01:08:40,230 --> 01:08:43,645
+But router A or host A,
+路由器 A，或者说主机 A，
+
+1460
+01:08:43,645 --> 01:08:45,150
+sorry, says I need five.
+抱歉，它说：“我需要五个单位。”
+
+1461
+01:08:45,150 --> 01:08:48,005
+And this message gets sent along to B.
+这条消息会一路发给 B。
+
+1462
+01:08:48,005 --> 01:08:50,470
+So router one sees it and says,
+路由器 1 收到后说，
+
+1463
+01:08:50,470 --> 01:08:51,820
+okay, A needs five.
+“好，A 需要五个单位。
+
+1464
+01:08:51,820 --> 01:08:54,710
+So I'm going to set aside five for A.
+那我就为 A 预留五个单位。”
+
+1465
+01:08:54,710 --> 01:08:55,495
+Okay, good.
+好。
+
+1466
+01:08:55,495 --> 01:08:58,075
+And then router one forwards it over to R2.
+然后路由器 1 把消息转发给路由器 2。
+
+1467
+01:08:58,075 --> 01:08:59,460
+And router two sees, oh,
+路由器 2 收到后发现，哦，
+
+1468
+01:08:59,460 --> 01:09:00,360
+A and B want to talk.
+A 和 B 想要通信。
+
+1469
+01:09:00,360 --> 01:09:01,155
+They want five.
+他们需要五个单位。
+
+1470
+01:09:01,155 --> 01:09:02,970
+So I'm also going to reserve five.
+那我也预留五个单位。
+
+1471
+01:09:02,970 --> 01:09:03,645
+Okay, good.
+好。
+
+1472
+01:09:03,645 --> 01:09:04,350
+I reserved five.
+我已经预留了五个单位。
+
+1473
+01:09:04,350 --> 01:09:05,975
+Send it to router three.
+把消息发给路由器 3。
+
+1474
+01:09:05,975 --> 01:09:07,395
+Router three reserves five.
+路由器 3 预留五个单位。
+
+1475
+01:09:07,395 --> 01:09:08,295
+Send it to four.
+再发给路由器 4。
+
+1476
+01:09:08,295 --> 01:09:09,395
+Router four reserves five.
+或者预留五个单位。
+
+1477
+01:09:09,395 --> 01:09:10,525
+The request reaches B.
+最后消息到达 B。
+
+1478
+01:09:10,525 --> 01:09:12,830
+So along the way, routers here.
+一路上，这些路由器都会收到请求。
+
+1479
+01:09:12,830 --> 01:09:13,970
+Oh, someone's calling.
+哦，有人正在呼叫。
+
+1480
+01:09:13,970 --> 01:09:15,100
+They want five.
+他们需要五个单位。
+
+1481
+01:09:15,100 --> 01:09:16,465
+And they want it at this time.
+他们需要在此时使用资源。
+
+1482
+01:09:16,465 --> 01:09:18,940
+And they can allocate resources ahead of time.
+他们可以提前分配资源。
+
+1483
+01:09:18,940 --> 01:09:27,400
+So now routers one, two, three, and four have each allocated five units of bandwidth for A and B to use.
+现在，路由器 1、2、3 和 4 都为 A 和 B 预留了五个单位的带宽。
+
+1484
+01:09:27,400 --> 01:09:28,410
+It's all theirs.
+这些资源全归他们使用。
+
+1485
+01:09:28,410 --> 01:09:29,930
+Nobody else can use those five.
+其他人都不能使用这五个单位。
+
+1486
+01:09:29,930 --> 01:09:38,320
+And now A and B can start sending data back and forth using those five units of resources dedicated to the reservation.
+现在，A 和 B 可以开始利用专门预留的五个单位资源来回传输数据。
+
+1487
+01:09:38,320 --> 01:09:39,730
+Nobody else can use it.
+其他人不能使用这些资源。
+
+1488
+01:09:40,950 --> 01:09:42,270
+And then when they're done,
+等他们用完之后，
+
+1489
+01:09:42,270 --> 01:09:43,635
+A can send a message saying,
+A 可以发送一条消息说，
+
+1490
+01:09:43,635 --> 01:09:47,025
+I'm done. I release these resources for everyone else to use.
+“我用完了。我释放这些资源，供其他人使用。”
+
+1491
+01:09:47,025 --> 01:09:49,675
+And along the way, all the routers here.
+沿途的路由器都会收到消息。
+
+1492
+01:09:49,675 --> 01:09:51,965
+Okay, these two people seem to be done.
+它们会判断：“这两个人似乎已经结束了。
+
+1493
+01:09:51,965 --> 01:09:53,615
+So we'll just tear this down.
+那我们就拆除这条连接。
+
+1494
+01:09:53,615 --> 01:09:55,115
+The five has been released.
+五个单位的资源已经释放。
+
+1495
+01:09:55,115 --> 01:09:58,210
+And other people can now use the five if they want to.
+其他人现在可以按需使用。”
+
+1496
+01:09:58,210 --> 01:10:01,145
+So at a high level, that's what a reservation looks like.
+这就是预留资源的大致过程。
+
+1497
+01:10:01,145 --> 01:10:02,930
+You have to ask for it ahead of time.
+你必须提前申请。
+
+1498
+01:10:02,930 --> 01:10:04,160
+Routers give it to you.
+路由器会把资源分配给你。
+
+1499
+01:10:04,160 --> 01:10:06,085
+And they hear your request message.
+并收到你的请求消息。
+
+1500
+01:10:06,085 --> 01:10:07,190
+And when you're done,
+等你用完之后，
+
+1501
+01:10:07,190 --> 01:10:10,845
+routers release the resources for other people to use.
+路由器会释放资源，供其他人使用。
+
+1502
+01:10:10,845 --> 01:10:12,960
+So at a very high level, that's what it looks like.
+大致来说，过程就是这样。
+
+1503
+01:10:12,960 --> 01:10:14,260
+You probably have questions.
+你们可能有问题。
+
+1504
+01:10:14,260 --> 01:10:16,930
+I'll try to answer them in a couple slides.
+我会在接下来的几张幻灯片里尝试回答。
+
+1505
+01:10:16,930 --> 01:10:19,270
+Here's the other approach: packet switching.
+另一种方法是：分组交换。
+
+1506
+01:10:19,270 --> 01:10:21,190
+And here, there is no reservation.
+这种方法不预留资源。
+
+1507
+01:10:21,190 --> 01:10:25,215
+So it's not like before where the routers set aside resources for you.
+不像刚才那样由路由器为你留出资源。
+
+1508
+01:10:25,215 --> 01:10:27,075
+Each router just receives the packet.
+每台路由器只需接收数据包。
+
+1509
+01:10:27,075 --> 01:10:28,825
+And if they forward it, great.
+如果能转发，那很好。
+
+1510
+01:10:28,825 --> 01:10:29,820
+They don't forward it.
+如果不能转发。
+
+1511
+01:10:29,820 --> 01:10:30,515
+Oh well.
+那也没办法。
+
+1512
+01:10:30,515 --> 01:10:31,005
+That's it.
+就是这样。
+
+1513
+01:10:31,005 --> 01:10:32,095
+It's what we've already seen.
+这就是我们已经见过的方式。
+
+1514
+01:10:32,095 --> 01:10:32,970
+It's best effort.
+尽力而为。
+
+1515
+01:10:32,970 --> 01:10:33,910
+So we send it.
+我们发送数据包。
+
+1516
+01:10:33,910 --> 01:10:35,220
+And we send it.
+继续发送。
+
+1517
+01:10:35,220 --> 01:10:35,875
+And that's it.
+就这样。
+
+1518
+01:10:35,875 --> 01:10:37,085
+There is no reservation.
+没有资源预留。
+
+1519
+01:10:37,085 --> 01:10:38,555
+Nothing is highlighted pink.
+图中没有任何部分被标成粉色。
+
+1520
+01:10:38,555 --> 01:10:41,685
+There are no dedicated links for A and B to use.
+也没有专供 A 和 B 使用的链路。
+
+1521
+01:10:41,685 --> 01:10:43,725
+And when we say independent,
+所谓“独立，”
+
+1522
+01:10:43,725 --> 01:10:46,070
+you can almost think of independent in two different ways.
+可以从两个角度来理解。
+
+1523
+01:10:46,070 --> 01:10:50,485
+So we could say independent because these routers are thinking separately.
+首先，路由器彼此独立地做出判断。
+
+1524
+01:10:50,485 --> 01:10:56,885
+It's not like before where routers 1, 2, 3, and 4 work together to give you the reservation.
+不像刚才那样 1、2、3 和 4 号路由器协同工作，为你预留资源。
+
+1525
+01:10:56,885 --> 01:10:58,775
+Each router is thinking separately.
+每台路由器都独立做判断。
+
+1526
+01:10:58,775 --> 01:11:00,585
+So router 1 sees the packet.
+路由器 1 收到数据包后。
+
+1527
+01:11:00,585 --> 01:11:01,965
+If they can handle it great.
+如果能处理，就处理。
+
+1528
+01:11:01,965 --> 01:11:03,220
+If they can't, sorry,
+如果处理不了，那就抱歉，
+
+1529
+01:11:03,220 --> 01:11:04,980
+router 2 then looks at the packet.
+接着由路由器 2 查看数据包。
+
+1530
+01:11:04,980 --> 01:11:06,390
+If router 2 can handle it great,
+如果路由器 2 能处理，那很好，
+
+1531
+01:11:06,390 --> 01:11:07,775
+if not, oh well.
+如果不能，也没办法。
+
+1532
+01:11:07,775 --> 01:11:10,530
+So everyone looks at the packet separately.
+所以每台路由器都会独立查看数据包。
+
+1533
+01:11:10,530 --> 01:11:14,130
+And likewise, on another dimension, each packet is separate.
+另一方面，每个数据包也是独立处理的。
+
+1534
+01:11:14,130 --> 01:11:17,055
+So if A sends 20 packets to B,
+如果 A 给 B 发送 20 个数据包，
+
+1535
+01:11:17,055 --> 01:11:20,330
+each packet is processed or dropped separately.
+每个数据包都会被单独处理或丢弃。
+
+1536
+01:11:20,330 --> 01:11:22,170
+So everything is independent.
+所以一切都是相互独立的。
+
+1537
+01:11:22,170 --> 01:11:24,740
+The routers don't have to think about each other.
+路由器不必彼此协调。
+
+1538
+01:11:24,740 --> 01:11:26,970
+And the packets don't have to think about each other.
+数据包之间也不必相互协调。
+
+1539
+01:11:26,970 --> 01:11:28,330
+So everything is separate.
+所有处理都是分开的。
+
+1540
+01:11:28,330 --> 01:11:30,155
+And that's what best effort looks like.
+这就是尽力而为的方式。
+
+1541
+01:11:30,155 --> 01:11:31,665
+It's what we already saw.
+就是我们之前见过的做法。
+
+1542
+01:11:31,665 --> 01:11:33,030
+Bit of a spoiler.
+稍微透露一下。
+
+1543
+01:11:33,030 --> 01:11:34,520
+This is what the network uses.
+网络采用的就是这种方式。
+
+1544
+01:11:34,520 --> 01:11:39,390
+But today we're going to argue why the network uses this as opposed to the reservation's approach.
+但今天我们要论证，网络为什么采用这种方法，而不是采用资源预留的方式。
+
+1545
+01:11:41,510 --> 01:11:43,375
+Okay, and as a reminder,
+好，提醒一下，
+
+1546
+01:11:43,375 --> 01:11:47,365
+both of these fall under the umbrella of statistical multiplexing.
+这两种方法都属于统计复用。
+
+1547
+01:11:47,365 --> 01:11:53,840
+They are both ways to dynamically allocate resources to users as they request them.
+它们都是根据用户的请求动态分配资源。
+
+1548
+01:11:53,840 --> 01:11:57,045
+So neither of these fall under the static allocation category.
+所以两者都不属于静态分配。
+
+1549
+01:11:57,045 --> 01:12:00,420
+That would be like the restaurant giving you a seat 24-7.
+静态分配就像餐馆全天候给你留一张桌子。
+
+1550
+01:12:00,420 --> 01:12:01,560
+Nobody does that.
+没人会这么做。
+
+1551
+01:12:01,560 --> 01:12:04,930
+These are both approaches for dynamically allocating resources.
+这两种方法都是动态分配资源。
+
+1552
+01:12:04,930 --> 01:12:09,375
+So just remember that in kind of the map of approaches to resource sharing,
+记住，在资源共享方法的分类中，
+
+1553
+01:12:09,375 --> 01:12:14,750
+both of them fall under statistical multiplexing, which means dynamic allocation.
+它们都属于统计复用，也就是动态分配。
+
+1554
+01:12:19,400 --> 01:12:20,865
+Okay, great.
+好。
+
+1555
+01:12:20,865 --> 01:12:23,110
+So one question you might have now is,
+你们现在可能会问，
+
+1556
+01:12:23,110 --> 01:12:24,320
+which of these is better?
+哪种方法更好？
+
+1557
+01:12:24,320 --> 01:12:26,455
+We've presented two different approaches.
+我们介绍了两种不同的方法。
+
+1558
+01:12:26,455 --> 01:12:28,595
+Which do we prefer?
+我们更倾向于哪一种？
+
+1559
+01:12:28,595 --> 01:12:33,300
+And why did packet switching win the debate between these two?
+为什么在这两种方法的争论中，分组交换胜出？
+
+1560
+01:12:33,300 --> 01:12:35,265
+So when we say which is better,
+谈哪种方法更好时，
+
+1561
+01:12:35,265 --> 01:12:37,225
+we kind of have to qualify that and say,
+我们得先明确一下，
+
+1562
+01:12:37,225 --> 01:12:38,580
+better in what sense?
+在哪方面更好？
+
+1563
+01:12:38,580 --> 01:12:40,245
+What does it mean to be better?
+“更好”是什么意思？
+
+1564
+01:12:40,245 --> 01:12:43,535
+And here are four ways that I can think of things,
+我能想到四种衡量方法，
+
+1565
+01:12:43,535 --> 01:12:47,570
+four ways that I can think of for something to be better than the other.
+或者说，四个方面可以判断一种方法是否更好。
+
+1566
+01:12:47,570 --> 01:12:49,140
+So one question we might ask is,
+我们可以先问，
+
+1567
+01:12:49,140 --> 01:12:51,120
+which of these is better for applications?
+哪种方法更适合应用？
+
+1568
+01:12:51,120 --> 01:12:55,340
+If you're someone writing a program that has to be connected to the internet,
+如果你正在编写一个需要联网的程序，
+
+1569
+01:12:55,340 --> 01:12:56,980
+which of these two do you prefer?
+你更喜欢这两种方法中的哪一种？
+
+1570
+01:12:56,980 --> 01:12:58,305
+Do you want reservations?
+你想要资源预留吗？
+
+1571
+01:12:58,305 --> 01:12:59,955
+You want first come first serve?
+还是想要先到先得？
+
+1572
+01:12:59,955 --> 01:13:01,270
+What do you prefer?
+你更喜欢哪一种？
+
+1573
+01:13:01,270 --> 01:13:03,060
+Another question might be,
+还可以问，
+
+1574
+01:13:03,060 --> 01:13:05,510
+which of these is more efficient at scale?
+哪一种在大规模网络中效率更高？
+
+1575
+01:13:05,510 --> 01:13:10,105
+Which of these is better at scaling up to the trillions of users on the internet?
+哪一种更适合扩展到数以万亿计的互联网用户？
+
+1576
+01:13:10,105 --> 01:13:11,655
+Billions of users?
+或者数十亿用户？
+
+1577
+01:13:11,655 --> 01:13:12,970
+Another question might be,
+还可以问，
+
+1578
+01:13:12,970 --> 01:13:15,075
+which of these is better at handling failures?
+哪一种更能应对故障？
+
+1579
+01:13:15,075 --> 01:13:20,400
+If things go wrong, which of these is going to support the failure better and more gracefully?
+如果出了问题，哪一种能更好、也更从容地处理故障？
+
+1580
+01:13:20,400 --> 01:13:22,165
+And the final question might be,
+最后一个问题是，
+
+1581
+01:13:22,165 --> 01:13:23,875
+which of these is easier to implement?
+哪一种更容易实现？
+
+1582
+01:13:23,875 --> 01:13:28,865
+When I write code to actually implement reservations or first come first serve,
+编写代码实现资源预留或先到先得时，
+
+1583
+01:13:28,865 --> 01:13:30,795
+which one is easier to code up?
+哪一种更容易编程实现？
+
+1584
+01:13:30,795 --> 01:13:34,580
+So we're going to look at these four and try to make an argument for why the internet
+我们会从这四个方面进行比较，并尝试解释互联网为什么
+
+1585
+01:13:34,580 --> 01:13:37,120
+chose one over the other.
+选择其中一种方法。
+
+1586
+01:13:37,120 --> 01:13:38,430
+So here we go.
+那我们开始吧。
+
+1587
+01:13:38,430 --> 01:13:42,345
+First one, which offers a better abstraction to applications?
+第一，哪种方法能给应用提供更好的抽象？
+
+1588
+01:13:42,345 --> 01:13:44,010
+If you're writing a program,
+如果你在编写程序，
+
+1589
+01:13:44,010 --> 01:13:47,080
+Do you want reservations, or do you want first come, first served?
+你想要资源预留，还是先到先得？
+
+1590
+01:13:47,080 --> 01:13:50,740
+So none of these are answers that have to be true,
+这些答案都不一定绝对正确，
+
+1591
+01:13:50,740 --> 01:13:52,200
+but they're kind of what we came up with.
+不过这是我们目前的看法。
+
+1592
+01:13:52,200 --> 01:13:54,185
+They are certainly up for debate.
+当然，这些观点还可以讨论。
+
+1593
+01:13:54,185 --> 01:13:56,445
+But I would say if I was writing a program,
+但如果是我来写程序，
+
+1594
+01:13:56,445 --> 01:13:57,730
+I want circuit switching,
+我会选电路交换，
+
+1595
+01:13:57,730 --> 01:14:02,895
+I want reservations, because I can reserve something and guarantee that I have that.
+我想要资源预留，因为这样我可以预留资源，并确保自己能用上。
+
+1596
+01:14:02,895 --> 01:14:04,915
+Whereas if I do first come first serve,
+而如果采用先到先得，
+
+1597
+01:14:04,915 --> 01:14:06,900
+who knows if my packets are going to get there?
+谁知道我的数据包能不能到达？
+
+1598
+01:14:06,900 --> 01:14:07,940
+That's not so great.
+这不太理想。
+
+1599
+01:14:07,940 --> 01:14:09,570
+So by using circuit switching,
+采用电路交换，
+
+1600
+01:14:09,570 --> 01:14:14,980
+I guarantee myself that I get some level of reserved resources that are just for me.
+我就能确保自己获得一定量的专用预留资源。
+
+1601
+01:14:14,980 --> 01:14:17,080
+Things are going to be more predictable.
+这样情况会更可预测。
+
+1602
+01:14:17,080 --> 01:14:18,695
+If I have these resources,
+如果这些资源是我的，
+
+1603
+01:14:18,695 --> 01:14:19,840
+I know I can use them.
+我就知道自己可以使用它们。
+
+1604
+01:14:19,840 --> 01:14:21,320
+Whereas if I first come first serve,
+而如果采用先到先得，
+
+1605
+01:14:21,320 --> 01:14:23,010
+I don't know what I'm going to get.
+我就不知道自己能分到什么。
+
+1606
+01:14:23,010 --> 01:14:24,360
+Like when I open a video,
+比如我打开视频时，
+
+1607
+01:14:24,360 --> 01:14:27,510
+or when my users run my program and watch a video,
+或者用户运行我的程序看视频时，
+
+1608
+01:14:27,510 --> 01:14:31,220
+I don't know if they're going to get high quality video or low quality video.
+我不知道他们看到的是高画质还是低画质。
+
+1609
+01:14:31,220 --> 01:14:34,025
+I have no idea in packet switching.
+采用分组交换，我完全无法确定。
+
+1610
+01:14:34,025 --> 01:14:37,225
+In contrast, if I wrote the program with circuit switching,
+相比之下，如果我用电路交换来编写程序，
+
+1611
+01:14:37,225 --> 01:14:40,230
+I can guarantee, when you run my video program,
+我就能保证用户运行我的视频程序时，
+
+1612
+01:14:40,230 --> 01:14:42,530
+you are going to get high quality video,
+可以看到高画质视频，
+
+1613
+01:14:42,530 --> 01:14:44,850
+because I'm going to reserve resources for you.
+因为我会为他们预留资源。
+
+1614
+01:14:44,850 --> 01:14:47,145
+So as an application developer,
+所以作为应用开发者，
+
+1615
+01:14:47,145 --> 01:14:50,045
+it makes sense that I want to give my users some guarantee,
+我希望能给用户一些保障，
+
+1616
+01:14:50,045 --> 01:14:52,380
+give my users predictable behavior,
+让用户获得可预测的体验，
+
+1617
+01:14:52,380 --> 01:14:55,120
+and circuit switching is a more natural model for that.
+电路交换更符合这种需求。
+
+1618
+01:14:55,120 --> 01:14:58,150
+It's also more natural for internet service providers,
+对互联网服务提供商来说，它也更自然，
+
+1619
+01:14:58,150 --> 01:15:00,420
+because they can charge you based on what you reserve.
+因为他们可以按照你预留的资源收费。
+
+1620
+01:15:00,420 --> 01:15:04,005
+So if I reserved 10 megabits per second,
+如果我预留每秒 10 兆比特，
+
+1621
+01:15:04,005 --> 01:15:05,580
+then I got to pay 10 bucks.
+那我就付 10 美元。
+
+1622
+01:15:05,580 --> 01:15:07,745
+And if I reserve 20 megabits per second,
+如果我预留每秒 20 兆比特，
+
+1623
+01:15:07,745 --> 01:15:09,180
+I got to pay 20 bucks.
+那我就付 20 美元。
+
+1624
+01:15:09,180 --> 01:15:12,095
+So it makes a lot of sense for businesses as well.
+所以这对企业来说也很合理。
+
+1625
+01:15:12,095 --> 01:15:14,160
+They can charge you based on what you reserve.
+他们可以根据你预留的资源收费。
+
+1626
+01:15:14,160 --> 01:15:16,310
+So as people writing programs,
+因此，作为程序开发者，
+
+1627
+01:15:16,310 --> 01:15:17,960
+I think circuit switching wins.
+我认为电路交换胜出。
+
+1628
+01:15:19,660 --> 01:15:22,870
+Okay, number two, which one is more efficient?
+好，第二，哪种方法效率更高？
+
+1629
+01:15:22,870 --> 01:15:25,580
+So here I think packet switching actually wins.
+我认为这次分组交换胜出。
+
+1630
+01:15:25,580 --> 01:15:27,195
+Here are some arguments for why.
+理由如下。
+
+1631
+01:15:27,195 --> 01:15:29,800
+One of them is circuit switching takes time,
+其中一个原因是，电路交换需要时间，
+
+1632
+01:15:29,800 --> 01:15:32,200
+because I have to send a set up message,
+因为我得先发送建立连接的消息，
+
+1633
+01:15:32,200 --> 01:15:34,420
+and I have to send a tear down message.
+之后还得发送拆除连接的消息。
+
+1634
+01:15:34,420 --> 01:15:37,165
+Imagine if you only had to send one packet.
+想象一下，如果你只需要发送一个数据包。
+
+1635
+01:15:37,165 --> 01:15:38,935
+Well, then to send the one packet,
+那么要发送这个数据包，
+
+1636
+01:15:38,935 --> 01:15:40,060
+I have to do set up.
+我得先建立连接。
+
+1637
+01:15:40,060 --> 01:15:42,130
+Okay, good, wait for the set up to work out.
+好，还得等连接建立成功。
+
+1638
+01:15:42,130 --> 01:15:43,715
+Then I send the one packet,
+然后我才能发送这一个数据包，
+
+1639
+01:15:43,715 --> 01:15:45,420
+and then I have to do a bunch of tear down.
+接着还得花一番工夫拆除连接。
+
+1640
+01:15:45,420 --> 01:15:48,940
+That's a lot of extra work for sending a single packet.
+只发送一个数据包，却要做这么多额外工作。
+
+1641
+01:15:48,940 --> 01:15:51,595
+I had to send three messages instead of one,
+我得发送三条消息，而不是一条，
+
+1642
+01:15:51,595 --> 01:15:53,365
+because I only had one packet to send,
+因为我只有一个数据包要发送，
+
+1643
+01:15:53,365 --> 01:15:55,785
+but I had to set up and tear down.
+却还得建立和拆除连接。
+
+1644
+01:15:55,785 --> 01:15:57,185
+That's not so great.
+这不太理想。
+
+1645
+01:15:57,185 --> 01:16:02,390
+And another reason why circuit switching isn't too efficient is it wastes resources.
+电路交换效率不高的另一个原因是它会浪费资源。
+
+1646
+01:16:02,390 --> 01:16:03,835
+So if you reserve five,
+比如你预留了五个单位，
+
+1647
+01:16:03,835 --> 01:16:05,920
+you might not need five the whole time.
+但可能并非一直都需要五个。
+
+1648
+01:16:05,920 --> 01:16:08,330
+Other people could have been using the five.
+这五个单位本可以让其他人使用。
+
+1649
+01:16:08,330 --> 01:16:09,420
+So that's not so great.
+这样也不太好。
+
+1650
+01:16:09,420 --> 01:16:14,720
+So another way that circuit switching is less efficient is you might not be using all of
+电路交换效率较低的另一个原因是，你可能用不完
+
+1651
+01:16:14,720 --> 01:16:15,500
+the reservation.
+预留的资源。
+
+1652
+01:16:15,500 --> 01:16:16,630
+When you ask for five,
+你申请五个单位时，
+
+1653
+01:16:16,630 --> 01:16:18,725
+you might not be using the whole five.
+可能并没有全部用上。
+
+1654
+01:16:18,725 --> 01:16:21,200
+And how bad is this problem?
+这个问题有多严重？
+
+1655
+01:16:21,200 --> 01:16:23,695
+Well, that kind of depends on something called burstiness.
+这要看一个叫作突发性的指标。
+
+1656
+01:16:23,695 --> 01:16:24,775
+So we'll take a bit of a detour,
+我们稍微岔开一下，
+
+1657
+01:16:24,775 --> 01:16:27,330
+and then come back, but the detour is going to talk about,
+再回到正题；这段岔题要讲的是，
+
+1658
+01:16:27,330 --> 01:16:30,110
+what does this word burstiness actually mean?
+网络流量的突发性究竟是什么意思？
+
+1659
+01:16:30,110 --> 01:16:31,730
+So here's burstiness.
+先来看看突发性。
+
+1660
+01:16:31,730 --> 01:16:33,660
+Burstiness basically says,
+简单来说，突发性指的是，
+
+1661
+01:16:33,660 --> 01:16:37,205
+well, I have a spike in demand,
+某个时刻需求突然激增，
+
+1662
+01:16:37,205 --> 01:16:39,660
+and all the other times there's not a lot of demand.
+其他时候需求都不高。
+
+1663
+01:16:39,660 --> 01:16:41,945
+So I have this burst of demand at one time,
+也就是说，某个时刻需求突然爆发，
+
+1664
+01:16:41,945 --> 01:16:43,280
+and at all the other times,
+而其他时候，
+
+1665
+01:16:43,280 --> 01:16:45,145
+I don't have a lot of demand.
+需求都不大。
+
+1666
+01:16:45,145 --> 01:16:46,200
+That's roughly speaking,
+大致来说，
+
+1667
+01:16:46,200 --> 01:16:47,560
+what burstiness means.
+这就是突发性的含义。
+
+1668
+01:16:47,560 --> 01:16:48,890
+So here's A, B, and C.
+这里是 A、B 和 C。
+
+1669
+01:16:48,890 --> 01:16:49,980
+They're all very bursty.
+它们的流量都很突发。
+
+1670
+01:16:49,980 --> 01:16:51,525
+They have one burst of demand,
+它们各有一次需求高峰，
+
+1671
+01:16:51,525 --> 01:16:53,045
+and then at all other times,
+而在其他时间，
+
+1672
+01:16:53,045 --> 01:16:54,580
+they don't really need all that much.
+需求都不高。
+
+1673
+01:16:54,580 --> 01:16:56,995
+So if we were doing reservations,
+如果采用资源预留，
+
+1674
+01:16:56,995 --> 01:16:58,960
+what would A, B, and C encounter?
+A、B、C 会遇到什么情况？
+
+1675
+01:16:58,960 --> 01:17:00,960
+A would say, I want 13,
+A 会说：“我需要 13 个单位，”
+
+1676
+01:17:00,960 --> 01:17:03,440
+and the network looks and it says,
+网络查看后会说，
+
+1677
+01:17:03,440 --> 01:17:05,125
+I have 30, I can give you 13,
+“我有 30 个单位，可以给你 13 个，
+
+1678
+01:17:05,125 --> 01:17:05,935
+no problem.
+没问题。”
+
+1679
+01:17:05,935 --> 01:17:07,320
+And then B comes along.
+然后 B 来了。
+
+1680
+01:17:07,320 --> 01:17:10,415
+It says, I want 11, because my peak is going to be 11,
+它说：“我的峰值需求是 11 个单位，
+
+1681
+01:17:10,415 --> 01:17:14,220
+so I'll ask for 11, and I give B 11,
+所以我要申请 11 个。”网络就给 B 预留 11 个，
+
+1682
+01:17:14,220 --> 01:17:14,700
+it's great.
+一切顺利。
+
+1683
+01:17:14,700 --> 01:17:16,835
+And then C comes along and says,
+接着 C 来了，说，
+
+1684
+01:17:16,835 --> 01:17:18,910
+I need 12, my peak is 12.
+“我需要 12 个单位，峰值就是 12。”
+
+1685
+01:17:18,910 --> 01:17:20,400
+Now we have a problem,
+现在问题来了，
+
+1686
+01:17:20,400 --> 01:17:23,700
+because A used 13, B reserved 11.
+因为 A 用了 13 个，B 预留了 11 个。
+
+1687
+01:17:23,700 --> 01:17:26,120
+That's 24 used so far.
+到目前为止总共用了 24 个。
+
+1688
+01:17:26,120 --> 01:17:27,955
+That means there's only 6 left.
+也就是说只剩下 6 个。
+
+1689
+01:17:27,955 --> 01:17:29,425
+But C wants 12?
+但 C 需要 12 个？
+
+1690
+01:17:29,425 --> 01:17:30,685
+Nope, no good.
+那就不行了。
+
+1691
+01:17:30,685 --> 01:17:32,630
+So C actually gets rejected.
+所以 C 的请求会被拒绝。
+
+1692
+01:17:32,630 --> 01:17:34,780
+Its reservation does not succeed,
+它的资源预留申请无法成功，
+
+1693
+01:17:34,780 --> 01:17:37,410
+because A and B just reserve too much.
+因为 A 和 B 预留的资源太多了。
+
+1694
+01:17:37,410 --> 01:17:39,035
+They reserve for the burst,
+他们按照流量高峰预留资源，
+
+1695
+01:17:39,035 --> 01:17:41,650
+and most of this actually went unused.
+而这些资源大部分时间都闲置着。
+
+1696
+01:17:41,650 --> 01:17:44,615
+By contrast, if we used packet switching,
+相比之下，如果采用分组交换，
+
+1697
+01:17:44,615 --> 01:17:48,450
+everyone just sends whatever they want based on their current demand.
+每个人只需根据当前需求发送数据。
+
+1698
+01:17:48,450 --> 01:17:50,445
+There is no reservations.
+不需要预留资源。
+
+1699
+01:17:50,445 --> 01:17:53,215
+So in this case, all the demands get satisfied.
+这样一来，所有人的需求都能得到满足。
+
+1700
+01:17:53,215 --> 01:17:54,325
+Yeah, there are some bursts,
+虽然会出现一些流量高峰，
+
+1701
+01:17:54,325 --> 01:17:55,845
+but we handle the burst just fine,
+但我们可以很好地应对，
+
+1702
+01:17:55,845 --> 01:17:58,820
+and everything fits in capacity 30.
+总需求也能控制在 30 个单位的容量内。
+
+1703
+01:17:58,820 --> 01:18:05,420
+So that's the argument for why burstiness can make circuit switching less efficient,
+这就是流量突发会让电路交换效率变低的原因，
+
+1704
+01:18:05,420 --> 01:18:08,360
+because it causes all this wasted capacity.
+它会造成大量容量浪费。
+
+1705
+01:18:08,360 --> 01:18:09,160
+That's not so good.
+这不太好。
+
+1706
+01:18:09,160 --> 01:18:11,445
+It's still dynamic allocation,
+这仍然属于动态分配，
+
+1707
+01:18:11,445 --> 01:18:14,130
+because we're allocating 13 based on their demand,
+因为我们根据需求分配了 13 个单位，
+
+1708
+01:18:14,130 --> 01:18:15,795
+but it's worse.
+但结果更差。
+
+1709
+01:18:15,795 --> 01:18:21,555
+So burstiness causes circuit switching to really do worse.
+所以流量突发会让电路交换的表现很差。
+
+1710
+01:18:21,555 --> 01:18:25,115
+By contrast, here are some demands that are not bursting.
+相比之下，这里展示的是没有突发的需求。
+
+1711
+01:18:25,115 --> 01:18:26,290
+It's very smooth.
+需求很平稳。
+
+1712
+01:18:26,290 --> 01:18:27,805
+There's no burst anywhere.
+没有任何突发。
+
+1713
+01:18:27,805 --> 01:18:31,840
+And in this case, both circuit switching and packet switching would do the job.
+这种情况下，电路交换和分组交换都能正常工作。
+
+1714
+01:18:31,840 --> 01:18:34,380
+They both successfully give everyone what they want.
+两者都能满足每个人的需求。
+
+1715
+01:18:34,380 --> 01:18:36,320
+So in the circuit switching case,
+采用电路交换时，
+
+1716
+01:18:36,320 --> 01:18:37,310
+everyone reserves 10.
+每个人都预留 10 个单位。
+
+1717
+01:18:37,310 --> 01:18:38,025
+They all get 10.
+也都获得 10 个单位。
+
+1718
+01:18:38,025 --> 01:18:38,475
+Great.
+很好。
+
+1719
+01:18:38,475 --> 01:18:40,230
+In packet switching, everyone needs 10.
+采用分组交换时，每个人需要 10 个单位。
+
+1720
+01:18:40,230 --> 01:18:40,880
+They get 10.
+也都获得 10 个单位。
+
+1721
+01:18:40,880 --> 01:18:42,090
+All is good.
+一切顺利。
+
+1722
+01:18:42,090 --> 01:18:43,400
+So in the bursty approach,
+所以，面对突发流量时，
+
+1723
+01:18:43,400 --> 01:18:44,715
+circuit switching choked.
+电路交换会遇到瓶颈。
+
+1724
+01:18:44,715 --> 01:18:46,445
+But in the smooth approach,
+但如果需求平稳，
+
+1725
+01:18:46,445 --> 01:18:48,120
+or when the demands were smooth,
+也就是说需求没有明显波动，
+
+1726
+01:18:48,120 --> 01:18:49,430
+everyone got what they wanted,
+每个人都能得到自己需要的资源，
+
+1727
+01:18:49,430 --> 01:18:50,120
+and life was good.
+一切都很顺利。
+
+1728
+01:18:51,540 --> 01:18:55,170
+So to really formally define what bursty means,
+要严格定义突发性，
+
+1729
+01:18:55,170 --> 01:18:58,295
+it's a ratio between the peak demand and the average demand.
+可以用峰值需求与平均需求的比值来表示。
+
+1730
+01:18:58,295 --> 01:19:01,325
+So in this case, the burstiness is what?
+那么这里的突发性是多少？
+
+1731
+01:19:01,325 --> 01:19:03,300
+The peak demand and the average demand is the same.
+峰值需求和平均需求相同。
+
+1732
+01:19:03,300 --> 01:19:05,800
+In this case, the ratio is a lot higher,
+而在这个例子中，比值要高得多，
+
+1733
+01:19:05,800 --> 01:19:08,900
+because the peak demand is a lot higher than the average demand.
+因为峰值需求远高于平均需求。
+
+1734
+01:19:08,900 --> 01:19:11,000
+So some applications are smooth,
+有些应用的流量很平稳，
+
+1735
+01:19:11,000 --> 01:19:12,725
+some applications are bursty.
+有些应用的流量则很突发。
+
+1736
+01:19:12,725 --> 01:19:16,435
+In fact, here are some examples of different applications.
+下面是不同应用的一些例子。
+
+1737
+01:19:16,435 --> 01:19:18,410
+Voice, like talking over the phone,
+语音通话，比如打电话，
+
+1738
+01:19:18,410 --> 01:19:20,170
+is actually relatively smooth,
+流量其实比较平稳，
+
+1739
+01:19:20,170 --> 01:19:21,815
+because you're talking all the time.
+因为你一直在说话。
+
+1740
+01:19:21,815 --> 01:19:23,980
+And there's noise going through the speaker.
+扬声器也一直传出声音。
+
+1741
+01:19:23,980 --> 01:19:26,210
+So voice is pretty smooth.
+所以语音流量相当平稳。
+
+1742
+01:19:26,210 --> 01:19:27,640
+It's not that bursty at all.
+突发性并不强。
+
+1743
+01:19:27,640 --> 01:19:29,635
+And this is actually why the phone network,
+这也是电话网络采用资源预留的原因，
+
+1744
+01:19:29,635 --> 01:19:34,225
+which is a totally different type of network that people designed, uses reservations.
+这是一种完全不同的网络，是人们专门设计出来的，它采用资源预留。
+
+1745
+01:19:34,225 --> 01:19:37,965
+It's because phone connections are quite smooth.
+这是因为电话连接的流量相当平稳。
+
+1746
+01:19:37,965 --> 01:19:40,415
+So in general, when you're talking over the phone,
+一般来说，打电话时，
+
+1747
+01:19:40,415 --> 01:19:41,420
+it looks like this.
+流量大致是这样的。
+
+1748
+01:19:41,420 --> 01:19:43,555
+You reserve a bunch of audio,
+你预留一定的音频，
+
+1749
+01:19:43,555 --> 01:19:46,565
+bandwidth, space, and you use most of it the whole time.
+带宽和容量，并且一直使用其中的大部分。
+
+1750
+01:19:46,565 --> 01:19:47,850
+And that's pretty smooth.
+这种流量相当平稳。
+
+1751
+01:19:47,850 --> 01:19:51,530
+By contrast, a lot of web applications are really bursty.
+相比之下，许多网络应用的流量非常突发。
+
+1752
+01:19:51,530 --> 01:19:53,220
+Think about how you access the web.
+想想你平时如何浏览网页。
+
+1753
+01:19:53,220 --> 01:19:53,895
+What do you do?
+你会怎么做？
+
+1754
+01:19:53,895 --> 01:19:57,260
+You load a web page, and then you spend like 10 minutes reading it.
+加载一个网页，然后花大约 10 分钟阅读。
+
+1755
+01:19:57,260 --> 01:19:58,830
+And then you load a web page,
+接着再加载一个网页，
+
+1756
+01:19:58,830 --> 01:20:00,295
+and then you spend 10 minutes reading it.
+然后又花 10 分钟阅读。
+
+1757
+01:20:00,295 --> 01:20:01,620
+So it's very bursty.
+所以流量非常突发。
+
+1758
+01:20:01,620 --> 01:20:05,420
+You have this one bursty moment where you download all of the web page,
+你会在某个时刻集中下载整个网页，
+
+1759
+01:20:05,420 --> 01:20:07,090
+and then you spend all this time reading it,
+然后花很长时间阅读，
+
+1760
+01:20:07,090 --> 01:20:08,510
+and there's not a lot of demands.
+这段时间几乎没有什么需求。
+
+1761
+01:20:08,510 --> 01:20:14,465
+So data applications, like web browsing, they can be really bursty, like ratios of 100 to 1.
+因此，数据类应用比如网页浏览，流量可能非常突发，峰均比甚至能达到 100 比 1。
+
+1762
+01:20:14,465 --> 01:20:17,820
+There's one burst, and then the rest of the time, not a lot of demand.
+需求只会爆发一次，其他时间都没什么需求。
+
+1763
+01:20:17,820 --> 01:20:22,540
+So this is another argument for why packet switching is better,
+这也是分组交换更好的另一个理由，
+
+1764
+01:20:22,540 --> 01:20:26,710
+because internet applications actually do tend to be quite bursty.
+因为互联网应用的流量往往确实很突发。
+
+1765
+01:20:26,710 --> 01:20:30,815
+But hypothetically, if the internet were used to, I don't know, make phone calls all the time,
+不过，假设互联网一直被用来打电话之类的，
+
+1766
+01:20:30,815 --> 01:20:33,090
+maybe packets would seem to be okay,
+那分组交换或许也还行，
+
+1767
+01:20:33,090 --> 01:20:39,220
+but that's the case where I think circuit switching is worse.
+但在这种情况下，我认为电路交换更差。
+
+1768
+01:20:40,400 --> 01:20:42,575
+Okay, I will quickly speed around these last two.
+好，我快速讲完最后两个问题。
+
+1769
+01:20:42,575 --> 01:20:44,175
+Sorry for going a little bit over.
+抱歉讲超时了一点。
+
+1770
+01:20:44,175 --> 01:20:46,895
+So how do you handle failure, which is better?
+那么，如何应对故障？ 哪一种更好？
+
+1771
+01:20:46,895 --> 01:20:48,400
+Packet switching is better.
+分组交换更好。
+
+1772
+01:20:49,680 --> 01:20:50,540
+Actually, you know what?
+其实，你们知道吗？
+
+1773
+01:20:51,680 --> 01:20:53,240
+Should we just go home and finish this next time?
+我们要不先回去，下次再讲完？
+
+1774
+01:20:54,960 --> 01:20:56,355
+Okay, we'll go home and finish this next time.
+好吧，我们回去吧，下次再把这部分讲完。
+
+1775
+01:20:56,355 --> 01:20:56,945
+Sorry.
+抱歉。
+
+1776
+01:20:56,945 --> 01:20:58,855
+So come back next time,
+下次回来时，
+
+1777
+01:20:58,855 --> 01:21:00,540
+and we'll finish talking about which of these two is better.
+我们会继续讨论这两种方案哪一种更好。
+
+1778
+01:21:01,980 --> 01:21:03,465
+Sorry, would have finished on time,
+抱歉，本来可以准时讲完，
+
+1779
+01:21:03,465 --> 01:21:05,420
+but we had a battery issue, the lecture is over.
+但电池出了点问题，这节课就到这里了。
+
+1780
+01:21:09,220 --> 01:21:09,940
+Okay.
+好。
+
+1781
+01:21:09,940 --> 01:21:09,940
+So next time to come back,
+下次回来时，
+
+1782
+01:21:09,940 --> 01:21:09,940
+and we'll finish talking about which of these two is better.
+我们会继续讨论这两种方案哪一种更好。

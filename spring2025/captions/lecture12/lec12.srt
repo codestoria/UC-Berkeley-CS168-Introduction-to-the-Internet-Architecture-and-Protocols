@@ -1,0 +1,7919 @@
+1
+00:00:08,240 --> 00:00:09,800
+Okay, hello there.
+好，大家好。
+
+2
+00:00:09,800 --> 00:00:11,650
+Judging by the fact that no one is here,
+看这空无一人的样子，
+
+3
+00:00:11,650 --> 00:00:14,060
+I assume you all know there is a midterm tomorrow.
+我猜大家都知道明天有期中考试。
+
+4
+00:00:14,060 --> 00:00:16,160
+If you want to leave the study for the midterm,
+如果你们想离开去复习期中考试，
+
+5
+00:00:16,160 --> 00:00:18,000
+I take no offense at all.
+我完全不介意。
+
+6
+00:00:18,000 --> 00:00:20,270
+You're welcome to go do that.
+你们尽管去。
+
+7
+00:00:20,270 --> 00:00:24,480
+But if you're here, we'll talk all about the implementation of TCP.
+但既然你们来了，我们就好好讲讲 TCP 的实现。
+
+8
+00:00:24,480 --> 00:00:28,570
+By the way, we're one lecture behind because I missed last Wednesday,
+顺便说一句，因为上周三我缺课了，我们落下了一节课，
+
+9
+00:00:28,570 --> 00:00:33,010
+so I'll just do this one and we'll figure out what to do after the midterm.
+所以我就先讲这一节，期中考试之后再商量怎么补。
+
+10
+00:00:33,010 --> 00:00:35,900
+There will probably be another video lecture afterwards to fix it.
+之后可能会再录一个视频讲座来补上。
+
+11
+00:00:37,620 --> 00:00:39,220
+After the midterm, we'll think about it then.
+期中考试之后，我们再考虑这件事。
+
+12
+00:00:40,640 --> 00:00:44,730
+Okay, so today is the second half of the TCP implementation lecture.
+好，今天讲的是 TCP 实现部分的后半讲。
+
+13
+00:00:44,730 --> 00:00:47,130
+And we're going to take what we saw last time.
+我们会接着上次看到的内容。
+
+14
+00:00:47,130 --> 00:00:50,200
+The ideas that we use to design reliability.
+也就是我们用来设计可靠性的那些思路。
+
+15
+00:00:50,200 --> 00:00:55,700
+And we're going to formalize them into an actual protocol that computers can run.
+我们要把它们形式化为计算机可以运行的实际协议。
+
+16
+00:00:57,140 --> 00:00:58,930
+That was not intentional.
+刚才不是故意的。
+
+17
+00:00:58,930 --> 00:00:59,280
+Okay.
+好。
+
+18
+00:01:00,880 --> 00:01:04,480
+So all of today is about implementing TCP.
+所以今天全部内容都是关于实现 TCP。
+
+19
+00:01:04,480 --> 00:01:11,560
+And the first thing we'll do is we'll take the packet view of TCP and change it to a byte view of TCP.
+我们要做的第一件事，是把 TCP 的数据包视角转换为 TCP 的字节视角。
+
+20
+00:01:13,340 --> 00:01:14,170
+Okay.
+好。
+
+21
+00:01:14,170 --> 00:01:16,780
+So far, when we talked about TCP,
+到目前为止，当我们讨论 TCP 时，
+
+22
+00:01:16,780 --> 00:01:20,350
+we've been thinking about packets as the unit of data.
+我们一直把数据包视为数据的单位。
+
+23
+00:01:20,350 --> 00:01:23,060
+So for example, when we talked about sequence numbers,
+例如，当我们讨论序列号时，
+
+24
+00:01:23,060 --> 00:01:28,300
+we said that every packet has a number packet number one packet number two.
+我们说过每个数据包都有一个编号：数据包 1、数据包 2。
+
+25
+00:01:28,300 --> 00:01:29,690
+And so forth.
+以此类推。
+
+26
+00:01:29,690 --> 00:01:32,110
+We also said that when you ACK something,
+我们还说过，当你发送 ACK 时，
+
+27
+00:01:32,110 --> 00:01:34,550
+the ACK is in reference to a packet number.
+ACK 针对的是某个数据包的编号。
+
+28
+00:01:34,550 --> 00:01:36,500
+So for example, we would say,
+例如，我们会说，
+
+29
+00:01:36,500 --> 00:01:41,140
+I have received everything up to an including packet number 12.
+我已经收到了截至并包括第 12 号数据包在内的所有内容。
+
+30
+00:01:41,140 --> 00:01:43,130
+That would be an ACK message.
+那将是一条 ACK 消息。
+
+31
+00:01:43,130 --> 00:01:46,800
+And when we thought about the window size increasing and decreasing,
+当我们考虑窗口大小的增加和减少时，
+
+32
+00:01:46,800 --> 00:01:49,600
+we also thought about that in terms of packets.
+我们也是从数据包的角度来考虑的。
+
+33
+00:01:49,600 --> 00:01:54,060
+We said, there can only be six packets in flight at any given time.
+我们说过，在任何给定时刻，只能有六个数据包在传输中。
+
+34
+00:01:54,060 --> 00:01:56,670
+However, in real life,
+然而，在现实生活中，
+
+35
+00:01:56,670 --> 00:01:59,780
+packets are not necessarily all the same size.
+数据包的大小并不一定都相同。
+
+36
+00:01:59,780 --> 00:02:03,420
+So we can't use packets as our unit of data.
+所以我们不能用数据包作为数据单位。
+
+37
+00:02:03,420 --> 00:02:07,690
+And instead TCP is implemented by counting in bytes.
+相反，TCP 是通过按字节计数来实现的。
+
+38
+00:02:07,690 --> 00:02:12,250
+So what will happen is each of the byte streams will be numbered.
+所以会发生的情况是，每个字节流都会被编号。
+
+39
+00:02:12,250 --> 00:02:17,670
+And we'll say this is byte number one and byte number two and byte number three and so forth.
+我们会说这是第一字节、第二字节、第三字节，以此类推。
+
+40
+00:02:17,670 --> 00:02:19,290
+And when you have a packet,
+当你有一个数据包时，
+
+41
+00:02:19,290 --> 00:02:23,340
+you define it using the number of the very first byte in the packet.
+你是用数据包中第一个字节的编号来定义它的。
+
+42
+00:02:23,340 --> 00:02:27,660
+So if I have a packet that spans bytes 50 through 100,
+所以如果我有一个数据包跨越第 50 到第 100 个字节，
+
+43
+00:02:27,660 --> 00:02:30,400
+I say that this packet is numbered 50.
+我说这个数据包的编号是 50。
+
+44
+00:02:30,400 --> 00:02:34,340
+And the next packet might be numbered 101, for example.
+例如，下一个数据包可能编号为 101。
+
+45
+00:02:34,340 --> 00:02:37,690
+So we will also change ACKs to reflect this fact.
+所以我们也会相应调整确认号。
+
+46
+00:02:37,690 --> 00:02:41,490
+And we'll also change the window size to reflect this fact.
+我们也会修改窗口大小以反映这一事实。
+
+47
+00:02:41,490 --> 00:02:45,940
+That being said, it is still sometimes useful to think in terms of packets,
+话虽如此，有时以数据包为单位来思考仍然很有用，
+
+48
+00:02:45,940 --> 00:02:47,380
+for example, last time,
+例如，上次，
+
+49
+00:02:47,380 --> 00:02:49,880
+thinking in terms of packets was very useful.
+以数据包为单位来思考非常有用。
+
+50
+00:02:49,880 --> 00:02:52,940
+And when we talk about congestion control next time,
+而下次我们讨论拥塞控制时，
+
+51
+00:02:52,940 --> 00:02:58,090
+it will also be helpful to think about packets first before thinking about bytes,
+在考虑字节之前，先想想数据包也会很有帮助，
+
+52
+00:02:58,090 --> 00:02:59,700
+which are a little bit more complicated.
+字节会稍微复杂一些。
+
+53
+00:02:59,700 --> 00:03:02,130
+So just because we're switching to bytes,
+所以，我们切换到字节，
+
+54
+00:03:02,130 --> 00:03:05,150
+it doesn't mean we're abandoning the packet view forever.
+并不意味着永远放弃数据包的视角。
+
+55
+00:03:05,150 --> 00:03:07,090
+It's still useful for intuition.
+它仍然有助于直观理解。
+
+56
+00:03:07,090 --> 00:03:10,780
+And you could even build a packet-based TCP if you wanted to,
+如果愿意，甚至可以实现基于数据包的 TCP，
+
+57
+00:03:10,780 --> 00:03:15,090
+but we're going to use bytes because that's what TCP actually uses.
+但我们将使用字节，因为 TCP 实际使用的就是字节。
+
+58
+00:03:15,090 --> 00:03:18,130
+But be prepared to reason in terms of either one,
+不过，要准备好从这两种视角来推理，
+
+59
+00:03:18,130 --> 00:03:20,120
+since both are pretty useful.
+因为两者都很有用。
+
+60
+00:03:21,320 --> 00:03:25,220
+So this is the picture of TCP, but in bytes.
+这就是 TCP 的图景，但以字节为单位。
+
+61
+00:03:25,220 --> 00:03:26,760
+You've already seen this picture.
+你已经见过这张图了。
+
+62
+00:03:26,760 --> 00:03:29,490
+This is the byte stream that we talked about.
+这就是我们之前讲过的字节流。
+
+63
+00:03:29,490 --> 00:03:34,860
+And remember, the byte stream is a sequence of bytes in order infinite length.
+记住，字节流是按顺序排列、长度无限的字节序列。
+
+64
+00:03:34,860 --> 00:03:36,380
+The sender has a byte stream.
+发送方有一个字节流。
+
+65
+00:03:36,380 --> 00:03:37,980
+We feed it into a pipe.
+我们把它送入管道。
+
+66
+00:03:37,980 --> 00:03:43,120
+And then the recipient receives those exact same bytes in the same order reliably.
+接收方就会可靠地收到完全相同的字节，而且顺序不变。
+
+67
+00:03:43,120 --> 00:03:48,840
+Now, the only difference between this picture and the ones you've previously seen is that
+现在，这张图和你之前见过的图的唯一区别是
+
+68
+00:03:48,840 --> 00:03:52,910
+I have stamped numbers on every single byte.
+我在每个字节上都标了编号。
+
+69
+00:03:52,910 --> 00:03:57,680
+So now we have to connect this picture with the packet picture from last time.
+现在我们要把这张图和上次的数据包图联系起来。
+
+70
+00:03:57,680 --> 00:04:01,130
+And this is how we'll square the two pictures together.
+我们就是这样把两幅图对应起来的。
+
+71
+00:04:01,130 --> 00:04:03,320
+So the way that you build a packet.
+那么构建一个数据包的方式是这样的。
+
+72
+00:04:03,320 --> 00:04:06,010
+As bytes come in, and remember,
+当字节流入时，记住，
+
+73
+00:04:06,010 --> 00:04:11,100
+the sender application doesn't have to give you the entire infinite length byte stream at once.
+发送方应用程序不必一次性把整个无限长的字节流都交给你。
+
+74
+00:04:11,100 --> 00:04:13,340
+It could feed you the bytes one by one.
+它可以一个字节一个字节地喂给你。
+
+75
+00:04:13,340 --> 00:04:15,660
+For example, if it's computing data,
+例如，如果它在计算数据，
+
+76
+00:04:15,660 --> 00:04:18,360
+and it's sending out any results that it computes,
+并且把计算出的任何结果发送出去，
+
+77
+00:04:18,360 --> 00:04:21,900
+this data could be streaming in in real time.
+这些数据可以是实时流式传入的。
+
+78
+00:04:21,900 --> 00:04:26,060
+And what your operating system does when it's running TCP,
+而你的操作系统在运行 TCP 时所做的，
+
+79
+00:04:26,060 --> 00:04:29,460
+is it collects all of the bytes that are streaming in.
+就是收集所有流入的字节。
+
+80
+00:04:29,460 --> 00:04:33,360
+And as soon as we've collected enough bytes to form a packet,
+一旦我们收集到足够的字节来组成一个数据包，
+
+81
+00:04:33,360 --> 00:04:35,860
+then what we'll do is we'll form the packet,
+接着我们要做的是构建数据包，
+
+82
+00:04:35,860 --> 00:04:37,960
+we'll stick a TCP header on top,
+我们在上面加上 TCP 头部，
+
+83
+00:04:37,960 --> 00:04:40,690
+and then we'll send that packet to the recipient.
+然后将该数据包发送给接收方。
+
+84
+00:04:40,690 --> 00:04:41,930
+And then the recipient,
+接下来，接收方，
+
+85
+00:04:41,930 --> 00:04:44,840
+when it receives the packet and processes it,
+在接收到数据包并处理时，
+
+86
+00:04:44,840 --> 00:04:49,600
+we'll put those corresponding bytes in the recipients' byte stream.
+我们会将相应的字节放入接收方的字节流中。
+
+87
+00:04:49,600 --> 00:04:54,880
+So this is how building packets from the byte stream is achieved.
+这就是从字节流构建数据包的过程。
+
+88
+00:04:54,880 --> 00:04:59,040
+Now, how do you know when it's time to stop collecting bytes and build a packet?
+那么，你怎么知道何时停止收集字节并开始构建数据包呢？
+
+89
+00:04:59,040 --> 00:05:00,390
+Two things can happen.
+有两种情况可能发生。
+
+90
+00:05:00,390 --> 00:05:05,020
+One is, you've received enough data to build a full-size packet,
+一是，你已经收到了足够的数据来构建一个完整大小的数据包，
+
+91
+00:05:05,020 --> 00:05:09,440
+and remember, there's a maximum segment size that you can specify.
+记住，你可以指定一个最大分段大小。
+
+92
+00:05:09,440 --> 00:05:11,370
+That tells you how big a packet can be,
+它告诉了你数据包可以有多大，
+
+93
+00:05:11,370 --> 00:05:12,700
+and we'll see that in one slide.
+我们会在某一页幻灯片中看到这一点。
+
+94
+00:05:12,700 --> 00:05:14,930
+But either you hit some limit that says,
+但要么你达到了某个限制，表明，
+
+95
+00:05:14,930 --> 00:05:16,530
+this is a full-size packet,
+这是一个满大小的数据包，
+
+96
+00:05:16,530 --> 00:05:18,380
+we are good, we can send it off,
+没问题，我们可以把它发送出去，
+
+97
+00:05:18,380 --> 00:05:20,760
+this packet wouldn't fit anymore,
+这个数据包再也装不下了，
+
+98
+00:05:20,760 --> 00:05:23,790
+or maybe the segment isn't full,
+或者可能这个分段还没有满，
+
+99
+00:05:23,790 --> 00:05:25,850
+but you time out waiting for more data.
+但你等待更多数据时超时了。
+
+100
+00:05:25,850 --> 00:05:28,100
+Maybe there just isn't more data coming.
+也许根本就没有更多数据会来了。
+
+101
+00:05:28,100 --> 00:05:29,330
+So you time out and say,
+所以你会等待超时，然后说，
+
+102
+00:05:29,330 --> 00:05:32,750
+I think I'm done, there doesn't seem like there's more data coming.
+我觉得已经传完了，好像没有更多数据要过来了。
+
+103
+00:05:32,750 --> 00:05:34,760
+So let me just send this off for now.
+那我现在就把这个发出去吧。
+
+104
+00:05:34,760 --> 00:05:36,740
+And if more data comes later,
+如果之后还有更多数据过来，
+
+105
+00:05:36,740 --> 00:05:39,660
+I can always form and send more packets.
+我随时可以再组包、再多发几个包。
+
+106
+00:05:39,660 --> 00:05:45,200
+So this is how you take a byte stream and split it up into individual packets.
+这就是如何把一个字节流拆分成一个个独立的数据包。
+
+107
+00:05:45,200 --> 00:05:51,200
+And something we'll have to do is add the header on every packet and stamp it with a sequence number.
+还有一件必须做的事，就是给每个包加上头部，并打上序列号。
+
+108
+00:05:54,070 --> 00:05:56,060
+So where does that limit come from?
+那么这个上限是从哪里来的呢？
+
+109
+00:05:56,060 --> 00:06:01,110
+What does it mean to have a full-size packet to figure out what the full size is?
+要搞清楚满尺寸的数据包是什么样，得先弄明白满尺寸到底是多少？
+
+110
+00:06:01,110 --> 00:06:02,920
+We have to do a little bit of math,
+我们得做一点计算，
+
+111
+00:06:02,920 --> 00:06:08,680
+and the math comes from the fact that a TCP packet ultimately runs over IP.
+这个计算源于一个事实：TCP 数据包最终是通过 IP 传输的。
+
+112
+00:06:08,680 --> 00:06:10,210
+Remember the layers?
+还记得分层吗？
+
+113
+00:06:10,210 --> 00:06:12,860
+TCP is at Layer 4,
+TCP 属于第四层，
+
+114
+00:06:12,860 --> 00:06:16,550
+IP is at Layer 3; everyone uses IP at Layer 3.
+IP 属于第三层，大家都在第三层使用 IP。
+
+115
+00:06:16,550 --> 00:06:20,100
+So what happens is when you send a TCP packet,
+所以，当你发送一个 TCP 数据包时，
+
+116
+00:06:20,100 --> 00:06:22,620
+we wrap the IP header around it,
+我们会把 IP 头部包裹在它外面，
+
+117
+00:06:22,620 --> 00:06:24,630
+and we send this packet along the link.
+然后我们沿着链路发送这个数据包。
+
+118
+00:06:24,630 --> 00:06:27,380
+But also, if you remember,
+但另外，如果你还记得，
+
+119
+00:06:27,380 --> 00:06:29,700
+I actually don't know if I covered this earlier,
+我其实不确定之前是否讲过这个，
+
+120
+00:06:29,700 --> 00:06:33,830
+but do remember that there's something called the Maximum Transmission Unit.
+但一定要记住，有一个叫做最大传输单元的东西。
+
+121
+00:06:33,830 --> 00:06:38,190
+That is the maximum size of a packet that you can put on a link.
+那就是你可以放到链路上的数据包的最大大小。
+
+122
+00:06:38,190 --> 00:06:41,630
+Links only support packets up to MTU bytes.
+链路只支持不超过 MTU 字节的数据包。
+
+123
+00:06:41,630 --> 00:06:45,080
+Anything larger will get dropped or fragmented.
+任何更大的数据包都会被丢弃或分片。
+
+124
+00:06:45,080 --> 00:06:47,570
+I did talk about it when I talked about fragmenting.
+我在讲分片的时候确实提到过这一点。
+
+125
+00:06:47,570 --> 00:06:51,210
+So packets larger than the MTU will get fragmented,
+所以，超过 MTU 的数据包会被分片，
+
+126
+00:06:51,210 --> 00:06:52,650
+and we don't want that.
+而我们不希望这样。
+
+127
+00:06:52,650 --> 00:06:57,130
+So we will say the IP packet is limited to MTU bytes.
+所以我们把 IP 数据包的大小限制在 MTU 字节以内。
+
+128
+00:06:57,130 --> 00:07:00,710
+And to figure out how big one of the segments can be,
+而要弄清楚一个段可以有多大，
+
+129
+00:07:00,710 --> 00:07:02,410
+we just have to do some math.
+我们只需要做点计算。
+
+130
+00:07:02,410 --> 00:07:05,190
+This whole thing can be up to MTU bytes.
+整个数据包最多可以有 MTU 字节。
+
+131
+00:07:05,190 --> 00:07:07,210
+That's a limit that's set on the internet.
+这是互联网上设定的一个限制。
+
+132
+00:07:07,210 --> 00:07:08,810
+It's 1500 in real life.
+实际值是 1500。
+
+133
+00:07:08,810 --> 00:07:11,830
+But some of it's being used for the IP header,
+但其中一部分用于 IP 头，
+
+134
+00:07:11,830 --> 00:07:13,480
+so we have to subtract that off.
+所以得把这部分减掉。
+
+135
+00:07:13,480 --> 00:07:16,000
+And some of it's being used for the TCP header,
+还有一部分用于 TCP 头，
+
+136
+00:07:16,000 --> 00:07:17,570
+so we subtract that off.
+所以也要减掉。
+
+137
+00:07:17,570 --> 00:07:19,060
+And whatever is left,
+剩下的那个数，
+
+138
+00:07:19,060 --> 00:07:21,570
+that number is MSS.
+这个数就是 MSS。
+
+139
+00:07:21,570 --> 00:07:26,570
+That tells us how many bytes you can put in a single TCP payload.
+它告诉我们单个 TCP 载荷里能放多少字节。
+
+140
+00:07:26,570 --> 00:07:28,200
+If you have that many bytes,
+如果你有那么多字节，
+
+141
+00:07:28,200 --> 00:07:29,880
+you've got a full-size packet.
+你就得到了一个满尺寸的数据包。
+
+142
+00:07:29,880 --> 00:07:31,320
+You can send it off.
+你可以把它发送出去。
+
+143
+00:07:31,320 --> 00:07:33,440
+And if you have fewer than this many bytes,
+如果你的字节数少于这个数量，
+
+144
+00:07:33,440 --> 00:07:34,540
+you can still send it off.
+你仍然可以把它发送出去。
+
+145
+00:07:34,540 --> 00:07:35,420
+It's no problem.
+这没问题。
+
+146
+00:07:35,420 --> 00:07:38,120
+But you cannot have more than MSS bytes.
+但字节数不能超过 MSS。
+
+147
+00:07:38,120 --> 00:07:40,730
+That's too big for a single packet.
+这对单个数据包来说太大了。
+
+148
+00:07:40,730 --> 00:07:41,900
+So there's a little bit of math,
+所以这里要做一点计算，
+
+149
+00:07:41,900 --> 00:07:46,210
+but that's how you compute how many bytes you can put in a TCP payload.
+但这就是计算 TCP 负载中能放入多少字节的方法。
+
+150
+00:07:49,680 --> 00:07:50,820
+Sequence numbers.
+序列号。
+
+151
+00:07:50,820 --> 00:07:55,160
+There's one thing we haven't talked about that is important for security,
+还有一件我们没谈过、但对安全性很重要的事，
+
+152
+00:07:55,160 --> 00:07:59,080
+and that is the fact that sequence numbers actually shouldn't start at zero.
+那就是序列号其实不应该从零开始。
+
+153
+00:07:59,080 --> 00:08:04,460
+If you want to know why, the security course CS 161 goes into a lot more detail about why
+如果你想了解原因，安全课程 CS 161 会更详细地解释
+
+154
+00:08:04,460 --> 00:08:09,160
+this is the case. But just know for this class that there is a very important security
+为什么会这样。不过这门课只需要知道，这背后有一个重要的安全原因
+
+155
+00:08:09,160 --> 00:08:11,240
+reason, and for that reason,
+原因，因此，
+
+156
+00:08:11,240 --> 00:08:13,660
+we cannot start the counting at zero.
+我们不能从零开始计数。
+
+157
+00:08:13,660 --> 00:08:16,630
+Instead, we have to pick some random number,
+相反，我们必须选一个随机数，
+
+158
+00:08:16,630 --> 00:08:18,760
+and here we'll call it ISN,
+这里我们称它为 ISN，
+
+159
+00:08:18,760 --> 00:08:20,040
+initial sequence number,
+即初始序列号，
+
+160
+00:08:20,040 --> 00:08:22,790
+and then just start at that number and start counting up.
+然后从这个数开始，向上计数。
+
+161
+00:08:22,790 --> 00:08:24,690
+So if that number is 120,
+所以如果这个数字是 120，
+
+162
+00:08:24,690 --> 00:08:25,480
+okay, great.
+好，没问题。
+
+163
+00:08:25,480 --> 00:08:27,400
+Then the first byte is 121,
+那么第一个字节就是 121，
+
+164
+00:08:27,400 --> 00:08:30,380
+and then 122, and then 123,
+然后是 122，再然后是 123，
+
+165
+00:08:30,380 --> 00:08:32,760
+and then 124, and so on.
+接着是 124，以此类推。
+
+166
+00:08:32,760 --> 00:08:36,290
+This doesn't really change anything we've talked about so far.
+这其实不会改变我们到目前为止讲过的任何内容。
+
+167
+00:08:36,290 --> 00:08:37,750
+It's still a byte stream,
+它仍然是一个字节流，
+
+168
+00:08:37,750 --> 00:08:40,180
+and you're still counting the bytes all the way up.
+你仍然是在一路往上数这些字节。
+
+169
+00:08:40,180 --> 00:08:43,240
+The only difference is don't start counting from zero.
+唯一的区别是，不要从 0 开始计数。
+
+170
+00:08:43,240 --> 00:08:44,820
+That's the only difference,
+这就是唯一的区别，
+
+171
+00:08:44,820 --> 00:08:49,180
+and it doesn't change any of the other implementation details.
+并且不会改变其他任何实现细节。
+
+172
+00:08:49,180 --> 00:08:51,220
+But there is an important security reason.
+但有一个重要的安全原因。
+
+173
+00:08:51,220 --> 00:08:52,770
+You don't have to know it for this class,
+这门课不需要你了解这一点，
+
+174
+00:08:52,770 --> 00:08:58,240
+but in one line, making this random makes it harder for attackers to inject data,
+但简单来说，把它设为随机值会让攻击者更难注入数据，
+
+175
+00:08:58,240 --> 00:09:00,060
+because they don't know your sequence number.
+因为他们不知道你的序列号。
+
+176
+00:09:00,060 --> 00:09:01,620
+If that didn't make sense,
+如果这没听懂，
+
+177
+00:09:01,620 --> 00:09:02,200
+it's okay.
+没关系。
+
+178
+00:09:03,460 --> 00:09:04,530
+Do you have a question?
+你有问题吗？
+
+179
+00:09:04,530 --> 00:09:04,620
+Yeah.
+有。
+
+180
+00:09:07,740 --> 00:09:11,380
+Okay, I'll do a quick detour on why this has to be random.
+好，我稍微岔开一下，讲讲为什么它必须是随机的。
+
+181
+00:09:11,380 --> 00:09:17,020
+If an attacker is not able to view the TCP connection that you're sending,
+如果攻击者无法看到你正在发送的 TCP 连接，
+
+182
+00:09:17,020 --> 00:09:18,610
+they don't know what packets you're sending,
+他们不知道你在发送什么数据包，
+
+183
+00:09:18,610 --> 00:09:20,630
+but they want to inject data.
+但他们想注入数据。
+
+184
+00:09:20,630 --> 00:09:23,630
+They would be able to do so if they could guess your sequence number,
+如果他们能猜出你的序列号，就能做到，
+
+185
+00:09:23,630 --> 00:09:25,350
+but if they can't guess this number,
+但如果他们猜不出这个数字，
+
+186
+00:09:25,350 --> 00:09:29,840
+they don't know how to inject data by making a fake packet, a spoofed packet.
+他们就不知道如何通过制作伪造数据包——也就是欺骗性数据包——来注入数据。
+
+187
+00:09:29,840 --> 00:09:31,680
+And what would happen is that the packet would be rejected.
+结果就是这个数据包会被拒绝。
+
+188
+00:09:35,770 --> 00:09:39,910
+So the attack is that the attacker sends a packet pretending that it's from you,
+所以这种攻击就是，攻击者发送一个数据包，假装它是你发的，
+
+189
+00:09:39,910 --> 00:09:42,560
+and if they can guess the sequence number correctly,
+如果他们能正确猜出序列号，
+
+190
+00:09:42,560 --> 00:09:43,750
+it looks like it's from the attacker.
+它看起来就像是攻击者发出的。
+
+191
+00:09:45,330 --> 00:09:47,270
+It's okay if that didn't make sense.
+如果没听懂也没关系。
+
+192
+00:09:47,270 --> 00:09:49,680
+161 has a longer video on why that's true.
+161 有一个更长的视频解释了为什么是这样。
+
+193
+00:09:49,680 --> 00:09:49,790
+Yeah.
+是的。
+
+194
+00:09:49,790 --> 00:09:57,470
+Why would there be a level 2 playing the player over level 3 and then again,
+为什么会有第二层在第三层之上播放，然后又来一遍，
+
+195
+00:09:57,470 --> 00:10:01,210
+for example, because we have not the same order, it's bad.
+比如，因为顺序不一样，这样不好。
+
+196
+00:10:01,210 --> 00:10:02,920
+I think I have the same player,
+我觉得我用的是同一个播放器，
+
+197
+00:10:02,920 --> 00:10:06,900
+or I would be kind of 4, 7, 7, 7, 7, 7, 7, 7, and the RMSP injected.
+或者我可能会有类似 4、7、7、7、7、7、7、7 这样的情况，而且 RMSP 被注入。
+
+198
+00:10:06,900 --> 00:10:10,040
+So is there any way to prevent the injections at a lower layer?
+那么有没有办法在较低层阻止注入？
+
+199
+00:10:10,040 --> 00:10:12,750
+It's possible, but we're thinking at Layer 4 now,
+这是可能的，但我们现在讨论的是第四层，
+
+200
+00:10:12,750 --> 00:10:17,570
+and it's not something we can rely on lower layers for for various reasons.
+而且由于各种原因，我们不能依赖较低层来做这件事。
+
+201
+00:10:17,570 --> 00:10:19,610
+We can talk more about it afterwards if you want,
+如果你愿意，我们之后可以再详细讨论，
+
+202
+00:10:19,610 --> 00:10:21,590
+but this is a Layer 4 problem,
+但这是第四层的问题，
+
+203
+00:10:21,590 --> 00:10:24,450
+so we solve it at Layer 4 with ISNs.
+所以我们要在第四层用 ISN 来解决。
+
+204
+00:10:24,450 --> 00:10:24,810
+Okay.
+好的。
+
+205
+00:10:27,450 --> 00:10:29,420
+So back to sequence numbers.
+那么回到序列号。
+
+206
+00:10:29,420 --> 00:10:33,220
+We said earlier that if you have a packet with a lot of bytes in it,
+我们之前说过，如果一个数据包里有很多字节，
+
+207
+00:10:33,220 --> 00:10:38,080
+you tag it with the sequence number corresponding to the first byte in that packet.
+你就用该数据包中第一个字节对应的序列号给它打上标记。
+
+208
+00:10:38,080 --> 00:10:42,770
+So for example, this packet has all the bytes from ISN plus 140,
+例如，这个数据包包含从 ISN 加 140 开始的所有字节，
+
+209
+00:10:42,770 --> 00:10:44,830
+all the way up to ISN plus 219.
+一直到 ISN 加 219。
+
+210
+00:10:44,830 --> 00:10:48,830
+So we tag it with the number ISN plus 140,
+所以我们用 ISN 加 140 这个编号给它打标记，
+
+211
+00:10:48,830 --> 00:10:50,570
+kind of like what you'd expect.
+有点像你预想的那样。
+
+212
+00:10:50,570 --> 00:10:53,200
+And something I don't think I explicitly mentioned,
+还有一点我觉得我没有明确提到，
+
+213
+00:10:53,200 --> 00:10:54,490
+but I should mention now.
+但我现在应该提一下。
+
+214
+00:10:54,490 --> 00:10:57,180
+Segment is just another fancy word for packet.
+Segment 只是 packet 的另一种说法。
+
+215
+00:10:57,180 --> 00:11:01,620
+And in fact, I think people sometimes use them interchangeably, myself included.
+事实上，我觉得人们有时会互换使用它们，包括我自己。
+
+216
+00:11:01,620 --> 00:11:06,650
+But segment is the term that people use to refer to a TCP packet in particular.
+不过，人们通常用 segment 特指 TCP 数据包。
+
+217
+00:11:06,650 --> 00:11:08,150
+So all of these bytes here,
+所以这里所有这些字节，
+
+218
+00:11:08,150 --> 00:11:09,990
+we can say that they form a segment.
+我们可以说它们构成了一个 segment。
+
+219
+00:11:09,990 --> 00:11:12,580
+So that's something that people sometimes say.
+所以人们有时会这么说。
+
+220
+00:11:12,580 --> 00:11:14,870
+I will sometimes mess up and call the packets.
+我有时会搞错，把它们叫做 packets。
+
+221
+00:11:14,870 --> 00:11:15,330
+That's fine.
+没关系。
+
+222
+00:11:17,750 --> 00:11:18,430
+Okay.
+好的。
+
+223
+00:11:18,430 --> 00:11:19,280
+ACK numbers.
+确认号。
+
+224
+00:11:19,280 --> 00:11:22,990
+ACK numbers work a little bit differently from sequence numbers.
+确认号与序列号的工作方式略有不同。
+
+225
+00:11:22,990 --> 00:11:28,110
+And again, the reason here is because we're switching from packet to byte view.
+再次强调，这里的原因是我们从数据包视角切换到了字节视角。
+
+226
+00:11:28,110 --> 00:11:30,240
+When you ACK a packet,
+当你确认一个数据包时，
+
+227
+00:11:30,240 --> 00:11:34,150
+the way that you ACK it is you write the next expected byte.
+你确认的方式是写下下一个期望的字节。
+
+228
+00:11:34,150 --> 00:11:37,630
+So remember that in the packet version of TCP,
+所以请记住，在 TCP 的数据包版本中，
+
+229
+00:11:37,630 --> 00:11:39,980
+we said that the ACK number says,
+我们说过，确认号表示的是，
+
+230
+00:11:39,980 --> 00:11:45,070
+I have received all packets up to an including packet number 20.
+我已经收到了直到并包括第 20 号数据包在内的所有数据包。
+
+231
+00:11:45,070 --> 00:11:48,480
+So I expect packet number 21 next.
+所以我接下来期望收到的是第 21 号数据包。
+
+232
+00:11:48,480 --> 00:11:49,950
+Now here is the same thing.
+现在来看同样的情况。
+
+233
+00:11:49,950 --> 00:11:52,050
+We just swapped the word packet for byte.
+我们只是把“数据包”这个词换成了“字节。”
+
+234
+00:11:52,050 --> 00:11:59,690
+So we would say all of the bytes up to and including ISN plus 219 have been received.
+所以我们会说，截至并包括 ISN 加 219 在内的所有字节都已收到。
+
+235
+00:11:59,690 --> 00:12:05,020
+Therefore, the ACK number that I send is ISN plus 220.
+因此，我发送的确认号是 ISN 加 220。
+
+236
+00:12:05,020 --> 00:12:08,210
+That's the next thing that I expect to receive.
+那就是我期望接下来收到的内容。
+
+237
+00:12:08,210 --> 00:12:13,920
+There is a kind of nasty off by one here and it trips people up and it may trip you up in the project.
+这里有一个挺讨厌的差一错误，很容易让人搞混，在这个项目里也可能会让你踩坑。
+
+238
+00:12:13,920 --> 00:12:19,720
+But remember that the ACK number is one more than the last byte that you received.
+但要记住，确认号比你收到的最后一个字节的编号大 1。
+
+239
+00:12:19,720 --> 00:12:22,420
+It's telling you what byte you want next.
+它告诉你的是你接下来想要哪个字节。
+
+240
+00:12:22,420 --> 00:12:24,000
+That's why this is 220.
+这就是为什么这里是 220。
+
+241
+00:12:24,000 --> 00:12:25,690
+It is not 219.
+它不是 219。
+
+242
+00:12:25,690 --> 00:12:28,620
+And that off by one error is kind of annoying,
+这个差一错误有点烦人，
+
+243
+00:12:28,620 --> 00:12:30,420
+but that's what TCP does.
+但 TCP 就是这样做的。
+
+244
+00:12:30,420 --> 00:12:33,720
+So I think of it as the next unreceived byte,
+所以我把它看作下一个未接收的字节，
+
+245
+00:12:33,720 --> 00:12:35,100
+the thing I want next.
+我接下来想要的那个东西。
+
+246
+00:12:35,100 --> 00:12:38,850
+That's how I think of ACK numbers to help me avoid this tricky bug.
+我就是这样理解确认号的，帮助我避免这个棘手的 bug。
+
+247
+00:12:40,250 --> 00:12:41,530
+Did you have a question or are you good?
+你有问题吗，还是没问题了？
+
+248
+00:12:52,190 --> 00:12:54,190
+Yeah, why is this made of packets?
+是的，为什么这是由数据包组成的？
+
+249
+00:12:54,190 --> 00:12:55,460
+I guess it's the question.
+我想这就是问题所在。
+
+250
+00:12:55,460 --> 00:12:58,130
+Ultimately, when you're sending data over the network,
+最终，当你在网络上发送数据时，
+
+251
+00:12:58,130 --> 00:12:59,820
+it's at Layer 3.
+它是在第三层传输的。
+
+252
+00:12:59,820 --> 00:13:01,860
+So we still have to send packets.
+所以我们还得发送数据包。
+
+253
+00:13:01,860 --> 00:13:05,670
+So this is how we're bridging the abstraction between the sender thinking in terms of a
+这就是我们如何在发送方以大数据流思考与
+
+254
+00:13:05,670 --> 00:13:08,750
+big byte stream and actual packets to send.
+实际发送的数据包之间架起抽象桥梁的方式。
+
+255
+00:13:08,750 --> 00:13:11,510
+There's no way to just send one byte over the internet.
+无法仅通过互联网发送一个字节。
+
+256
+00:13:11,510 --> 00:13:16,040
+We still need headers and packets and all that stuff at Layer 3.
+在第三层，我们仍然需要头部、数据包以及所有这些东西。
+
+257
+00:13:16,040 --> 00:13:17,690
+That's why we're bridging this gap.
+这就是我们填补这一空白的原因。
+
+258
+00:13:21,630 --> 00:13:23,240
+The narrow rectangle,
+那个窄长的矩形，
+
+259
+00:13:23,240 --> 00:13:23,670
+what is that?
+那是什么？
+
+260
+00:13:23,670 --> 00:13:24,180
+That's the question.
+这正是问题所在。
+
+261
+00:13:24,180 --> 00:13:24,910
+That's a byte.
+这就是一个字节。
+
+262
+00:13:24,910 --> 00:13:27,510
+And then this is the packet containing a bunch of bytes.
+然后这个就是包含一堆字节的数据包。
+
+263
+00:13:31,390 --> 00:13:35,010
+So to summarize TCP sequence and ACK numbers,
+那么总结一下 TCP 的序列号和确认号，
+
+264
+00:13:35,010 --> 00:13:36,610
+when you have a segment,
+当你有一个段时，
+
+265
+00:13:36,610 --> 00:13:38,690
+the sequence number is the first byte.
+序列号就是第一个字节。
+
+266
+00:13:38,690 --> 00:13:41,800
+And that's something you can do.
+这是你可以做的。
+
+267
+00:13:41,800 --> 00:13:44,250
+And when the recipient sends an ACK,
+而当接收方发送确认时，
+
+268
+00:13:44,250 --> 00:13:48,000
+the ACK number is the highest byte received plus one.
+确认号就是已接收的最高字节加一。
+
+269
+00:13:48,000 --> 00:13:49,650
+There's that really annoying plus one.
+还有个很烦人的加一。
+
+270
+00:13:49,650 --> 00:13:54,850
+Sometimes I think of it as the next expected byte or the first unreceived byte.
+有时我把它看作下一个期望字节，或者第一个未接收的字节。
+
+271
+00:13:54,850 --> 00:13:59,380
+So that's how you would number TCP packets.
+所以 TCP 数据包就是这样编号的。
+
+272
+00:13:59,380 --> 00:14:00,720
+So just as an example,
+举个例子，
+
+273
+00:14:00,720 --> 00:14:04,040
+if I had a packet with sequence number j,
+如果我有一个序列号为 j 的数据包，
+
+274
+00:14:04,040 --> 00:14:09,770
+then that packet could contain the bytes j and j plus one and j plus two and j plus three
+那么这个数据包可以包含字节 j、j+1、j+2 和 j+3
+
+275
+00:14:09,770 --> 00:14:14,050
+as far up as you need to go within the limit of a packet size.
+在不超过数据包大小限制的前提下，可以一直往后包含到所需的位置。
+
+276
+00:14:14,050 --> 00:14:16,730
+And if this is the size of the packet,
+如果这就是数据包的大小，
+
+277
+00:14:16,730 --> 00:14:20,780
+and it goes all the way up to byte j plus b minus one,
+并且一直包含到字节 j+b-1，
+
+278
+00:14:20,780 --> 00:14:23,890
+then the ACK number would be that plus one,
+那么确认号就是它加一，
+
+279
+00:14:23,890 --> 00:14:25,880
+which is j plus b.
+也就是 j+b。
+
+280
+00:14:25,880 --> 00:14:29,630
+Also, something to note is that if any bytes are missing,
+另外需要注意的是，如果有任何字节缺失，
+
+281
+00:14:29,630 --> 00:14:30,870
+the ACK number is lower,
+确认号会更低，
+
+282
+00:14:30,870 --> 00:14:33,200
+just like we saw with cumulative ACKs.
+就像我们在累积 ACK 中看到的那样。
+
+283
+00:14:33,200 --> 00:14:37,030
+You have to say, I have received everything up to when including this,
+你必须说：我已经收到了截至并包括这个字节在内的全部内容，
+
+284
+00:14:37,030 --> 00:14:39,640
+and this is the next byte I expect to receive.
+而这是我期望接收的下一个字节。
+
+285
+00:14:39,640 --> 00:14:40,770
+So if there are holes,
+所以如果存在空洞，
+
+286
+00:14:40,770 --> 00:14:42,390
+like we saw last time,
+就像我们上次看到的那样，
+
+287
+00:14:42,390 --> 00:14:44,260
+the ACK number would be lower.
+确认号就会更低。
+
+288
+00:14:44,260 --> 00:14:45,470
+Works kind of like you'd expect.
+运行方式基本符合你的预期。
+
+289
+00:14:48,670 --> 00:14:50,560
+Okay, so here's another example,
+好，再看另一个例子，
+
+290
+00:14:50,560 --> 00:14:54,470
+a picture, I guess, of what TCP sequence and ACK numbers look like.
+大概就是一张展示 TCP 序列号和确认号是什么样子的图。
+
+291
+00:14:54,470 --> 00:14:58,160
+So here, I am showing a sender and a recipient,
+这里，我展示了一个发送方和一个接收方，
+
+292
+00:14:58,160 --> 00:15:01,430
+and I'm showing a bunch of packets of length b.
+并且我展示了一组长度为 b 的数据包。
+
+293
+00:15:01,430 --> 00:15:03,730
+Now, technically, I'm not showing the window.
+严格来说，我并没有展示窗口。
+
+294
+00:15:03,730 --> 00:15:06,180
+So I'm showing one with the window size equals one,
+所以我展示的是窗口大小等于 1 的情况，
+
+295
+00:15:06,180 --> 00:15:08,040
+where I send one packet at a time.
+也就是每次只发送一个数据包。
+
+296
+00:15:08,040 --> 00:15:11,050
+But here, I'm just trying to illustrate the sequence and ACK numbers.
+但这里我只是想说明序列号和确认号。
+
+297
+00:15:11,050 --> 00:15:14,000
+So bit of a simplification.
+所以这算是一种简化。
+
+298
+00:15:14,000 --> 00:15:17,360
+But basically, I would send sequence number j,
+但基本上，我会发送序列号 j，
+
+299
+00:15:17,360 --> 00:15:18,810
+and then the ACK would say,
+然后确认号会说，
+
+300
+00:15:18,810 --> 00:15:23,170
+I've received everything from j to j plus b minus one.
+我已经收到了从 j 到 j 加 b 减 1 的所有内容。
+
+301
+00:15:23,170 --> 00:15:25,240
+So the next thing is j plus b.
+接下来是 j 加 b。
+
+302
+00:15:25,240 --> 00:15:27,080
+And then this sequence number,
+然后是这个序列号，
+
+303
+00:15:27,080 --> 00:15:28,790
+the same as the ACK number.
+和确认号一样。
+
+304
+00:15:28,790 --> 00:15:31,690
+So something else that's kind of useful when I stare at these diagrams.
+在看这些图的时候，还有一些东西挺有用的。
+
+305
+00:15:31,690 --> 00:15:36,270
+The ACK says, I want byte j plus b next.
+确认号表示，我接下来想要字节 j 加 b。
+
+306
+00:15:36,270 --> 00:15:37,740
+So what's the next packet?
+那么下一个数据包是什么？
+
+307
+00:15:37,740 --> 00:15:41,180
+It's j plus b, just like the ACK requested.
+就是 j 加 b，正如确认号所请求的那样。
+
+308
+00:15:41,180 --> 00:15:42,640
+And then this ACK says,
+然后这个确认号表示，
+
+309
+00:15:42,640 --> 00:15:46,120
+I expect byte number j plus 2 b next.
+我接下来期望收到的是第 j 加 2b 个字节。
+
+310
+00:15:46,120 --> 00:15:48,360
+So the next thing that the sender sends,
+所以发送方接下来发送的，
+
+311
+00:15:48,360 --> 00:15:50,340
+well, it's j plus 2 b,
+嗯，就是 j 加 2b，
+
+312
+00:15:50,340 --> 00:15:52,250
+just like the ACK requested.
+正如该操作所要求的那样。
+
+313
+00:15:52,250 --> 00:15:55,500
+So it's kind of nice that this number matches this number.
+所以这个数字和这个数字匹配，还挺不错的。
+
+314
+00:15:55,500 --> 00:16:00,290
+That's another way you can think of ACKs to help you avoid that pesky off by one error.
+这是另一种理解操作的方式，能帮你避免那个烦人的差一错误。
+
+315
+00:16:01,290 --> 00:16:01,810
+Yeah.
+是的。
+
+316
+00:16:10,530 --> 00:16:14,550
+The question was, why is this not j plus b minus one?
+问题是，为什么这不是 j 加 b 减一？
+
+317
+00:16:14,550 --> 00:16:16,630
+So we're assuming that the packet is length b.
+所以我们假设数据包的长度是 b。
+
+318
+00:16:16,630 --> 00:16:23,500
+So this packet here encodes everything from j to j plus b minus one inclusive.
+所以这个数据包编码了从 j 到 j 加 b 减一（包含两端）的所有内容。
+
+319
+00:16:23,500 --> 00:16:25,960
+You don't have to send j plus b minus one again.
+你不必再发送 j 加 b 减一。
+
+320
+00:16:25,960 --> 00:16:27,830
+The next byte is j plus b.
+下一个字节是 j 加 b。
+
+321
+00:16:30,150 --> 00:16:31,930
+Inclusive is where the plus one is coming from.
+“包含”正是那个加一的由来。
+
+322
+00:16:34,370 --> 00:16:38,650
+The exact boundaries are a little bit tricky and not the most important part of TCP.
+确切的边界有点棘手，也不是 TCP 最重要的部分。
+
+323
+00:16:38,650 --> 00:16:41,950
+It's just something we have to do to get this thing implemented in code.
+这只是我们在代码中实现这个机制时必须做的事。
+
+324
+00:16:46,280 --> 00:16:52,520
+Okay, the next implementation detail is something called full duplex.
+好，下一个实现细节叫做全双工。
+
+325
+00:16:52,520 --> 00:16:54,240
+It's a very fancy word,
+这个词听起来很高级，
+
+326
+00:16:54,240 --> 00:16:56,100
+but it's not as scary as it sounds.
+但其实没有听起来那么可怕。
+
+327
+00:16:56,100 --> 00:17:01,830
+So something we should first talk about is the fact that the end hosts in TCP,
+所以我们首先应该谈的是，TCP 中的端主机，
+
+328
+00:17:01,830 --> 00:17:03,500
+the sender and the receiver,
+也就是发送方和接收方，
+
+329
+00:17:03,500 --> 00:17:05,760
+they both have to maintain state.
+它们都必须维护状态。
+
+330
+00:17:05,760 --> 00:17:11,160
+In other words, your computer has to keep track of certain variables for this TCP
+换句话说，你的计算机必须为这个 TCP 跟踪某些变量
+
+331
+00:17:11,160 --> 00:17:15,420
+connection in order to remember what is going on with the connection.
+连接，以便记住连接的状态。
+
+332
+00:17:15,420 --> 00:17:19,680
+So for example, one thing we have to remember if we're the sender,
+例如，如果我们作为发送方，我们必须记住的一件事是，
+
+333
+00:17:19,680 --> 00:17:21,460
+which packets have been sent?
+哪些数据包已经发送？
+
+334
+00:17:21,460 --> 00:17:23,580
+Which packets have not been sent?
+哪些数据包尚未发送？
+
+335
+00:17:23,580 --> 00:17:25,300
+That's something I have to remember.
+这是我必须记住的。
+
+336
+00:17:25,300 --> 00:17:27,230
+Which packets have been acknowledged?
+哪些数据包已得到确认？
+
+337
+00:17:27,230 --> 00:17:29,280
+Which packets have not been acknowledged?
+哪些数据包尚未得到确认？
+
+338
+00:17:29,280 --> 00:17:30,840
+That's something I have to remember.
+这是我必须记住的。
+
+339
+00:17:30,840 --> 00:17:33,820
+And I have to remember all the different combinations of that.
+我还必须记住所有这些不同的组合。
+
+340
+00:17:33,820 --> 00:17:36,300
+For example, this one has been sent,
+例如，这个已经发送了，
+
+341
+00:17:36,300 --> 00:17:38,320
+but I haven't gotten an ACK yet.
+但我还没收到 ACK。
+
+342
+00:17:38,320 --> 00:17:41,300
+And this one hasn't been sent yet and I haven't gotten an ACK.
+这个还没发送，我也还没收到 ACK。
+
+343
+00:17:41,300 --> 00:17:44,600
+And this one has been sent and I have gotten an ACK.
+这个已经发送了，我也收到了 ACK。
+
+344
+00:17:44,600 --> 00:17:48,290
+There's all these different combinations that I have to keep track of.
+我得跟踪所有这些不同的组合。
+
+345
+00:17:48,290 --> 00:17:51,150
+And something else I have to keep track of is also the timer.
+我还要跟踪的另一件事是计时器。
+
+346
+00:17:51,150 --> 00:17:53,380
+Remember we said that there is a timer.
+还记得我们说过有一个计时器。
+
+347
+00:17:53,380 --> 00:17:56,390
+And if it expires, you re-send the packet.
+如果它超时，你就重发数据包。
+
+348
+00:17:56,390 --> 00:18:02,310
+So we also have to keep track of when that timer expires and when I re-send the packet.
+所以我们也得跟踪计时器何时超时，以及我何时重发数据包。
+
+349
+00:18:02,310 --> 00:18:04,570
+And the receiver, on the other hand,
+而接收方则，
+
+350
+00:18:04,570 --> 00:18:07,280
+has to keep track of all the packets that are out of order.
+必须跟踪所有乱序的数据包。
+
+351
+00:18:07,280 --> 00:18:08,890
+So remember from last time,
+所以还记得上次讲过的，
+
+352
+00:18:08,890 --> 00:18:11,060
+if you receive a packet that's out of order,
+如果你收到一个乱序的数据包，
+
+353
+00:18:11,060 --> 00:18:13,830
+you have to buffer it and hold on to it.
+你必须把它缓冲起来并保留住。
+
+354
+00:18:13,830 --> 00:18:16,350
+Don't pass it up to Layer 7 yet.
+先不要把它传递给第七层。
+
+355
+00:18:16,350 --> 00:18:17,460
+You hold on to it.
+你先保留它。
+
+356
+00:18:17,460 --> 00:18:24,420
+Wait for the remaining missing packets to arrive so that you can deliver data in order to Layer 7.
+等待其余缺失的数据包到达，以便按顺序将数据交付给第七层。
+
+357
+00:18:24,420 --> 00:18:29,960
+So the receiver has to store whatever packets are out of order in its TCP code.
+所以接收方必须在其 TCP 代码中存储所有乱序的数据包。
+
+358
+00:18:29,960 --> 00:18:33,030
+And all of this is happening at the end hosts.
+而所有这些都发生在端主机上。
+
+359
+00:18:33,030 --> 00:18:36,530
+The intermediate routers do not have to remember this stuff.
+中间路由器不必记住这些东西。
+
+360
+00:18:36,530 --> 00:18:40,430
+TCP is a protocol that's implemented at the end hosts.
+TCP 是在端主机上实现的协议。
+
+361
+00:18:40,430 --> 00:18:44,190
+So the internal network or the network routers in between,
+所以内部网络或中间的网络路由器，
+
+362
+00:18:44,190 --> 00:18:46,800
+don't have to keep track of all the state.
+不必跟踪所有状态。
+
+363
+00:18:46,800 --> 00:18:48,730
+And remember this is per connection.
+记住这是针对每个连接的。
+
+364
+00:18:48,730 --> 00:18:54,560
+So I have to have one of these sets of variables for one connection and another one for a different connection.
+所以我必须为一个连接准备一组这样的变量，为另一个连接准备另一组。
+
+365
+00:18:54,560 --> 00:18:58,120
+They might have different byte streams that I have to keep track of.
+它们可能有不同的字节流需要我跟踪。
+
+366
+00:19:04,840 --> 00:19:06,590
+The question was about features.
+问题问的是功能特性。
+
+367
+00:19:06,590 --> 00:19:08,240
+We can talk about that later.
+我们可以稍后再谈那个。
+
+368
+00:19:08,240 --> 00:19:09,350
+I think the answer is yes,
+我认为答案是肯定的，
+
+369
+00:19:09,350 --> 00:19:11,220
+but I want to focus on this for now.
+但我现在想先集中讨论这个。
+
+370
+00:19:15,480 --> 00:19:18,460
+One thing that is very useful in practice,
+在实践中非常有用的一点是，
+
+371
+00:19:18,460 --> 00:19:21,380
+and it makes the protocol a little bit more complicated,
+这会让协议稍微复杂一些，
+
+372
+00:19:21,380 --> 00:19:23,480
+but it is something we should do,
+但这是我们应该做的，
+
+373
+00:19:23,480 --> 00:19:26,760
+is the fact that TCP connections are full duplex.
+即 TCP 连接是全双工的。
+
+374
+00:19:26,760 --> 00:19:28,570
+And what that means is,
+这意味着，
+
+375
+00:19:28,570 --> 00:19:30,830
+instead of saying you are the sender,
+与其说你是发送方，
+
+376
+00:19:30,830 --> 00:19:32,190
+you are the receiver,
+你是接收方，
+
+377
+00:19:32,190 --> 00:19:36,030
+and only having packets sent in one direction in the connection,
+连接中只有单向发送的数据包，
+
+378
+00:19:36,030 --> 00:19:37,750
+we're going to instead say,
+不如说，
+
+379
+00:19:37,750 --> 00:19:39,880
+you are both senders,
+你们双方都是发送方，
+
+380
+00:19:39,880 --> 00:19:42,350
+and you are both receivers,
+双方也都是接收方，
+
+381
+00:19:42,350 --> 00:19:47,250
+and you can actually exchange data back and forth in the same connection.
+你实际上可以在同一个连接中来回交换数据。
+
+382
+00:19:47,250 --> 00:19:49,670
+So you don't have to form two separate connections.
+因此不必建立两个独立的连接。
+
+383
+00:19:49,670 --> 00:19:51,480
+You can have a single connection,
+你可以只用一个连接，
+
+384
+00:19:51,480 --> 00:19:53,060
+and it's bi-directional.
+而且它是双向的。
+
+385
+00:19:53,060 --> 00:19:56,040
+packets can get sent in both directions.
+数据包可以在两个方向上发送。
+
+386
+00:19:56,040 --> 00:20:02,400
+Now, a consequence of TCP being bi-directional is that there are now two sets of sequence
+那么，TCP 是双向的这一特性的一个结果是，现在有两组序列
+
+387
+00:20:02,400 --> 00:20:05,180
+numbers, because there are two byte streams.
+号，因为存在两个字节流。
+
+388
+00:20:05,180 --> 00:20:08,650
+There is one stream of bytes being created by A,
+有一个由 A 创建的字节流，
+
+389
+00:20:08,650 --> 00:20:15,370
+and delivered to B, and another sequence of bytes being delivered by B to A.
+并传递给 B；还有另一个由 B 传递给 A 的字节序列。
+
+390
+00:20:15,370 --> 00:20:18,660
+So we have to keep track of two sets of sequence numbers.
+所以我们必须跟踪两组序列号。
+
+391
+00:20:18,660 --> 00:20:20,140
+They might start at different points.
+它们可能从不同的起点开始。
+
+392
+00:20:20,140 --> 00:20:22,840
+So for example, this sequence would be 15,
+例如，这个序列会是 15，
+
+393
+00:20:22,840 --> 00:20:27,530
+16, 17, 18, and then the other direction would have 77,
+16、17、18，而另一个方向则会是 77，
+
+394
+00:20:27,530 --> 00:20:30,940
+78, 79, and so on and so forth.
+78、79，以此类推。
+
+395
+00:20:30,940 --> 00:20:37,560
+Another consequence of TCP being bi-directional is that both sides have to be sending ACKs.
+TCP 双向工作的另一个结果是，双方都必须发送 ACK。
+
+396
+00:20:37,560 --> 00:20:40,920
+So far, we've only assumed that there is one recipient.
+到目前为止，我们一直假设只有一个接收方。
+
+397
+00:20:40,920 --> 00:20:44,270
+So the recipient is the one sending all the ACKs,
+所以接收方会发送所有 ACK，
+
+398
+00:20:44,270 --> 00:20:49,800
+but now both sides have to ACK because both sides can send and receive data.
+但现在双方都必须参与，因为双方都可以发送和接收数据。
+
+399
+00:20:49,800 --> 00:20:52,540
+So what this means is that when you're sending data,
+这意味着，当你发送数据时，
+
+400
+00:20:52,540 --> 00:20:55,710
+you can also ACK data that you have received.
+你也可以确认自己收到的数据。
+
+401
+00:20:55,710 --> 00:21:01,380
+So it's basically like running two TCP connections in parallel at the same time.
+所以基本上就像同时并行运行两条 TCP 连接一样。
+
+402
+00:21:01,380 --> 00:21:03,350
+So for example, you can say,
+举个例子，你可以说，
+
+403
+00:21:03,350 --> 00:21:05,420
+well, for bytes from me to you,
+嗯，从我发给你的字节来说，
+
+404
+00:21:05,420 --> 00:21:07,840
+I'm going to send you a bunch of bytes starting at 15.
+我会从 15 开始给你发送一串字节。
+
+405
+00:21:07,840 --> 00:21:11,900
+And by the way, I've received everything up to and including 83,
+顺便提一下，我已经收到了 83 及之前的所有数据，
+
+406
+00:21:11,900 --> 00:21:16,810
+so I will ACK and say I want 84 from you next.
+所以我会表示接下来要从你那里接收 84。
+
+407
+00:21:16,810 --> 00:21:23,480
+So I'm sending data, and I'm also receiving data and acknowledging the data that I have received.
+所以我在发送数据的同时也在接收数据，并确认收到的数据。
+
+408
+00:21:23,480 --> 00:21:25,140
+It's a little bit tricky to think about,
+这个理解起来有点绕，
+
+409
+00:21:25,140 --> 00:21:31,240
+but just think of it as two TCP connections operating in both directions and they have a
+但你可以把它想成两条双向运作的 TCP 连接，它们各自有
+
+410
+00:21:31,240 --> 00:21:33,950
+separate sequence number sequence,
+独立的序列号序列，
+
+411
+00:21:33,950 --> 00:21:37,080
+and they can both ACK data as it's being received.
+双方都可以在接收数据时发送 ACK。
+
+412
+00:21:38,120 --> 00:21:38,610
+Yep.
+是的。
+
+413
+00:21:38,610 --> 00:21:41,200
+I think there is five boxes.
+我想有五个框。
+
+414
+00:21:57,500 --> 00:22:00,490
+So the question is, what order the packets are sent in?
+所以问题是，数据包是按什么顺序发送的？
+
+415
+00:22:00,490 --> 00:22:03,030
+So what you'll see is because of the window size,
+所以你会看到，由于窗口大小，
+
+416
+00:22:03,030 --> 00:22:05,620
+packets can be in flight simultaneously.
+数据包可以同时处于传输中。
+
+417
+00:22:05,620 --> 00:22:09,200
+So it is just two separate TCP connections in one if that helps at all.
+所以如果这有助于理解的话，它其实就是两个独立的 TCP 连接合在一起。
+
+418
+00:22:09,200 --> 00:22:11,550
+But because of the window size not being one,
+但由于窗口大小不是 1，
+
+419
+00:22:11,550 --> 00:22:14,020
+you don't have to wait for someone else to send packets.
+你不必等待其他人发送数据包。
+
+420
+00:22:14,020 --> 00:22:16,260
+You can send as many as your window allows.
+你可以发送窗口允许的尽可能多的数据包。
+
+421
+00:22:21,560 --> 00:22:26,660
+So one thing we haven't talked about but is fairly important is how you start a connection
+还有一件我们没谈过但相当重要的事，就是你如何发起连接
+
+422
+00:22:26,660 --> 00:22:27,840
+in the first place.
+——也就是最开始的那一步。
+
+423
+00:22:27,840 --> 00:22:31,970
+In particular, today we introduced the notion of an ISN,
+具体来说，今天我们介绍了 ISN 的概念，
+
+424
+00:22:31,970 --> 00:22:33,440
+the initial sequence number,
+也就是初始序列号，
+
+425
+00:22:33,440 --> 00:22:37,000
+and remember that is where the numbering starts.
+记住，编号就是从那里开始的。
+
+426
+00:22:37,000 --> 00:22:44,740
+And something important is we need to tell the other side what ISN we're choosing to use.
+还有一点很重要：我们需要告诉对方我们要选用哪个 ISN。
+
+427
+00:22:44,740 --> 00:22:47,950
+So because we've said that you no longer start counting at zero,
+因为我们已经说过，现在不再从 0 开始计数，
+
+428
+00:22:47,950 --> 00:22:52,310
+both sides need to exchange what number they're starting to count at.
+所以双方需要交换各自开始计数的数字。
+
+429
+00:22:52,310 --> 00:22:56,380
+And the way that they're going to do that is they'll just send that number back and forth.
+他们实现这一点的方式，就是来回发送这个数字。
+
+430
+00:22:56,380 --> 00:22:58,260
+So it's kind of like what you'd expect.
+所以这差不多就是你所预期的那样。
+
+431
+00:22:58,260 --> 00:23:00,640
+The client will send a packet and say,
+客户端会发送一个数据包，说，
+
+432
+00:23:00,640 --> 00:23:03,790
+I'm going to start counting at 15.
+我将从 15 开始计数。
+
+433
+00:23:03,790 --> 00:23:04,870
+Great.
+好。
+
+434
+00:23:04,870 --> 00:23:08,160
+And then this computer in red will send a packet back and say,
+然后红色这台计算机就会发回一个数据包，说，
+
+435
+00:23:08,160 --> 00:23:10,360
+I am going to start counting at 77.
+我将从 77 开始计数。
+
+436
+00:23:11,600 --> 00:23:14,810
+So they've exchanged the numbers that they're going to start at.
+这样它们就交换了各自的起始编号。
+
+437
+00:23:14,810 --> 00:23:20,230
+But remember, TCP has to provide reliability and everything has to be acknowledged.
+但请记住，TCP 必须提供可靠性，所有内容都必须得到确认。
+
+438
+00:23:20,230 --> 00:23:23,090
+That includes these initial sequence numbers.
+这包括这些初始序列号。
+
+439
+00:23:23,090 --> 00:23:25,860
+We'd have to resend these if they weren't received.
+如果它们没被收到，我们就得重发。
+
+440
+00:23:25,860 --> 00:23:27,930
+So first the client says,
+所以首先，客户端会说，
+
+441
+00:23:27,930 --> 00:23:29,590
+I'm going to start at 15.
+我将从 15 开始。
+
+442
+00:23:29,590 --> 00:23:30,950
+Then the server says,
+然后服务器说，
+
+443
+00:23:30,950 --> 00:23:32,520
+I'm going to start at 77.
+我将从 77 开始。
+
+444
+00:23:32,520 --> 00:23:36,640
+And by the way, I received your initial number of 15.
+顺便说一下，我收到了你的初始数字 15。
+
+445
+00:23:36,640 --> 00:23:38,730
+That's what this ACK says.
+这就是这个 ACK 所表示的意思。
+
+446
+00:23:38,730 --> 00:23:40,900
+I received your initial number of 15.
+我收到了你的初始数字 15。
+
+447
+00:23:40,900 --> 00:23:43,710
+So I'm confirming that it was received.
+所以我确认已经收到了。
+
+448
+00:23:43,710 --> 00:23:46,320
+And then the client will finally reply and say,
+然后客户端最终会回复说，
+
+449
+00:23:46,320 --> 00:23:50,400
+I received the number 77 that the server started at.
+我收到了服务器开始使用的数字 77。
+
+450
+00:23:50,400 --> 00:23:51,680
+After this handshake,
+在这次握手之后，
+
+451
+00:23:51,680 --> 00:23:53,370
+both sides know the ISN.
+双方都知道 ISN。
+
+452
+00:23:53,370 --> 00:23:57,560
+They both know that the initial sequence numbers have been received.
+双方都知道初始序列号已被接收。
+
+453
+00:23:57,560 --> 00:24:01,070
+And they can start sending data in both directions.
+并且可以开始双向发送数据。
+
+454
+00:24:01,070 --> 00:24:05,600
+So all TCP connections in the world start with this three-way handshake.
+世界上所有的 TCP 连接都是从三次握手开始的。
+
+455
+00:24:05,600 --> 00:24:11,110
+And one little note is that client and server here are just words that I made up.
+一个小提示：这里的客户端和服务器只是我编造的词。
+
+456
+00:24:11,110 --> 00:24:12,210
+They're both senders.
+它们都是发送方。
+
+457
+00:24:12,210 --> 00:24:13,400
+They're both receivers.
+它们都是接收方。
+
+458
+00:24:13,400 --> 00:24:16,380
+These are just words that you often see at Layer 7,
+这些词通常会在第七层中见到，
+
+459
+00:24:16,380 --> 00:24:18,020
+which we'll talk about later.
+我们稍后会讨论。
+
+460
+00:24:18,020 --> 00:24:21,040
+But for now, you can just think of it as some machine of blue,
+但现在，你可以把它想象成某种蓝色的机器，
+
+461
+00:24:21,040 --> 00:24:25,800
+some machine in red, and they're both sending and receiving data in this connection.
+有台机器标成红色，它们在这个连接中都在发送和接收数据。
+
+462
+00:24:28,180 --> 00:24:31,880
+So to be a little bit more precise about what this handshake looks like,
+那么更准确地说说这个握手过程是什么样的，
+
+463
+00:24:31,880 --> 00:24:33,910
+the way that you'll send that data,
+发送这些数据的方式，
+
+464
+00:24:33,910 --> 00:24:35,820
+because you can't send English and say,
+因为你不能直接发英文说，
+
+465
+00:24:35,820 --> 00:24:37,810
+hi, my ISN is 12.
+“你好，我的 ISN 是 12。”
+
+466
+00:24:37,810 --> 00:24:43,620
+The way that you're actually going to encode that ISN is to stick it in the sequence number.
+实际编码 ISN 的方式，就是把它放进序列号里。
+
+467
+00:24:43,620 --> 00:24:48,310
+So remember the sequence number says what bytes, or bytes you were sending.
+记住，序列号表示你发送的是哪个字节或哪些字节。
+
+468
+00:24:48,310 --> 00:24:49,780
+Well, for the handshake,
+而在握手时，
+
+469
+00:24:49,780 --> 00:24:51,500
+we'll just stick the initial number there.
+我们只需把初始编号放在那里。
+
+470
+00:24:51,500 --> 00:24:53,190
+So you'll send a packet,
+所以你会发送一个数据包，
+
+471
+00:24:53,190 --> 00:24:54,720
+and the initial sequence number,
+以及初始序列号，
+
+472
+00:24:54,720 --> 00:24:57,050
+you'll stick it as the sequence number.
+你把它作为序列号放进去。
+
+473
+00:24:57,050 --> 00:24:59,070
+And then the reply, again,
+然后回复，同样地，
+
+474
+00:24:59,070 --> 00:25:01,150
+the server, this computer in red,
+服务器，也就是红色那台计算机，
+
+475
+00:25:01,150 --> 00:25:04,920
+will stick its initial sequence number in the packet,
+会把自己的初始序列号放进数据包中，
+
+476
+00:25:04,920 --> 00:25:07,550
+and the ACK, will say,
+而 ACK 会说，
+
+477
+00:25:07,550 --> 00:25:11,140
+I expect to receive x plus 1 next.
+我期望接下来收到 x 加 1。
+
+478
+00:25:11,140 --> 00:25:14,640
+That's how you say that you received the initial sequence number.
+这就是你表示已收到初始序列号的方式。
+
+479
+00:25:14,640 --> 00:25:16,940
+You say, I've received a thing with x.
+你说，我收到了一个值为 x 的东西。
+
+480
+00:25:16,940 --> 00:25:21,720
+So the next byte I expect to receive must be x plus 1.
+所以我期望收到的下一个字节必须是 x 加 1。
+
+481
+00:25:21,720 --> 00:25:23,400
+And then this ACK does the same thing.
+然后这个 ACK 也做同样的事。
+
+482
+00:25:23,400 --> 00:25:25,580
+It says, I've received the number y,
+它表示：我已经收到了数字 y，
+
+483
+00:25:25,580 --> 00:25:28,400
+so I'm expecting y plus 1 next.
+所以我接下来期望收到 y 加 1。
+
+484
+00:25:28,400 --> 00:25:30,900
+So this is the same picture as this one.
+所以这和这张图是一样的。
+
+485
+00:25:30,900 --> 00:25:35,970
+I have just taken plain English and replaced it with actual sequence numbers.
+我只是把通俗的英文描述换成了实际的序列号。
+
+486
+00:25:35,970 --> 00:25:39,980
+This is how you would put these values into a TCP packet.
+这就是如何把这些值放进 TCP 数据包。
+
+487
+00:25:44,120 --> 00:25:44,440
+Yeah.
+对。
+
+488
+00:25:44,440 --> 00:25:45,800
+What is the y stand for?
+y 代表什么？
+
+489
+00:25:45,800 --> 00:25:47,400
+It's just some number and same with x.
+它只是某个数字，x 也一样。
+
+490
+00:25:50,880 --> 00:25:51,920
+Oh, S Y N.
+哦，是 S、Y、N。
+
+491
+00:25:51,920 --> 00:25:53,320
+We'll talk about that a little bit later.
+我们稍后会讨论这个问题。
+
+492
+00:25:53,320 --> 00:25:57,920
+It's a flag that you can set to indicate that this is the first packet,
+这是一个标志位，你可以设置它来表示这是第一个数据包，
+
+493
+00:25:57,920 --> 00:25:59,360
+and it's an initial sequence number.
+并且它是一个初始序列号。
+
+494
+00:26:00,480 --> 00:26:01,460
+But yeah, that's a good point.
+不过，说得好。
+
+495
+00:26:01,460 --> 00:26:03,080
+I'll bring it up very soon.
+我很快就会提到这一点。
+
+496
+00:26:05,700 --> 00:26:07,910
+Now that we know how to start connections,
+现在我们知道了如何建立连接，
+
+497
+00:26:07,910 --> 00:26:09,740
+let's talk about how to finish them.
+接下来谈谈如何结束它们。
+
+498
+00:26:09,740 --> 00:26:11,840
+There's two ways to finish a connection.
+结束连接有两种方式。
+
+499
+00:26:11,840 --> 00:26:14,310
+There's a nice way, and there's a mean way.
+有一种友好的方式，还有一种粗暴的方式。
+
+500
+00:26:14,310 --> 00:26:16,230
+So we'll do the nice one first.
+所以我们先从友好的方式讲起。
+
+501
+00:26:16,230 --> 00:26:18,480
+In the nice connection teardown,
+先来看正常关闭连接的方式，
+
+502
+00:26:18,480 --> 00:26:20,320
+When you're done sending data,
+当你发送完数据后，
+
+503
+00:26:20,320 --> 00:26:23,170
+When you are done sending data,
+当你发送完数据后，
+
+504
+00:26:23,170 --> 00:26:26,290
+And I promise I'll tell you what these names mean in a little bit.
+我保证稍后会告诉你这些名称的含义。
+
+505
+00:26:26,290 --> 00:26:29,560
+But for now, think of it like a special packet with a name on it.
+但眼下，你可以把它想象成一个带有名称的特殊数据包。
+
+506
+00:26:29,560 --> 00:26:32,240
+And we'll send a packet called a FIN packet.
+我们会发送一个称为 FIN 包的数据包。
+
+507
+00:26:32,240 --> 00:26:34,660
+And the FIN packet encodes the statement.
+而 FIN 包编码了这样一个声明。
+
+508
+00:26:34,660 --> 00:26:38,260
+I am done sending, but if you have more to say,
+我已经发送完毕，但如果你还有话要说，
+
+509
+00:26:38,260 --> 00:26:40,410
+I'll stay here and keep listening to you.
+我会留在这里继续听你说。
+
+510
+00:26:40,410 --> 00:26:42,450
+That's what it means to send a FIN packet.
+这就是发送 FIN 包的含义。
+
+511
+00:26:42,450 --> 00:26:45,520
+It's a promise that I am done sending data,
+这是一个承诺，表示我已经发送完数据了，
+
+512
+00:26:45,520 --> 00:26:48,870
+but I'll stay here to listen to more data.
+但我会留在这里继续监听更多数据。
+
+513
+00:26:48,870 --> 00:26:50,880
+And when the client is done,
+当客户端完成时，
+
+514
+00:26:50,880 --> 00:26:52,170
+it sends a FIN packet.
+它会发送一个 FIN 数据包。
+
+515
+00:26:52,170 --> 00:26:53,620
+And when the server is done,
+当服务器完成时，
+
+516
+00:26:53,620 --> 00:26:55,440
+it also sends a FIN packet and says,
+它也会发送一个 FIN 数据包，并说，
+
+517
+00:26:55,440 --> 00:26:56,070
+you know what?
+你知道吗？
+
+518
+00:26:56,070 --> 00:26:59,360
+I'm also done, but I'll stay here to listen in case you have more data.
+我也完成了，但我会留在这里监听，以防你还有更多数据。
+
+519
+00:26:59,360 --> 00:27:01,720
+And as with any other packet,
+就像其他任何数据包一样，
+
+520
+00:27:01,720 --> 00:27:03,110
+it needs to be acknowledged.
+它也需要被确认。
+
+521
+00:27:03,110 --> 00:27:04,760
+So when you send a FIN packet,
+所以当你发送一个 FIN 包时，
+
+522
+00:27:04,760 --> 00:27:05,990
+it must be acknowledged.
+它必须被确认。
+
+523
+00:27:05,990 --> 00:27:07,700
+When the server sends a FIN packet,
+当服务器发送一个 FIN 包时，
+
+524
+00:27:07,700 --> 00:27:09,100
+it must be acknowledged.
+它也必须被确认。
+
+525
+00:27:09,100 --> 00:27:11,300
+And if both sides have sent a FIN,
+如果双方都已经发送了 FIN，
+
+526
+00:27:11,300 --> 00:27:14,000
+then that means you're done sending.
+那就意味着你这边已经发送完毕。
+
+527
+00:27:14,000 --> 00:27:15,850
+And you are also done sending.
+而对方也已经发送完毕。
+
+528
+00:27:15,850 --> 00:27:18,510
+That means nobody else is going to send again.
+这意味着不会再有其他人发送数据了。
+
+529
+00:27:18,510 --> 00:27:20,730
+So this connection is over.
+所以这个连接就结束了。
+
+530
+00:27:20,730 --> 00:27:23,350
+No one is sending more data.
+没有人会再发送更多数据。
+
+531
+00:27:23,350 --> 00:27:27,210
+Sometimes a term that people use if only one side is done sending.
+有时，如果只有一方完成发送，人们就会用这个术语。
+
+532
+00:27:27,210 --> 00:27:29,440
+You say the connection is half closed.
+你会说连接是半关闭的。
+
+533
+00:27:29,440 --> 00:27:32,320
+More data might be sent in one direction,
+更多数据可能在一个方向上发送，
+
+534
+00:27:32,320 --> 00:27:34,050
+but not the other.
+但不会在另一个方向上。
+
+535
+00:27:34,050 --> 00:27:35,880
+So this is the nice way to finish,
+所以这是一种友好的结束方式，
+
+536
+00:27:35,880 --> 00:27:37,810
+because when you are done sending,
+因为当你完成发送时，
+
+537
+00:27:37,810 --> 00:27:41,780
+you agree to stay and keep listening until both sides are done.
+你同意留下来继续监听，直到双方都完成。
+
+538
+00:27:41,780 --> 00:27:47,010
+Now, this is the mean way to finish a TCP connection.
+现在，这是结束 TCP 连接的粗暴方式。
+
+539
+00:27:47,010 --> 00:27:50,620
+This is most often used if there's an error.
+这最常用于出现错误的情况。
+
+540
+00:27:50,620 --> 00:27:54,430
+For example, the computer's power supply is cut off,
+例如，计算机的电源被切断，
+
+541
+00:27:54,430 --> 00:27:56,020
+and it just stops working.
+然后它就停止工作了。
+
+542
+00:27:56,020 --> 00:27:58,790
+Or the internet connection is broken or something.
+或者网络连接断了之类的。
+
+543
+00:27:58,790 --> 00:28:02,100
+This is something you can do to abruptly tear down a connection.
+你可以用这种方法突然断开连接。
+
+544
+00:28:02,100 --> 00:28:05,580
+So if you want to stop a connection immediately,
+所以如果你想立即停止连接，
+
+545
+00:28:05,580 --> 00:28:08,310
+you send a packet, named a reset packet,
+就发送一个数据包，叫做重置包，
+
+546
+00:28:08,310 --> 00:28:10,370
+and the reset packet basically says,
+重置包基本上是在说，
+
+547
+00:28:10,370 --> 00:28:12,180
+I will no longer send data.
+我不再发送数据了。
+
+548
+00:28:12,180 --> 00:28:13,000
+But guess what?
+但你猜怎么着？
+
+549
+00:28:13,000 --> 00:28:15,810
+I am not receiving data either.
+我也不接收数据了。
+
+550
+00:28:15,810 --> 00:28:19,970
+So not only do I not have any more data to send,
+所以我不仅没有更多数据要发送，
+
+551
+00:28:19,970 --> 00:28:21,880
+but if you try to send me data,
+但如果你想给我发送数据，
+
+552
+00:28:21,880 --> 00:28:24,180
+I will simply not accept it.
+我根本不会接收。
+
+553
+00:28:24,180 --> 00:28:25,210
+It's over.
+到此为止。
+
+554
+00:28:25,210 --> 00:28:26,410
+There's an error somewhere.
+某处出了错。
+
+555
+00:28:26,410 --> 00:28:27,880
+I don't know how to proceed.
+我不知道接下来该怎么办。
+
+556
+00:28:27,880 --> 00:28:29,380
+So I'm sending this to say,
+所以我发这个是想说，
+
+557
+00:28:29,380 --> 00:28:30,750
+this connection is over,
+这段连接结束了，
+
+558
+00:28:30,750 --> 00:28:34,390
+and you, the server, do not get a say in it.
+而你，服务器，对此没有发言权。
+
+559
+00:28:34,390 --> 00:28:35,150
+It's over.
+到此为止。
+
+560
+00:28:35,150 --> 00:28:36,450
+If you send more data,
+如果你再发送更多数据，
+
+561
+00:28:36,450 --> 00:28:37,780
+I don't accept.
+我不接受。
+
+562
+00:28:37,780 --> 00:28:41,510
+Now, because this packet is ending the connection right away,
+现在，因为这个数据包会立即终止连接，
+
+563
+00:28:41,510 --> 00:28:42,880
+there's no need to ACK it.
+所以没有必要对它进行确认。
+
+564
+00:28:42,880 --> 00:28:44,820
+If you send an ACK, it would not be accepted.
+如果你发送确认，它也不会被接受。
+
+565
+00:28:44,820 --> 00:28:45,820
+This connection is over.
+这个连接已经结束了。
+
+566
+00:28:45,820 --> 00:28:49,700
+And any data in flight would be lost.
+任何在途数据都会丢失。
+
+567
+00:28:49,700 --> 00:28:54,530
+Remember, there could be multiple bytes being sent at any given time.
+记住，在任何给定时间都可能发送多个字节。
+
+568
+00:28:54,530 --> 00:28:56,860
+All of those bytes at this point would just be lost.
+此时所有这些字节都会丢失。
+
+569
+00:28:56,860 --> 00:28:59,390
+The client doesn't guarantee receiving them.
+客户端不保证能收到它们。
+
+570
+00:28:59,390 --> 00:29:02,710
+And if more data is sent to the client,
+而且如果向客户端发送更多数据，
+
+571
+00:29:02,710 --> 00:29:03,920
+the server is like, oh,
+服务器就像在说：“哦，
+
+572
+00:29:03,920 --> 00:29:05,410
+but I really want you to accept this.
+但我真的很想让你接受这个。”
+
+573
+00:29:05,410 --> 00:29:06,100
+The client would say,
+客户端会说，
+
+574
+00:29:06,100 --> 00:29:07,580
+nope, I don't want it.
+“不，我不想要。”
+
+575
+00:29:07,580 --> 00:29:09,380
+I'm telling you is reset,
+“我告诉你，这是重置，
+
+576
+00:29:09,380 --> 00:29:12,040
+and it would send another reset packet to say,
+然后它会再发一个重置包，表示，
+
+577
+00:29:12,040 --> 00:29:12,610
+it's over.
+“结束了。”
+
+578
+00:29:12,610 --> 00:29:14,420
+I'm not accepting any more data.
+“我不再接受任何数据了。”
+
+579
+00:29:14,420 --> 00:29:16,780
+So this is an abrupt termination.
+所以这是一种突然终止。
+
+580
+00:29:16,780 --> 00:29:20,540
+It's rude, but it's often used in cases of error.
+这很粗暴，但常用于出错的情况。
+
+581
+00:29:22,340 --> 00:29:22,730
+Yeah.
+嗯。
+
+582
+00:29:22,730 --> 00:29:23,080
+Yeah.
+嗯。
+
+583
+00:29:26,580 --> 00:29:28,020
+How do you indicate RST?
+怎么表示 RST？
+
+584
+00:29:28,020 --> 00:29:29,770
+There's a, there's a flag bit.
+有一个标志位。
+
+585
+00:29:29,770 --> 00:29:31,180
+I'll show you in like one slide.
+我大概用一页幻灯片给你展示。
+
+586
+00:29:31,180 --> 00:29:33,100
+Maybe I should put that slide first.
+也许我该把那张幻灯片放在前面。
+
+587
+00:29:33,100 --> 00:29:33,860
+It's a good point though.
+不过这个点很好。
+
+588
+00:29:35,180 --> 00:29:36,230
+Okay.
+好。
+
+589
+00:29:36,230 --> 00:29:41,120
+Something that you will see if you go study TCP a bit is that there's actually a fairly
+如果你稍微研究一下 TCP，就会看到其实有一张相当
+
+590
+00:29:41,120 --> 00:29:46,300
+complicated diagram that shows you the different states that a TCP connection can be in.
+复杂的图，展示了 TCP 连接可能处于的不同状态。
+
+591
+00:29:46,300 --> 00:29:47,980
+Now, most of this diagram,
+现在，这张图的大部分内容，
+
+592
+00:29:47,980 --> 00:29:49,930
+you don't have to understand for this class,
+这节课你们不必理解，
+
+593
+00:29:49,930 --> 00:29:52,390
+but some of it you will see in the project.
+但其中一些内容你们会在项目中看到。
+
+594
+00:29:52,390 --> 00:29:53,840
+So just to highlight a little bit,
+所以简单强调一下，
+
+595
+00:29:53,840 --> 00:29:57,270
+the stuff up here has to do with starting a connection.
+上面这部分内容与建立连接有关。
+
+596
+00:29:57,270 --> 00:30:00,770
+And we can see that because there's SYNs and SYN ACKs.
+我们可以看到这一点，因为这里有 SYN 和 SYN ACK。
+
+597
+00:30:00,770 --> 00:30:03,280
+Those are packets that we used to start a connection.
+这些是我们用来建立连接的数据包。
+
+598
+00:30:03,280 --> 00:30:09,020
+And you enter and leave some of these states depending on the status of the handshake.
+你会根据握手的状态进入和离开其中一些状态。
+
+599
+00:30:09,020 --> 00:30:10,540
+So maybe you've sent a SYN,
+所以也许你已经发送了一个 SYN，
+
+600
+00:30:10,540 --> 00:30:12,160
+but you haven't received an ACK.
+但还没有收到 ACK。
+
+601
+00:30:12,160 --> 00:30:13,820
+You might be in one of those states.
+你可能处于这些状态之一。
+
+602
+00:30:13,820 --> 00:30:17,390
+The stuff down here is all about finishing a connection.
+下面这部分讲的全是结束连接。
+
+603
+00:30:17,390 --> 00:30:19,680
+And it handles a lot of different error cases.
+而且它处理了很多不同的错误情况。
+
+604
+00:30:19,680 --> 00:30:23,180
+Like, what if you send a SYN and it hasn't been acknowledged yet?
+比如，你发送了一个 SYN，但还没有收到 ACK，会怎样？
+
+605
+00:30:23,180 --> 00:30:24,000
+What state are you in?
+你处于什么状态？
+
+606
+00:30:24,000 --> 00:30:25,420
+That's one of these states.
+这就是这些状态之一。
+
+607
+00:30:25,420 --> 00:30:26,790
+What if you send a SYN?
+如果你发送了一个 SYN 会怎样？
+
+608
+00:30:26,790 --> 00:30:29,770
+It has been ACKed, but the other side is still sending data.
+它已经得到确认，但另一端仍在发送数据。
+
+609
+00:30:29,770 --> 00:30:31,860
+That's also another one of these states.
+那也是这些状态中的另一个。
+
+610
+00:30:31,860 --> 00:30:36,950
+So this is handling all the possible different ways that a tear down can happen.
+所以这里处理的是连接断开可能发生的所有不同方式。
+
+611
+00:30:36,950 --> 00:30:42,100
+And then stuff up here is handling the cases where the connection open is happening.
+然后上面这部分是处理连接正在打开的情况。
+
+612
+00:30:42,100 --> 00:30:46,840
+And almost all of TCP happens here in this state over here.
+几乎所有的 TCP 行为都发生在这里的这个状态中。
+
+613
+00:30:46,840 --> 00:30:51,640
+That is where the data is sent and received because it's open in both directions.
+因为连接是双向打开的，所以数据就是在这里发送和接收的。
+
+614
+00:30:51,640 --> 00:30:54,330
+So everything up here is about opening here.
+所以上面这部分全都是关于打开连接的。
+
+615
+00:30:54,330 --> 00:30:57,480
+You're sending and receiving data because the connection is open.
+因为连接已经打开，你就在这里发送和接收数据。
+
+616
+00:30:57,480 --> 00:31:00,910
+All the stuff down here has to do with tear down.
+下面这部分全都和关闭连接有关。
+
+617
+00:31:00,910 --> 00:31:02,460
+Let's see a little bit of this in the project,
+我们在项目里会看到一点这部分内容，
+
+618
+00:31:02,460 --> 00:31:04,780
+but don't need you to memorize this.
+但不需要你们记住这个。
+
+619
+00:31:04,780 --> 00:31:07,350
+Here's the more simplified version.
+这是简化后的版本。
+
+620
+00:31:07,350 --> 00:31:09,920
+I don't want this D to wrap around.
+我不希望这个 D 换行。
+
+621
+00:31:09,920 --> 00:31:11,360
+So I'll slowly fix that.
+所以我会慢慢修正这一点。
+
+622
+00:31:12,620 --> 00:31:14,790
+Okay, so this is a more simplified version.
+好的，这是一个更简化的版本。
+
+623
+00:31:14,790 --> 00:31:17,300
+It doesn't cover all the different error cases.
+它没有涵盖所有不同的错误情况。
+
+624
+00:31:17,300 --> 00:31:19,090
+As you saw previously,
+正如你之前看到的，
+
+625
+00:31:19,090 --> 00:31:22,370
+the error cases are a good deal more complicated.
+错误情况要复杂得多。
+
+626
+00:31:22,370 --> 00:31:27,850
+But most TCP connections will follow this if there are no weird errors that happen.
+但如果没有发生奇怪的错误，大多数 TCP 连接都会遵循这个流程。
+
+627
+00:31:27,850 --> 00:31:32,720
+You send a SYN packet and your TCP connection transitions to this state.
+你发送一个 SYN 包，然后你的 TCP 连接转换到这个状态。
+
+628
+00:31:32,720 --> 00:31:37,240
+So you have some variable indicating that I am currently in this state.
+所以你有一个变量表明我当前处于这个状态。
+
+629
+00:31:37,240 --> 00:31:39,640
+And then when you receive that SYN ACK,
+然后当你收到那个 SYN ACK 时，
+
+630
+00:31:39,640 --> 00:31:41,210
+the second part of the handshake,
+握手过程的第二部分，
+
+631
+00:31:41,210 --> 00:31:45,780
+you send the third part of the handshake and you move to the established state.
+你发送握手的第三部分，然后进入已建立状态。
+
+632
+00:31:45,780 --> 00:31:48,290
+Now both of you can send and receive data.
+现在双方都可以发送和接收数据。
+
+633
+00:31:48,290 --> 00:31:49,840
+And when you're done,
+当你完成时，
+
+634
+00:31:49,840 --> 00:31:52,040
+assuming that you're the first one to finish,
+假设你是第一个完成的，
+
+635
+00:31:52,040 --> 00:31:53,610
+you send a FIN packet.
+你发送一个 FIN 包。
+
+636
+00:31:53,610 --> 00:31:55,380
+Now you're in this tear down phase.
+现在你处于这个拆除阶段。
+
+637
+00:31:55,380 --> 00:31:57,080
+You enter this state.
+你进入这个状态。
+
+638
+00:31:57,080 --> 00:31:58,480
+When you receive an ACK,
+当你收到 ACK 时，
+
+639
+00:31:58,480 --> 00:31:59,790
+you enter this state.
+你进入这个状态。
+
+640
+00:31:59,790 --> 00:32:01,320
+When the other side is done,
+当另一方完成时，
+
+641
+00:32:01,320 --> 00:32:02,390
+they send you a FIN.
+他们给你发送一个 FIN。
+
+642
+00:32:02,390 --> 00:32:05,380
+You send an ACK and you enter this state.
+你发送一个 ACK，就进入这个状态。
+
+643
+00:32:05,380 --> 00:32:07,720
+And you wait a little bit to see if there's any errors.
+然后稍等一会儿，看看有没有错误。
+
+644
+00:32:07,720 --> 00:32:09,140
+And once you finish waiting,
+等完之后，
+
+645
+00:32:09,140 --> 00:32:11,980
+you're back to closed and the connection is over.
+你就回到 CLOSED 状态，连接就结束了。
+
+646
+00:32:11,980 --> 00:32:14,710
+So you open it and you tear down.
+所以你打开连接，然后拆除它。
+
+647
+00:32:14,710 --> 00:32:16,600
+Now different paths exist,
+现在存在不同的路径，
+
+648
+00:32:16,600 --> 00:32:19,940
+depending on the order in which the fins are sent and things like that.
+取决于 FIN 的发送顺序之类的情况。
+
+649
+00:32:19,940 --> 00:32:22,300
+That's why we have this more complicated diagram.
+这就是为什么我们会有这张更复杂的图。
+
+650
+00:32:22,300 --> 00:32:28,170
+But this is at least one example of the order of operations that can happen in TCP.
+但至少这是 TCP 中可能发生的一种操作顺序示例。
+
+651
+00:32:28,170 --> 00:32:29,150
+Yeah.
+对。
+
+652
+00:32:29,150 --> 00:32:32,880
+I was wondering why we need FIN_WAIT states.
+我想知道为什么需要 FIN_WAIT 状态。
+
+653
+00:32:32,880 --> 00:32:35,880
+I think if we eliminate FIN_WAIT states too,
+我觉得如果把 FIN_WAIT 状态也去掉，
+
+654
+00:32:35,880 --> 00:32:38,770
+we will still receive that ACK from the partner.
+我们仍然会收到对方的 ACK。
+
+655
+00:32:38,770 --> 00:32:42,060
+And our partner will give us a FIN.
+而对方会给我们发 FIN。
+
+656
+00:32:43,440 --> 00:32:47,440
+The question is, what is the difference between one and two here?
+问题是，这里的一和二有什么区别？
+
+657
+00:32:47,440 --> 00:32:49,900
+The reason why you need both is when you're in this state,
+之所以需要两个状态，是因为当你处于这个状态时，
+
+658
+00:32:49,900 --> 00:32:51,220
+it means you've sent the FIN.
+意味着你已经发送了 FIN。
+
+659
+00:32:51,220 --> 00:32:53,630
+But you haven't received the ACK yet.
+但还没有收到 ACK。
+
+660
+00:32:53,630 --> 00:32:54,900
+When you're in this state,
+当你处于这个状态时，
+
+661
+00:32:54,900 --> 00:32:57,960
+you have sent the FIN and you have also received the ACK.
+你已经发送了 FIN，也收到了 ACK。
+
+662
+00:32:57,960 --> 00:33:00,590
+So it's two different things that might be happening.
+所以这可能是两件不同的事情。
+
+663
+00:33:00,590 --> 00:33:03,480
+And depending on which state you are in,
+而根据你所在的状态不同，
+
+664
+00:33:03,480 --> 00:33:05,970
+different errors have to be processed differently.
+不同的错误需要以不同方式处理。
+
+665
+00:33:05,970 --> 00:33:07,450
+So for example, in this state,
+举个例子，在这个状态下，
+
+666
+00:33:07,450 --> 00:33:08,780
+you're waiting for an ACK.
+你在等待一个 ACK。
+
+667
+00:33:08,780 --> 00:33:11,200
+In this state, you're not really waiting for any ACK at all.
+在这个状态下，你其实根本不在等待任何 ACK。
+
+668
+00:33:12,680 --> 00:33:14,490
+So when you do project three,
+所以做项目三时，
+
+669
+00:33:14,490 --> 00:33:16,060
+you'll have to implement some of these states.
+你需要实现其中一些状态。
+
+670
+00:33:16,060 --> 00:33:18,550
+And it will make hopefully a little bit more sense.
+希望这样能让你稍微更容易理解一些。
+
+671
+00:33:18,550 --> 00:33:19,160
+Okay.
+好的。
+
+672
+00:33:19,160 --> 00:33:20,680
+I want this to go away.
+我想让这个问题消失。
+
+673
+00:33:20,680 --> 00:33:20,860
+Okay.
+好的。
+
+674
+00:33:24,980 --> 00:33:27,610
+A little bit more TCP implementation.
+再多实现一点 TCP。
+
+675
+00:33:27,610 --> 00:33:31,230
+At this point, we're just going through and kind of crossing the eyes,
+到这一步，我们就是逐项检查，有点像把该点的都点一遍，
+
+676
+00:33:31,230 --> 00:33:33,410
+dotting the eyes and crossing the teeth.
+把该点的点上，该勾的勾上。
+
+677
+00:33:33,410 --> 00:33:36,280
+We're just making sure that everything works as intended.
+我们只是确保一切按预期运行。
+
+678
+00:33:36,280 --> 00:33:42,400
+So one little problem that we have to solve is what happens if we have a packet.
+我们要解决的一个小问题是，如果有一个数据包，会怎样。
+
+679
+00:33:42,400 --> 00:33:44,700
+But we don't have data to send.
+但我们没有要发送的数据。
+
+680
+00:33:44,700 --> 00:33:48,150
+So remember, because TCP works in both directions,
+记住，因为 TCP 是双向工作的，
+
+681
+00:33:48,150 --> 00:33:51,110
+what is supposed to happen is when you send data,
+正常情况下，当你发送数据时，
+
+682
+00:33:51,110 --> 00:33:54,260
+you also ACK the other side's data at the same time.
+你还要同时确认对方的数据。
+
+683
+00:33:54,260 --> 00:33:56,920
+You say, here are some data that I want to give to you.
+你会说：这里有一些我想发给你的数据。
+
+684
+00:33:56,920 --> 00:34:02,110
+By the way, I received everything from you up until this byte number.
+顺便说一下，你发来的数据直到这个字节编号为止，我都收到了。
+
+685
+00:34:02,110 --> 00:34:05,910
+So you're supposed to be sending both data and ACK,
+所以你应该同时发送数据和确认，
+
+686
+00:34:05,910 --> 00:34:08,830
+but sometimes you might have an ACK to send,
+但有时你可能需要发送确认，
+
+687
+00:34:08,830 --> 00:34:10,320
+but you don't have data to send.
+却没有数据要发送。
+
+688
+00:34:10,320 --> 00:34:12,800
+So there's two choices of what to do here.
+所以这里有两种处理方式。
+
+689
+00:34:12,800 --> 00:34:15,530
+One choice is you immediately send the ACK,
+一种选择是立即发送确认，
+
+690
+00:34:15,530 --> 00:34:18,270
+and it's just an empty packet with no data.
+也就是一个不含数据的空包。
+
+691
+00:34:18,270 --> 00:34:19,390
+So you tell the other side,
+所以你告诉对方，
+
+692
+00:34:19,390 --> 00:34:21,020
+yes, I got your packet.
+是的，我收到了你的数据包。
+
+693
+00:34:21,020 --> 00:34:23,770
+I'm expecting number 85 next.
+接下来我期待的是 85 号。
+
+694
+00:34:23,770 --> 00:34:25,920
+And I have no data for you right now.
+而且我现在没有数据要给你。
+
+695
+00:34:25,920 --> 00:34:27,240
+So just take this ACK.
+所以你就收下这个确认吧。
+
+696
+00:34:27,240 --> 00:34:28,620
+There's nothing for you.
+没有给你的东西。
+
+697
+00:34:28,620 --> 00:34:31,760
+The other option is actually to sit and wait and say,
+另一个选择实际上是坐着等待，然后说，
+
+698
+00:34:31,760 --> 00:34:33,590
+I don't want to send an empty packet.
+我不想发送一个空数据包。
+
+699
+00:34:33,590 --> 00:34:35,020
+That seems like a waste of the packet.
+那看起来像是浪费数据包。
+
+700
+00:34:35,020 --> 00:34:40,760
+So instead, I'm going to sit here and wait for some more data that the sender wants to
+所以相反，我打算坐在这里等待发送方想要发送的更多数据
+
+701
+00:34:40,760 --> 00:34:43,570
+send, or at least this computer wants to send.
+发送，或者至少这台计算机想要发送。
+
+702
+00:34:43,570 --> 00:34:46,410
+And then I will send the ACK along with the data.
+然后我会把 ACK 和数据一起发送。
+
+703
+00:34:46,410 --> 00:34:48,490
+That is sometimes called piggybacking,
+这有时被称为捎带，
+
+704
+00:34:48,490 --> 00:34:53,240
+because we sit here, and we wait for the data to piggyback on top of the packet.
+因为我们坐在这里，等待数据捎带在数据包上。
+
+705
+00:34:53,240 --> 00:34:55,610
+This way we can send everything at once.
+这样我们就能一次性发送所有内容。
+
+706
+00:34:55,610 --> 00:34:58,740
+So that's another option if you so choose.
+所以如果你愿意，这是另一个选项。
+
+707
+00:34:58,740 --> 00:35:05,410
+One slight tricky thing about piggybacking is that you don't really know when more data is coming.
+捎带的一个小问题是，你并不真正知道更多数据何时到来。
+
+708
+00:35:05,410 --> 00:35:08,990
+The TCP is implemented in the operating system.
+TCP 是在操作系统中实现的。
+
+709
+00:35:08,990 --> 00:35:12,050
+So it doesn't really know when more data is coming.
+所以它并不真正知道更多数据何时到来。
+
+710
+00:35:12,050 --> 00:35:14,690
+Maybe the program is going to send me more data now.
+也许程序现在要给我发送更多数据了。
+
+711
+00:35:14,690 --> 00:35:17,150
+Maybe it never has more data to send me.
+也许它再也没有更多数据要发给我了。
+
+712
+00:35:17,150 --> 00:35:21,800
+So it's not really immediately clear how long to wait for this data.
+所以并不立刻清楚要等待这个数据多久。
+
+713
+00:35:21,800 --> 00:35:24,510
+It's a little bit tricky if you're actually implementing it,
+如果你实际实现起来会有点棘手，
+
+714
+00:35:24,510 --> 00:35:27,960
+but that's something that you can do when you're implementing TCP.
+但这是你在实现 TCP 时可以做的事情。
+
+715
+00:35:29,180 --> 00:35:33,920
+Now, one exception to all this is that SYN ACKs are always piggybacked.
+这里有个例外：SYN ACK 总是捎带发送的。
+
+716
+00:35:33,920 --> 00:35:37,400
+So for example, in the handshake, I go and find it.
+例如，在握手过程中，我去找它。
+
+717
+00:35:37,400 --> 00:35:38,750
+Here you are.
+给你。
+
+718
+00:35:38,750 --> 00:35:40,010
+When you send this SYN,
+当你发送这个 SYN 时，
+
+719
+00:35:40,010 --> 00:35:43,560
+the second packet, it's always the ISN plus the ACK.
+第二个数据包，它总是 ISN 加上 ACK。
+
+720
+00:35:43,560 --> 00:35:46,570
+So because this is the very start of the connection,
+所以因为这是连接的最开始，
+
+721
+00:35:46,570 --> 00:35:49,410
+and the things we're sending are just the ISNs.
+我们发送的东西只是 ISN。
+
+722
+00:35:49,410 --> 00:35:52,110
+This particular packet always piggybacked.
+这个特定的数据包总是捎带发送。
+
+723
+00:35:52,110 --> 00:35:56,500
+You always send the ISN with an acknowledgement of the other side's ISN.
+你总是发送 ISN，并附带对对方 ISN 的确认。
+
+724
+00:35:56,500 --> 00:35:59,270
+There's no need to wait for any data here.
+这里不需要等待任何数据。
+
+725
+00:35:59,270 --> 00:36:00,900
+You just fired that thing off.
+你就直接把它发出去了。
+
+726
+00:36:00,900 --> 00:36:04,760
+So sometimes we say that the SYN ACK is piggybacked.
+所以有时我们说 SYN ACK 是捎带发送的。
+
+727
+00:36:26,580 --> 00:36:30,190
+The question is, is the initial sequence number data?
+问题是，初始序列号是数据吗？
+
+728
+00:36:30,190 --> 00:36:32,820
+I mean, it's kind of arguable whether or not it is.
+我的意思是，它是不是数据有点争议。
+
+729
+00:36:32,820 --> 00:36:35,680
+Piggy backing isn't like an officially defined term.
+捎带并不是一个正式定义的术语。
+
+730
+00:36:35,680 --> 00:36:39,180
+But yeah, I guess if you want to say the sequence number doesn't count as data, you could.
+但是的，我想如果你想说不把序列号算作数据，也可以。
+
+731
+00:36:39,180 --> 00:36:44,260
+But I guess the reason here is we're assuming that the sequence number is something you
+但我想这里的原因是我们假设序列号是某种你
+
+732
+00:36:44,260 --> 00:36:45,730
+want to tell the other side.
+想要告诉对方的东西。
+
+733
+00:36:45,730 --> 00:36:50,090
+Maybe another way of putting it is that the SYN is always sent right away.
+也可以这样理解：SYN 总是立即发送的。
+
+734
+00:36:50,090 --> 00:36:53,020
+You do not sit there and wait for data before sending a SYN.
+你不会等数据到来后才发送 SYN。
+
+735
+00:36:53,020 --> 00:36:54,660
+You send out the SYN immediately.
+你会立即发出 SYN。
+
+736
+00:36:55,680 --> 00:36:55,800
+Yeah.
+是的。
+
+737
+00:37:04,720 --> 00:37:08,800
+Yeah, the question is why the separation is a problem.
+是的，问题在于为什么这种分离是个问题。
+
+738
+00:37:08,800 --> 00:37:11,570
+It's because if you're running code in the operating system,
+这是因为如果你在操作系统中运行代码，
+
+739
+00:37:11,570 --> 00:37:13,720
+you don't really know what the user programs are doing.
+你并不真正知道用户程序在做什么。
+
+740
+00:37:13,720 --> 00:37:15,300
+They're separate.
+它们是分离的。
+
+741
+00:37:15,300 --> 00:37:17,590
+So if my operating system is running TCP,
+所以，如果我的操作系统运行的是 TCP，
+
+742
+00:37:17,590 --> 00:37:22,110
+it doesn't know when my browser is going to have more data to send.
+它并不知道我的浏览器什么时候会有更多数据要发送。
+
+743
+00:37:22,110 --> 00:37:27,780
+For example, the issue of question was,
+举个例子，问题在于，
+
+744
+00:37:27,780 --> 00:37:29,650
+what's the issue with these two being separate?
+这两个分开会有什么问题？
+
+745
+00:37:29,650 --> 00:37:31,860
+The problem is you don't really know how long to wait.
+问题在于，你并不真的知道该等多久。
+
+746
+00:37:31,860 --> 00:37:35,570
+What is the optimal time to wait to maximize performance?
+为了最大化性能，最佳等待时间是多少？
+
+747
+00:37:35,570 --> 00:37:36,700
+Because you don't know,
+因为你不知道，
+
+748
+00:37:36,700 --> 00:37:38,380
+is more data coming now?
+现在会不会还有更多数据马上到来？
+
+749
+00:37:38,380 --> 00:37:42,440
+Is the case that I send it and then like immediately some more data came and I'm out of
+会不会出现这种情况：我刚发送完，马上又有更多数据来了，然后我运气不好
+
+750
+00:37:42,440 --> 00:37:44,620
+luck and I have to send two packets instead of one.
+不得不发两个数据包而不是一个。
+
+751
+00:37:44,620 --> 00:37:49,620
+So it's just hard to sync up exactly when you're sending packets and how long you wait
+所以很难精确同步你什么时候发送数据包以及你等待多久
+
+752
+00:37:49,620 --> 00:37:54,900
+before sending out more packets or whether you ever want to send out actual data because
+然后才发送更多数据包，或者你是否想发送实际数据，因为
+
+753
+00:37:54,900 --> 00:38:01,680
+the operating system doesn't know when the application is going to be providing more data.
+操作系统不知道应用程序什么时候会提供更多数据。
+
+754
+00:38:01,680 --> 00:38:02,920
+Yeah, that's a good question.
+是啊，这是个好问题。
+
+755
+00:38:06,310 --> 00:38:09,570
+Okay, a couple more TCP implementation details.
+好，还有几个 TCP 实现的细节。
+
+756
+00:38:09,570 --> 00:38:11,950
+It's kind of a very nitpicky lecture.
+这算是一节非常吹毛求疵的课。
+
+757
+00:38:11,950 --> 00:38:13,860
+There's all these little things we have to get right,
+有所有这些小细节我们必须做对，
+
+758
+00:38:13,860 --> 00:38:16,300
+but this is how the protocol works.
+但协议就是这样工作的。
+
+759
+00:38:16,300 --> 00:38:20,570
+So something we should talk about is how the window changes when we change from a byte
+所以我们应该讨论的是，当我们从字节
+
+760
+00:38:20,570 --> 00:38:26,030
+level picture to a... from a packet level picture to a byte level picture.
+级别的视角转变到……从数据包级别的视角转变到字节级别的视角时，窗口如何变化。
+
+761
+00:38:26,030 --> 00:38:31,370
+So we thought about packets last time and we said you can have six packets in flight at
+上次我们讲了数据包，我们说过可以有六个数据包在途
+
+762
+00:38:31,370 --> 00:38:34,110
+any given time if W is equal to six,
+在任意时刻，如果 W 等于 6，
+
+763
+00:38:34,110 --> 00:38:38,200
+or you can have 12 packets in flight of W is equal to 12.
+或者可以有 12 个数据包在途，如果 W 等于 12。
+
+764
+00:38:38,200 --> 00:38:40,090
+Now, when we measure in bytes,
+现在，当我们以字节为单位衡量时，
+
+765
+00:38:40,090 --> 00:38:44,100
+it's a little bit trickier because... well, it's bytes.
+就有点棘手了，因为……嗯，是字节。
+
+766
+00:38:44,100 --> 00:38:46,160
+So one tricky thing is,
+所以一个棘手的问题是，
+
+767
+00:38:46,160 --> 00:38:49,870
+what if some packets have been acknowledged or some bytes have been acknowledged,
+如果有些数据包已经得到确认，或者有些字节已经得到确认，
+
+768
+00:38:49,870 --> 00:38:51,450
+but other ones haven't?
+但其他还没有呢？
+
+769
+00:38:51,450 --> 00:38:55,970
+It's not really clear where packets start and end.
+数据包从哪里开始、到哪里结束并不太清楚。
+
+770
+00:38:55,970 --> 00:38:58,310
+So it's hard to take the idea of... it's the limit,
+所以很难直接套用……“这就是上限”这个概念，
+
+771
+00:38:58,310 --> 00:39:01,720
+it's six packets, and adapt that directly to bytes.
+是六个数据包，并直接将其对应到字节。
+
+772
+00:39:01,720 --> 00:39:04,910
+Because some bytes might be received,
+因为有些字节可能已经被接收，
+
+773
+00:39:04,910 --> 00:39:06,860
+some bytes might not be received.
+有些字节可能还没有被接收。
+
+774
+00:39:06,860 --> 00:39:09,200
+If you try it, you'll see it's a little bit tricky.
+如果你尝试一下，会发现这有点棘手。
+
+775
+00:39:09,200 --> 00:39:11,200
+So we'll add one extra condition,
+所以我们要增加一个额外条件，
+
+776
+00:39:11,200 --> 00:39:13,140
+just to make things a little bit easier.
+让事情稍微简单一点。
+
+777
+00:39:13,140 --> 00:39:18,150
+And we'll say that W is the maximum number of continuous bytes in flight.
+我们定义 W 为在途连续字节的最大数量。
+
+778
+00:39:18,150 --> 00:39:21,550
+So you can't have gaps in the window.
+所以窗口内不能有空隙。
+
+779
+00:39:21,550 --> 00:39:23,890
+So, for example, the window,
+举个例子，这个窗口，
+
+780
+00:39:23,890 --> 00:39:27,620
+if it starts at 15, it extends all the way to 26,
+如果从 15 开始，一直延伸到 26，
+
+781
+00:39:27,620 --> 00:39:29,430
+and this is the entire window.
+这就是整个窗口。
+
+782
+00:39:29,430 --> 00:39:31,910
+You can't have a window that's some bytes here,
+你不能让窗口包含这里的一些字节，
+
+783
+00:39:31,910 --> 00:39:33,720
+and then also 37, 38,
+然后还有 37、38，
+
+784
+00:39:33,720 --> 00:39:35,390
+39, that's not allowed.
+39，这是不允许的。
+
+785
+00:39:35,390 --> 00:39:40,510
+The window is one rectangle corresponding to continuous bytes,
+窗口是一个对应于连续字节的矩形，
+
+786
+00:39:40,510 --> 00:39:44,390
+and you cannot add other bytes out here into the window.
+你不能把外面的其他字节加进窗口里。
+
+787
+00:39:44,390 --> 00:39:47,010
+And as a result of this property,
+由于这个特性，
+
+788
+00:39:47,010 --> 00:39:53,250
+what happens is that this window will start to slide to the right as more bytes are received.
+结果是，随着收到更多字节，这个窗口会开始向右滑动。
+
+789
+00:39:53,250 --> 00:39:55,130
+So for example, right now,
+所以举个例子，现在，
+
+790
+00:39:55,130 --> 00:39:59,210
+if we say that the window is everything from 15 to 26,
+如果我们说窗口是从 15 到 26 的所有内容，
+
+791
+00:39:59,210 --> 00:40:02,550
+that means that the bytes between 15 and 26,
+这意味着第 15 到 26 个字节之间，
+
+792
+00:40:02,550 --> 00:40:06,330
+they are allowed to be sent and not yet acknowledged.
+它们可以发送，但尚未得到确认。
+
+793
+00:40:06,330 --> 00:40:07,890
+And everything out here,
+而这里之外的所有内容，
+
+794
+00:40:07,890 --> 00:40:09,390
+you're not allowed to send right now.
+你现在不能发送。
+
+795
+00:40:09,390 --> 00:40:11,240
+They're not in the window.
+它们不在窗口内。
+
+796
+00:40:11,240 --> 00:40:12,950
+Now, if you receive, say,
+现在，如果你收到，比如说，
+
+797
+00:40:12,950 --> 00:40:19,280
+15, 16, 17, and 18, what you can do is you can slide this window over by 4,
+15、16、17 和 18，你可以做的是把这个窗口滑动 4 位，
+
+798
+00:40:19,280 --> 00:40:21,480
+and you can send 27, 28,
+然后你可以发送 27、28，
+
+799
+00:40:21,480 --> 00:40:22,490
+29, and 30.
+29 和 30。
+
+800
+00:40:22,490 --> 00:40:23,950
+So it looks like this.
+所以看起来像这样。
+
+801
+00:40:23,950 --> 00:40:25,090
+This is before.
+这是之前的状态。
+
+802
+00:40:25,090 --> 00:40:27,210
+Now we've received 4 bytes.
+现在我们收到了 4 个字节。
+
+803
+00:40:27,210 --> 00:40:29,010
+Now the window's slid.
+现在窗口滑动了。
+
+804
+00:40:29,010 --> 00:40:30,210
+So it used to be here,
+所以它之前在这里，
+
+805
+00:40:30,210 --> 00:40:35,410
+and it's slid to the right because we received 4 bytes at the start of the window,
+它向右滑动了，因为我们在窗口起始处收到了 4 个字节，
+
+806
+00:40:35,410 --> 00:40:39,820
+so we can drag this window 4 to the right and send these 4 bytes.
+所以我们可以把这个窗口向右移动 4 个位置，把这 4 个字节发送出去。
+
+807
+00:40:39,820 --> 00:40:41,800
+This is kind of like the packet view.
+这有点像数据包视图。
+
+808
+00:40:41,800 --> 00:40:43,300
+Nothing too different here.
+这里没什么太大的不同。
+
+809
+00:40:43,300 --> 00:40:48,150
+The case where the sliding window gets a little bit more annoying is a case like this.
+滑动窗口稍微变得麻烦一些的情况是这样的。
+
+810
+00:40:48,150 --> 00:40:52,590
+What if you receive some bytes in the middle of the window?
+如果你在窗口中间收到了一些字节会怎样？
+
+811
+00:40:52,590 --> 00:40:56,630
+You can't slide this thing because it's not really clear how to slide it.
+你没法滑动这个东西，因为不太清楚该怎么滑。
+
+812
+00:40:56,630 --> 00:40:58,910
+I mean, do I include this?
+我是说，这个要算进去吗？
+
+813
+00:40:58,910 --> 00:41:01,140
+But the window's only this size,
+但这个窗口只有这么大，
+
+814
+00:41:01,140 --> 00:41:03,490
+so I can't extend the window.
+所以我没法扩展窗口。
+
+815
+00:41:03,490 --> 00:41:07,720
+So the problem here is that my window is forced to be contiguous.
+所以这里的问题是我的窗口必须保持连续。
+
+816
+00:41:07,720 --> 00:41:13,110
+So what that means is you can only slide it to the right if the leftmost byte gets ACK.
+这意味着只有当最左侧的字节得到确认后，你才能把它向右滑动。
+
+817
+00:41:13,110 --> 00:41:15,370
+Even if you get things in the middle,
+即使你收到了中间的数据，
+
+818
+00:41:15,370 --> 00:41:16,850
+like we did here, 19,
+就像我们这里做的，19，
+
+819
+00:41:16,850 --> 00:41:20,490
+20, 21, and 22, the window stays put.
+20、21 和 22，窗口还是不动。
+
+820
+00:41:20,490 --> 00:41:23,590
+It stays here because you didn't receive 15.
+它停在这里是因为你没有收到 15。
+
+821
+00:41:23,590 --> 00:41:25,840
+That's what it means to be contiguous.
+这就是“连续”的含义。
+
+822
+00:41:25,840 --> 00:41:31,250
+So the picture here is a little bit different from the packet view where we were counting individual packets.
+所以这里的情况和之前按数据包统计的视角略有不同，那时我们数的是单个数据包。
+
+823
+00:41:31,250 --> 00:41:33,360
+Now that we can't do that anymore,
+既然现在不能再那样做了，
+
+824
+00:41:33,360 --> 00:41:36,610
+we establish a window that's contiguous,
+我们就建立一个连续的窗口，
+
+825
+00:41:36,610 --> 00:41:42,060
+and we say it only slides to the right if you receive the first unacknowledged byte,
+并且规定：只有收到第一个尚未确认的字节时，窗口才会向右滑动，
+
+826
+00:41:42,060 --> 00:41:44,740
+the thing at the very left of the window.
+也就是窗口最左端的那个字节。
+
+827
+00:41:44,740 --> 00:41:47,140
+So for example, if you now got 15,
+举个例子，如果你现在收到了 15，
+
+828
+00:41:47,140 --> 00:41:49,890
+now you can slide it to the right by one.
+现在就可以把窗口向右滑动一格。
+
+829
+00:41:49,890 --> 00:41:55,450
+And if you got 15, 16, 17, 18, then you can slide it all the way to 23.
+如果你收到了 15、16、17、18，那就可以一直滑到 23。
+
+830
+00:41:55,450 --> 00:42:00,970
+And the window size itself is determined by the algorithms we talked about last time.
+而窗口大小本身由我们上次讨论过的算法决定。
+
+831
+00:42:02,970 --> 00:42:03,570
+Okay.
+好。
+
+832
+00:42:03,570 --> 00:42:04,170
+Yeah?
+嗯？
+
+833
+00:42:04,170 --> 00:42:10,070
+I think there is a way to not stop.
+我觉得有一种不用停下来的方法。
+
+834
+00:42:15,150 --> 00:42:15,690
+Yeah,
+对，
+
+835
+00:42:18,830 --> 00:42:20,190
+The question was about [unclear].
+问题中有一处听不清。
+
+836
+00:42:20,190 --> 00:42:21,280
+We'll do that at the end.
+我们最后再讲那个。
+
+837
+00:42:21,280 --> 00:42:23,430
+But for now, this is the implementation.
+但现在，这是实现。
+
+838
+00:42:26,770 --> 00:42:30,490
+So let's put cumulative ACKs and sliding windows together.
+所以让我们把累积确认和滑动窗口结合起来。
+
+839
+00:42:30,490 --> 00:42:37,640
+So remember, a cumulative ACK says I received everything up to and not including a specific byte.
+记住，累积确认表示我收到了直到但不包括某个特定字节之前的所有内容。
+
+840
+00:42:37,640 --> 00:42:39,710
+So if I get an ACK that says 15,
+所以如果我收到一个确认说 15，
+
+841
+00:42:39,710 --> 00:42:46,530
+it means that my window must start at 15 and it goes all the way up to 15 plus W.
+这意味着我的窗口必须从 15 开始，一直延伸到 15 加 W。
+
+842
+00:42:46,530 --> 00:42:50,720
+So it's kind of nice that we have this contiguous sliding window.
+所以我们拥有这个连续的滑动窗口真是太好了。
+
+843
+00:42:50,720 --> 00:42:57,150
+It works well with cumulative ACKs because a cumulative ACK tells you what's at the left of the window.
+它与累积确认配合得很好，因为累积确认告诉你了窗口左侧的情况。
+
+844
+00:42:57,150 --> 00:43:00,070
+It says I've received everything up to,
+它表示我已经收到了直到，
+
+845
+00:43:00,070 --> 00:43:01,640
+but not including this byte.
+但不包括这个字节之前的所有内容。
+
+846
+00:43:01,640 --> 00:43:03,230
+This is the one I want next.
+这是我接下来想要的一个字节。
+
+847
+00:43:03,230 --> 00:43:05,360
+That must be where your window starts.
+那必须是你的窗口起始位置。
+
+848
+00:43:05,360 --> 00:43:09,700
+And then you just count up W bytes and that gives you the full window.
+然后你只需数 W 个字节，就能得到完整的窗口。
+
+849
+00:43:09,700 --> 00:43:11,490
+And as we saw last time,
+正如我们上次看到的，
+
+850
+00:43:11,490 --> 00:43:12,780
+how do you set W?
+如何设置 W 呢？
+
+851
+00:43:12,780 --> 00:43:14,660
+It's a minimum of two values.
+它是两个值中的最小值。
+
+852
+00:43:14,660 --> 00:43:16,820
+First, do flow control.
+首先，进行流量控制。
+
+853
+00:43:16,820 --> 00:43:19,110
+Make sure you don't overwhelm the recipient.
+确保不要压垮接收方。
+
+854
+00:43:19,110 --> 00:43:21,320
+Secondly, do congestion control.
+其次，进行拥塞控制。
+
+855
+00:43:21,320 --> 00:43:23,430
+Make sure you don't overload the network.
+确保不要让网络过载。
+
+856
+00:43:23,430 --> 00:43:25,630
+And that's a whole algorithm that's coming up later.
+这是一整套算法，后面会讲到。
+
+857
+00:43:25,630 --> 00:43:27,860
+But that's how you set W.
+但这就是设置 W 的方法。
+
+858
+00:43:27,860 --> 00:43:32,840
+So now you know how you find the start of the window and the end of the window.
+现在你知道如何找到窗口的起点和终点了。
+
+859
+00:43:32,840 --> 00:43:34,890
+The start comes from the ACK number.
+窗口起点由确认号决定。
+
+860
+00:43:34,890 --> 00:43:37,830
+The end comes from however you're setting W.
+终点则取决于你如何设置 W。
+
+861
+00:43:41,510 --> 00:43:44,220
+Okay, how do you detect loss?
+好，那如何检测丢包？
+
+862
+00:43:44,220 --> 00:43:46,250
+Again, these are things we've already seen.
+再说一遍，这些我们已经见过了。
+
+863
+00:43:46,250 --> 00:43:50,820
+We are just moving them into the byte picture of TCP.
+我们只是把它们放进 TCP 的字节流图里。
+
+864
+00:43:50,820 --> 00:43:53,670
+So to summarize all the things we talked about last time,
+总结一下上次我们讲的所有内容，
+
+865
+00:43:53,670 --> 00:43:55,370
+there are two ways to detect loss.
+检测丢包有两种方法。
+
+866
+00:43:55,370 --> 00:43:57,720
+One of them is ACK-based,
+一种是基于 ACK 的，
+
+867
+00:43:57,720 --> 00:44:00,290
+where I receive duplicate X.
+也就是我收到重复的 X。
+
+868
+00:44:00,290 --> 00:44:04,450
+And that tells me that there's a gap because I'm missing a packet.
+这就说明存在空隙，因为我漏掉了一个包。
+
+869
+00:44:04,450 --> 00:44:07,490
+But I seem to be receiving all the ones that come later.
+但我似乎收到了后面所有的包。
+
+870
+00:44:07,490 --> 00:44:11,560
+So if you receive three duplicate X, you resend a packet.
+所以如果收到三个重复的 X，就重发一个包。
+
+871
+00:44:11,560 --> 00:44:14,900
+That is just like what we talked about last time.
+这和上次我们讨论的情况一样。
+
+872
+00:44:14,900 --> 00:44:18,860
+The second way to detect loss is to keep a timer.
+检测丢包的第二种方法是维护一个计时器。
+
+873
+00:44:18,860 --> 00:44:24,960
+Now, something that's a little bit different from packet-based TCP, is that in packet-based TCP,
+现在，有一点与基于数据包的 TCP 不太一样：在基于数据包的 TCP 中，
+
+874
+00:44:24,960 --> 00:44:29,160
+we pretended that every timer or every packet had a timer.
+我们假设每个数据包都各自有一个计时器。
+
+875
+00:44:29,160 --> 00:44:33,570
+But now, it's not really clear where the packets start and end.
+但现在，数据包的起点和终点并不明确。
+
+876
+00:44:33,570 --> 00:44:36,510
+So we can't have a separate timer per packet.
+所以我们无法为每个数据包单独设置计时器。
+
+877
+00:44:36,510 --> 00:44:39,670
+So TCP just keeps one single timer.
+因此 TCP 只维护一个计时器。
+
+878
+00:44:39,670 --> 00:44:42,610
+And if that timer expires, we resend.
+如果该计时器超时，我们就重发。
+
+879
+00:44:42,610 --> 00:44:44,590
+And what do we resend?
+那我们重发什么呢？
+
+880
+00:44:44,590 --> 00:44:49,630
+Remember last time we talked about how duplicate ACKs lead to a somewhat annoying edge case
+还记得上次我们讨论过，重复的 ACK 会导致一个有点烦人的边界情况
+
+881
+00:44:49,630 --> 00:44:51,690
+if multiple things are lost.
+如果有多项丢失。
+
+882
+00:44:51,690 --> 00:44:55,380
+And the number of duplicate ACKs continues to count up.
+重复 ACK 的数量会持续累加。
+
+883
+00:44:55,380 --> 00:44:58,700
+TCP solves all of those problems by saying,
+TCP 通过以下方式解决所有这些问题，
+
+884
+00:44:58,700 --> 00:45:04,320
+if three duplicate ACKs arrive, or if the single timer expires,
+如果收到三个重复的 ACK，或者单个定时器超时，
+
+885
+00:45:04,320 --> 00:45:07,780
+just send whatever is at the left of the window.
+就发送窗口最左端的内容。
+
+886
+00:45:07,780 --> 00:45:09,660
+That's the simplest thing you can do.
+这是最简单的做法。
+
+887
+00:45:09,660 --> 00:45:12,890
+And that way we don't have to keep separate timers,
+这样我们就不必维护单独的定时器，
+
+888
+00:45:12,890 --> 00:45:17,070
+or worry about what happens if the duplicate counter goes beyond six.
+也不用担心重复计数器超过六时会怎样。
+
+889
+00:45:17,070 --> 00:45:20,810
+All we do is we say, if you've detected loss,
+我们要做的就是：如果你检测到丢包，
+
+890
+00:45:20,810 --> 00:45:23,240
+either through ACKs or through the timer,
+无论是通过 ACK 还是通过定时器，
+
+891
+00:45:23,240 --> 00:45:25,770
+just take whatever is at the left of the window,
+把窗口左侧的内容取出来，
+
+892
+00:45:25,770 --> 00:45:28,230
+form a packet, and just send that thing.
+组成一个数据包，然后直接把它发出去。
+
+893
+00:45:28,230 --> 00:45:30,420
+And if the timer goes off 10 times,
+如果定时器触发 10 次，
+
+894
+00:45:30,420 --> 00:45:33,110
+you would just resend this thing 10 times.
+你就把这个东西重发 10 次。
+
+895
+00:45:33,110 --> 00:45:34,990
+That's how TCP works.
+TCP 就是这么工作的。
+
+896
+00:45:34,990 --> 00:45:39,430
+And solves the ambiguous ACK problem that we talked about last time.
+这也解决了我们上次谈到的模糊确认问题。
+
+897
+00:45:44,640 --> 00:45:47,610
+OK, that's how you implement TCP.
+好，TCP 就是这样实现的。
+
+898
+00:45:47,610 --> 00:45:49,660
+The final thing we'll do.
+最后我们要做的事。
+
+899
+00:45:49,660 --> 00:45:51,480
+And judging by some of the questions,
+从一些问题来看，
+
+900
+00:45:51,480 --> 00:45:53,320
+perhaps I should have dragged this up.
+也许我早该把这个提出来。
+
+901
+00:45:53,320 --> 00:45:56,200
+Well, it is to talk about the header and what's inside.
+嗯，是要讲一讲首部以及里面的内容。
+
+902
+00:45:56,200 --> 00:45:59,160
+So this is kind of like when we talked about the IP header,
+这就有点像我们之前讲 IP 首部时那样，
+
+903
+00:45:59,160 --> 00:46:01,210
+we'll think about what TCP does,
+我们会思考 TCP 是做什么的，
+
+904
+00:46:01,210 --> 00:46:06,860
+and we'll add header fields to support each of the different pieces of functionality.
+然后我们会添加首部字段来支持每一项不同的功能。
+
+905
+00:46:06,860 --> 00:46:10,850
+We already said the transport layer supports demultiplexing.
+我们之前说过，传输层支持解复用。
+
+906
+00:46:10,850 --> 00:46:12,320
+That means you need ports.
+这意味着你需要端口。
+
+907
+00:46:12,320 --> 00:46:15,570
+So there they are, source port, destination port.
+所以它们就在这里，源端口、目的端口。
+
+908
+00:46:15,570 --> 00:46:18,710
+We said TCP provides reliability,
+我们说过 TCP 提供可靠性，
+
+909
+00:46:18,710 --> 00:46:22,370
+and it does so using sequence numbers and ACKs.
+它是通过序列号和确认来实现的。
+
+910
+00:46:22,370 --> 00:46:27,230
+So there's the sequence number that tells me what bytes I am currently sending,
+所以这里有序列号，它告诉我当前正在发送哪些字节，
+
+911
+00:46:27,230 --> 00:46:31,110
+relative to my byte stream from me to the other side.
+相对于我从我这边发往另一方的字节流。
+
+912
+00:46:31,110 --> 00:46:34,070
+And then this acknowledgement is a cumulative ACK.
+然后这个确认是一个累积确认。
+
+913
+00:46:34,070 --> 00:46:36,240
+And I fill it in with a number that says,
+我会填入一个数字，表示，
+
+914
+00:46:36,240 --> 00:46:41,320
+I have received all of your bytes up until some number.
+我已经收到了你方直到某个编号为止的全部字节。
+
+915
+00:46:41,320 --> 00:46:46,260
+So the sequence number is from my byte stream, the one that I am sending,
+所以序列号来自我的字节流，也就是我正在发送的那条字节流，
+
+916
+00:46:46,260 --> 00:46:48,950
+and the ACK number, which I fill in,
+而我填入的确认号，
+
+917
+00:46:48,950 --> 00:46:52,070
+is from the other side's byte stream that they're sending to me.
+则来自对方正在发送给我的字节流。
+
+918
+00:46:52,070 --> 00:46:53,190
+It's a little bit confusing,
+这有点让人困惑，
+
+919
+00:46:53,190 --> 00:46:56,700
+but it's something we do to support bidirectional TCP.
+但这是我们为了支持双向 TCP 而做的事情。
+
+920
+00:46:58,060 --> 00:47:01,010
+And there's also a checksum for reliability.
+另外还有一个用于可靠性的校验和。
+
+921
+00:47:01,010 --> 00:47:04,550
+Remember corrupt packets get caught using this checksum.
+记住，损坏的数据包会通过这个校验和被发现。
+
+922
+00:47:04,550 --> 00:47:06,530
+There is an advertised window.
+有一个通告窗口。
+
+923
+00:47:06,530 --> 00:47:07,980
+If you remember from last time,
+如果你还记得上次，
+
+924
+00:47:07,980 --> 00:47:09,480
+when we talked about flow control,
+我们讨论流量控制的时候，
+
+925
+00:47:09,480 --> 00:47:11,030
+we said the recipient,
+我们说过，接收方，
+
+926
+00:47:11,030 --> 00:47:12,630
+when it receives a packet,
+当它收到一个数据包时，
+
+927
+00:47:12,630 --> 00:47:14,230
+it has to reply and say,
+它必须回复说，
+
+928
+00:47:14,230 --> 00:47:18,260
+I have space to hold five more out of order packets.
+我还有空间容纳五个乱序数据包。
+
+929
+00:47:18,260 --> 00:47:20,520
+So please don't send me more than five.
+所以请不要给我发送超过五个。
+
+930
+00:47:20,520 --> 00:47:25,820
+The way that you do that is you fill in this advertised window and you send that back.
+做法就是填写这个通告窗口，然后把它发回去。
+
+931
+00:47:25,820 --> 00:47:28,360
+So if I only have space for five more packets,
+所以如果我只剩下能再容纳五个数据包的空间，
+
+932
+00:47:28,360 --> 00:47:30,160
+I fill in the number five here.
+我就在这里填入数字五。
+
+933
+00:47:30,160 --> 00:47:32,410
+I send it back and that basically says,
+我把它发回去，这基本上就是说，
+
+934
+00:47:32,410 --> 00:47:33,920
+I have five more packets.
+我还能再接收五个数据包。
+
+935
+00:47:33,920 --> 00:47:36,820
+You need to slow down and stop spamming me with packets.
+你需要放慢速度，别再一个劲儿地给我发数据包了。
+
+936
+00:47:36,820 --> 00:47:40,070
+I will not be able to handle more than five.
+超过五个我就处理不了了。
+
+937
+00:47:40,070 --> 00:47:41,740
+And finally, there's the flags,
+最后还有标志位，
+
+938
+00:47:41,740 --> 00:47:43,860
+which I hope I have this slide on.
+希望我这张幻灯片上有讲到这个。
+
+939
+00:47:43,860 --> 00:47:45,000
+It'd be very bad if I don't.
+要是没有就太糟了。
+
+940
+00:47:45,000 --> 00:47:46,320
+Okay, I do.
+好，有讲。
+
+941
+00:47:46,320 --> 00:47:53,470
+This is where you actually encode all of the special types of packets that we've seen throughout today.
+这里就是实际编码我们今天见过的所有特殊数据包类型的地方。
+
+942
+00:47:53,470 --> 00:47:55,200
+There's four flags that we care about.
+我们关心四个标志位。
+
+943
+00:47:55,200 --> 00:47:56,790
+There's four that we don't care about.
+还有四个我们不用关心。
+
+944
+00:47:56,790 --> 00:48:02,620
+So the four flags that we care about that you can turn on by setting one of the bits to one.
+我们关心的这四个标志位，可以通过把其中一个比特设为 1 来开启。
+
+945
+00:48:02,620 --> 00:48:04,590
+There's a SYN flag.
+有一个 SYN 标志。
+
+946
+00:48:04,590 --> 00:48:06,860
+If you turn that on, you're basically saying,
+开启它，基本上就是在说，
+
+947
+00:48:06,860 --> 00:48:10,530
+look here and find my initial sequence number.
+“看这里，找到我的初始序列号。”
+
+948
+00:48:10,530 --> 00:48:14,640
+It's only used at the very beginning of the connection.
+它只在连接最开始的时候使用。
+
+949
+00:48:14,640 --> 00:48:15,890
+So if I turn that on,
+所以如果我开启它，
+
+950
+00:48:15,890 --> 00:48:18,810
+you're basically telling anyone who receives the packet.
+你基本上就是在告诉所有收到这个数据包的人。
+
+951
+00:48:18,810 --> 00:48:19,780
+Look here.
+看这里。
+
+952
+00:48:19,780 --> 00:48:21,550
+There is something very valuable here.
+这里有个非常重要的东西。
+
+953
+00:48:21,550 --> 00:48:23,760
+It's my starting sequence number.
+这是我的起始序列号。
+
+954
+00:48:23,760 --> 00:48:25,840
+If you turn the ACK flag on,
+如果把 ACK 标志打开，
+
+955
+00:48:25,840 --> 00:48:31,100
+it basically says, this number actually matters because I am telling you that I've received something.
+基本就是说，这个数字确实重要，因为我在告诉你我已经收到了东西。
+
+956
+00:48:31,100 --> 00:48:33,390
+So please read this number.
+所以请读取这个数字。
+
+957
+00:48:33,390 --> 00:48:35,250
+If you turn the ACK flag off,
+如果把 ACK 标志关闭，
+
+958
+00:48:35,250 --> 00:48:37,450
+you're basically saying, this number doesn't matter.
+基本就是说，这个数字不重要。
+
+959
+00:48:37,450 --> 00:48:38,930
+You're not acknowledging data.
+你并没有确认数据。
+
+960
+00:48:38,930 --> 00:48:42,990
+That's pretty rare because usually you're sending data back and forth.
+这种情况很少见，因为通常你都在来回发送数据。
+
+961
+00:48:42,990 --> 00:48:49,010
+The only time I can think of when the ACK flag is off is right here.
+我能想到的 ACK 标志关闭的唯一情况就是这里。
+
+962
+00:48:49,010 --> 00:48:55,200
+This packet would have the ACK flag off because it's the very first packet and you're not acknowledging anything.
+这个数据包的 ACK 标志会关闭，因为这是第一个数据包，你还没有确认任何东西。
+
+963
+00:48:55,200 --> 00:48:57,490
+So that ACK number is basically garbage.
+所以那个确认号字段的值基本上没有意义。
+
+964
+00:48:57,490 --> 00:48:59,430
+It doesn't really matter what's there.
+那里是什么其实并不重要。
+
+965
+00:48:59,430 --> 00:49:00,860
+Great.
+很好。
+
+966
+00:49:00,860 --> 00:49:04,510
+And then the FIN packet or the FIN flag is set on.
+然后 FIN 包或 FIN 标志被设置。
+
+967
+00:49:04,510 --> 00:49:06,830
+If you are saying, I'm done.
+如果你在说，我完成了。
+
+968
+00:49:06,830 --> 00:49:10,430
+This is the final packet you will receive from me in this connection.
+这是你在这个连接中从我这里收到的最后一个数据包。
+
+969
+00:49:10,430 --> 00:49:12,990
+But I'll stay here if you want to send me more data.
+但如果你还想给我发送更多数据，我会留在这里。
+
+970
+00:49:12,990 --> 00:49:16,800
+The final packet that you send has the FIN flag turned on.
+你发送的最后一个数据包会打开 FIN 标志。
+
+971
+00:49:16,800 --> 00:49:19,180
+And if you are abruptly terminating,
+如果你要突然终止连接，
+
+972
+00:49:19,180 --> 00:49:24,000
+you set the reset flag on and you send that and you leave because the connection is over.
+就把重置标志位置为开启，发送出去，然后离开，因为连接已经结束。
+
+973
+00:49:24,000 --> 00:49:27,040
+There are also other flags that we will not talk about.
+还有一些其他标志位，我们就不讨论了。
+
+974
+00:49:29,360 --> 00:49:33,580
+Okay, there's a couple more fields that we're not highlighted earlier that we will not
+好，还有几个之前没有标出来的字段，我们不会
+
+975
+00:49:33,580 --> 00:49:35,250
+spend a lot of time talking about.
+花太多时间讲。
+
+976
+00:49:35,250 --> 00:49:36,480
+But just to go through them,
+但简单过一遍，
+
+977
+00:49:36,480 --> 00:49:37,610
+there's a header length.
+有一个首部长度。
+
+978
+00:49:37,610 --> 00:49:39,610
+This is just like the IP header.
+这就像 IP 首部一样。
+
+979
+00:49:39,610 --> 00:49:42,410
+And it tells us how long the entire header is.
+它会告诉我们整个首部有多长。
+
+980
+00:49:42,410 --> 00:49:47,740
+It is necessary because we have this annoying variable length options at the very end.
+这是必要的，因为最后有这个烦人的可变长度选项。
+
+981
+00:49:47,740 --> 00:49:51,210
+Just like IP does for extra functionality.
+就像 IP 为了额外功能所做的那样。
+
+982
+00:49:51,210 --> 00:49:54,200
+If this wasn't here, we would not need header length.
+如果没有这个，我们就不需要头部长度。
+
+983
+00:49:54,200 --> 00:49:57,390
+But it is here, so unfortunately we need the header length.
+但它就在这里，所以我们需要首部长度。
+
+984
+00:49:57,390 --> 00:49:59,230
+There's an urgent pointer.
+有一个紧急指针。
+
+985
+00:49:59,230 --> 00:50:01,160
+People don't really use this nowadays,
+现在的人不太使用这个，
+
+986
+00:50:01,160 --> 00:50:04,200
+but if you really want it to set some data as urgent,
+但如果你真的想把某些数据标记为紧急，
+
+987
+00:50:04,200 --> 00:50:06,830
+you could put some value here for that.
+你可以在这里设置一些值来实现。
+
+988
+00:50:06,830 --> 00:50:09,350
+But we are not going to talk about it any further.
+但我们不会再进一步讨论它。
+
+989
+00:50:09,350 --> 00:50:13,090
+And these bits are reserved in case you want to do anything in the future.
+这些位是保留的，以备将来你想做些什么。
+
+990
+00:50:13,090 --> 00:50:16,260
+But for now, they're always set to zero and nobody cares about them.
+但目前它们总是设置为零，没人关心它们。
+
+991
+00:50:16,260 --> 00:50:18,050
+So this is the entire header.
+所以这就是整个首部。
+
+992
+00:50:18,050 --> 00:50:21,050
+And after the header comes the bytes that you want to send,
+首部之后就是你要发送的字节，
+
+993
+00:50:21,050 --> 00:50:22,840
+the layer for payload.
+也就是负载层。
+
+994
+00:50:22,840 --> 00:50:25,420
+And that's the entire TCP header.
+这就是整个 TCP 首部。
+
+995
+00:50:26,680 --> 00:50:27,030
+Yep.
+没错。
+
+996
+00:50:27,030 --> 00:50:33,300
+Well, let's say that we are on physical.com,
+比方说我们在 physical.com 上，
+
+997
+00:50:33,300 --> 00:50:36,070
+and we have like a video call going away.
+我们正在进行视频通话。
+
+998
+00:50:36,070 --> 00:50:37,600
+That's a few people.
+有几个人。
+
+999
+00:50:41,080 --> 00:50:42,280
+Maybe we're low to the web.
+也许我们离网络很近。
+
+1000
+00:50:43,920 --> 00:50:47,080
+Well, it would be that the board is for it and what would be a definite name.
+嗯，那块板就是为此准备的，而且会有一个明确的名称。
+
+1001
+00:50:47,080 --> 00:50:48,350
+Yeah, the question was,
+对，问题是，
+
+1002
+00:50:48,350 --> 00:50:49,280
+how do you fill these in?
+这些该怎么填？
+
+1003
+00:50:49,280 --> 00:50:51,860
+It might make more sense once we talk about layer seven.
+等我们讲到第七层时，可能会更容易理解。
+
+1004
+00:50:51,860 --> 00:50:53,910
+But in almost all connections,
+但在几乎所有连接中，
+
+1005
+00:50:53,910 --> 00:50:56,050
+when you start them, this is a random number.
+当你发起连接时，这是一个随机数。
+
+1006
+00:50:56,050 --> 00:50:57,330
+This is a well-known number,
+这是一个众所周知的数字，
+
+1007
+00:50:57,330 --> 00:51:00,730
+depending on what layer seven service you're using.
+具体取决于你使用的是哪种第七层服务。
+
+1008
+00:51:00,730 --> 00:51:03,220
+But more about it when we talk about HTTP, probably.
+不过等我们讲到 HTTP 时，可能会详细说。
+
+1009
+00:51:05,000 --> 00:51:07,780
+For now, you just have to know that ports to the multiplexing.
+目前你只需要知道，端口负责多路复用。
+
+1010
+00:51:09,980 --> 00:51:11,970
+Okay, to finish up TCP,
+好，最后来收尾 TCP 这部分，
+
+1011
+00:51:11,970 --> 00:51:18,800
+we finished all the little eye crossing and T dotting or any other order of those to make
+我们完成了所有细节，比如点 i 和划 t，或者任何其他顺序，以使
+
+1012
+00:51:18,800 --> 00:51:20,380
+TCP a great protocol.
+让 TCP 成为一个伟大的协议。
+
+1013
+00:51:20,380 --> 00:51:23,290
+So it turns out, TCP, there are some flaws in it.
+所以事实证明，TCP 有一些缺陷。
+
+1014
+00:51:23,290 --> 00:51:24,320
+It's not perfect.
+它并不完美。
+
+1015
+00:51:24,320 --> 00:51:26,340
+But I think it's pretty elegant.
+但我认为它相当优雅。
+
+1016
+00:51:26,340 --> 00:51:30,280
+We were able to show you almost all of how it works with just two lectures,
+我们仅用两节课就几乎展示了它的全部工作原理，
+
+1017
+00:51:30,280 --> 00:51:31,720
+which is pretty impressive.
+这相当令人印象深刻。
+
+1018
+00:51:31,720 --> 00:51:33,680
+And it has stood the test of time.
+而且它经受住了时间的考验。
+
+1019
+00:51:33,680 --> 00:51:35,180
+It has been around for a long time.
+它已经存在很长时间了。
+
+1020
+00:51:35,180 --> 00:51:39,570
+And it is still basically the workhorse of all the internet.
+而且它基本上仍然是整个互联网的主力。
+
+1021
+00:51:39,570 --> 00:51:42,320
+So it's pretty impressive that it has worked for so long,
+所以它能运行这么久，实在令人惊叹，
+
+1022
+00:51:42,320 --> 00:51:44,670
+even as the internet has blown up.
+即便互联网已经爆炸式发展。
+
+1023
+00:51:44,670 --> 00:51:47,720
+So props to these two guys for actually inventing it.
+所以要向真正发明它的这两位致敬。
+
+1024
+00:51:47,720 --> 00:51:49,380
+One thought experiment,
+一个思想实验，
+
+1025
+00:51:49,380 --> 00:51:50,430
+maybe for the future,
+也许面向未来，
+
+1026
+00:51:50,430 --> 00:51:52,990
+is whether TCP will continue to be good,
+是 TCP 是否还会继续好用，
+
+1027
+00:51:52,990 --> 00:51:56,970
+even as the way that we use the internet changes.
+即便我们使用互联网的方式不断变化。
+
+1028
+00:51:56,970 --> 00:52:00,980
+So for example, like AI training is now a huge source of data that people send.
+比如，AI 训练现在是人们发送数据的一大来源。
+
+1029
+00:52:00,980 --> 00:52:03,450
+Video streaming is really big now.
+视频流媒体现在非常庞大。
+
+1030
+00:52:03,450 --> 00:52:06,330
+It's TCP really the best way to do video streaming.
+TCP 真的是进行视频流传输的最佳方式吗。
+
+1031
+00:52:06,330 --> 00:52:10,240
+So we'll actually see some alternate solutions to TCP a little bit later.
+所以我们稍后其实会看到一些替代 TCP 的解决方案。
+
+1032
+00:52:10,240 --> 00:52:12,200
+But still very impressive.
+但依然非常了不起。
+
+1033
+00:52:12,200 --> 00:52:17,680
+It's been the workhorse of the internet for a couple decades and will continue to be for a
+几十年来，它一直是互联网的主力军，而且还会继续
+
+1034
+00:52:17,680 --> 00:52:18,750
+very long time.
+很长一段时间。
+
+1035
+00:52:18,750 --> 00:52:22,740
+Something else that's interesting about TCP is that it has evolved.
+关于 TCP 另一个有趣的地方是，它一直在演进。
+
+1036
+00:52:22,740 --> 00:52:25,780
+So the initial design has changed over time.
+所以最初的设计随着时间发生了变化。
+
+1037
+00:52:25,780 --> 00:52:30,900
+One very big change that was made to make TCP better was to add congestion control.
+为了让 TCP 更好用，所做的一项重大改变就是加入拥塞控制。
+
+1038
+00:52:30,900 --> 00:52:32,970
+And we'll talk about that next.
+我们接下来就会讨论这个。
+
+1039
+00:52:32,970 --> 00:52:34,690
+It actually used to not be there.
+它其实以前并不存在。
+
+1040
+00:52:34,690 --> 00:52:36,260
+Now it is there.
+现在它已经有了。
+
+1041
+00:52:36,260 --> 00:52:38,760
+So TCP can be changed.
+所以 TCP 是可以改变的。
+
+1042
+00:52:38,760 --> 00:52:42,660
+And congestion control is an example of something that was added after the fact.
+拥塞控制就是后来补上的一个例子。
+
+1043
+00:52:42,660 --> 00:52:45,960
+And other improvements have been made over the years.
+多年来还进行了其他改进。
+
+1044
+00:52:45,960 --> 00:52:50,740
+How do you estimate that RTT timer to figure out when to resend packets?
+你如何估算 RTT 计时器，以判断何时重发数据包？
+
+1045
+00:52:50,740 --> 00:52:54,210
+Estimation algorithms for that have improved over the years.
+这方面的估计算法多年来不断改进。
+
+1046
+00:52:54,210 --> 00:52:55,880
+How do you pick sequence numbers?
+你如何选择序列号？
+
+1047
+00:52:55,880 --> 00:52:59,780
+It used to be zero, but then people changed it to random,
+过去它一直是零，但后来人们把它改成了随机值，
+
+1048
+00:52:59,780 --> 00:53:01,470
+to improve security.
+以提高安全性。
+
+1049
+00:53:01,470 --> 00:53:03,820
+So changes have happened over the years.
+所以多年来确实发生了很多变化。
+
+1050
+00:53:03,820 --> 00:53:07,530
+But a lot of the fundamentals were basically correct on the first try,
+但许多基本原理在第一次尝试时就基本正确，
+
+1051
+00:53:07,530 --> 00:53:08,890
+which is very impressive.
+这非常了不起。
+
+1052
+00:53:08,890 --> 00:53:12,200
+So windows, the byte stream abstraction,
+所以窗口、字节流抽象，
+
+1053
+00:53:12,200 --> 00:53:14,260
+they nailed all of this on the first try.
+他们第一次尝试就完美实现了所有这些。
+
+1054
+00:53:14,260 --> 00:53:15,720
+And as far as I can tell,
+据我所知，
+
+1055
+00:53:15,720 --> 00:53:18,790
+these two guys have won basically all of the awards you can think of.
+这两个人几乎赢得了你能想到的所有奖项。
+
+1056
+00:53:18,790 --> 00:53:19,780
+They have the Turing Award.
+他们获得了图灵奖。
+
+1057
+00:53:19,780 --> 00:53:23,360
+They have like honorary doctorates from like 20 different colleges.
+他们拥有大约 20 所不同大学的荣誉博士学位。
+
+1058
+00:53:23,360 --> 00:53:29,680
+So, yeah, I guess if you want all the different awards inventing TCP is a very good way to do it.
+所以，是的，我想如果你想获得所有这些不同的奖项，发明 TCP 是个非常好的办法。
+
+1059
+00:53:29,680 --> 00:53:34,480
+So that's it for implementing TCP unless you have any final questions.
+那么实现 TCP 就讲到这里，除非你们有最后的问题。
+
+1060
+00:53:37,890 --> 00:53:42,970
+Okay, can I steal a couple minutes to do the start of congestion control because it's kind of long.
+好的，我能占用几分钟开始讲拥塞控制吗？因为这部分有点长。
+
+1061
+00:53:46,410 --> 00:53:47,560
+Okay, I'm going to do that.
+好的，我来做。
+
+1062
+00:53:47,560 --> 00:53:48,640
+There are no objections.
+没有异议。
+
+1063
+00:53:48,640 --> 00:53:51,090
+If you want to go home and study for the midterm,
+如果你想回家准备期中考试，
+
+1064
+00:53:51,090 --> 00:53:52,970
+I will not be offended either.
+我也不会介意。
+
+1065
+00:53:52,970 --> 00:53:53,230
+Okay.
+好的。
+
+1066
+00:53:56,150 --> 00:53:58,090
+So, okay.
+那么，好吧。
+
+1067
+00:53:58,090 --> 00:54:03,890
+This part of lecture is the first of a two part lecture on congestion control.
+这部分讲座是关于拥塞控制的两部分讲座中的第一部分。
+
+1068
+00:54:03,890 --> 00:54:08,120
+So, earlier, we've already told you that this thing exists,
+之前我们已经告诉过你们这个东西的存在，
+
+1069
+00:54:08,120 --> 00:54:12,390
+but we'll now do a two lecture deep dive into how it's actually implemented.
+但现在我们将用两讲来深入探讨它实际上是如何实现的。
+
+1070
+00:54:14,550 --> 00:54:16,680
+I don't want this little arrow.
+我不想要这个小箭头。
+
+1071
+00:54:16,680 --> 00:54:18,110
+So, that's gone.
+所以，那个已经解决了。
+
+1072
+00:54:18,110 --> 00:54:24,030
+Okay, so the first part of the congestion control to part lecture is to first say,
+好的，那么拥塞控制这部分讲座的第一部分首先要说，
+
+1073
+00:54:24,030 --> 00:54:26,140
+why do we need congestion control?
+为什么我们需要拥塞控制？
+
+1074
+00:54:26,140 --> 00:54:27,780
+What happens if we don't have it?
+如果没有它会怎样？
+
+1075
+00:54:27,780 --> 00:54:29,610
+Why is this such a hard problem?
+为什么这是一个如此困难的问题？
+
+1076
+00:54:29,610 --> 00:54:32,070
+And what is the design space for solving it?
+以及解决这个问题的设计空间是什么？
+
+1077
+00:54:32,070 --> 00:54:35,030
+There is one solution that the modern internet uses,
+现代互联网使用了一种解决方案，
+
+1078
+00:54:35,030 --> 00:54:36,800
+but just like with TCP,
+但就像 TCP 一样，
+
+1079
+00:54:36,800 --> 00:54:38,700
+lots of other solutions exist,
+存在许多其他解决方案，
+
+1080
+00:54:38,700 --> 00:54:43,790
+so we'll take a look at the solution space and see other possible ways you could have
+所以我们将看看解决方案空间，并看看你还可以有哪些其他可能的方式
+
+1081
+00:54:43,790 --> 00:54:45,340
+answered this question.
+回答了这个问题。
+
+1082
+00:54:45,340 --> 00:54:50,110
+And then we will start thinking about how you actually implement the real solution that
+然后我们会开始思考如何真正实现 TCP 所采用的解决方案
+
+1083
+00:54:50,110 --> 00:54:53,870
+TCP uses by showing you how to react to congestion.
+并通过向你展示如何应对拥塞来讲解。
+
+1084
+00:54:53,870 --> 00:54:57,770
+So, that's the outline for this particular lecture,
+所以，这就是本次讲座的提纲，
+
+1085
+00:54:57,770 --> 00:55:03,310
+and then the second one will actually implement congestion control in all of this glory.
+然后第二讲将真正实现拥塞控制的全貌。
+
+1086
+00:55:03,310 --> 00:55:04,760
+It's honestly a very cool algorithm,
+说实话，这是一个非常酷的算法，
+
+1087
+00:55:04,760 --> 00:55:07,030
+so I hope you were excited.
+所以希望你们感到兴奋。
+
+1088
+00:55:07,030 --> 00:55:09,670
+So, before I can tell you about congestion control,
+所以，在我告诉你们拥塞控制之前，
+
+1089
+00:55:09,670 --> 00:55:11,930
+I should first tell you about congestion,
+我应该先告诉你们什么是拥塞，
+
+1090
+00:55:11,930 --> 00:55:13,780
+and this is kind of a reminder.
+这算是一个提醒。
+
+1091
+00:55:13,780 --> 00:55:17,530
+I think this slide is completely ripped from one of the earlier lectures,
+我觉得这张幻灯片完全是从之前某节课上照搬过来的，
+
+1092
+00:55:17,530 --> 00:55:20,630
+but remember that if two packets arrive at the same time,
+但请记住，如果两个数据包同时到达，
+
+1093
+00:55:20,630 --> 00:55:22,490
+the router cannot process both of them.
+路由器无法同时处理它们。
+
+1094
+00:55:22,490 --> 00:55:27,370
+So, we send one, and we put the other one in the queue of packets that needs to be
+所以，我们先发送一个，把另一个放入待处理的数据包队列中
+
+1095
+00:55:27,370 --> 00:55:31,530
+processed, and if the queue itself gets too full,
+如果队列本身变得过满，
+
+1096
+00:55:31,530 --> 00:55:33,820
+then we just have to start dropping packets.
+我们就不得不开始丢弃数据包。
+
+1097
+00:55:33,820 --> 00:55:39,050
+The router just doesn't have enough capacity to send all of the incoming data,
+路由器的容量不足以发送所有传入的数据，
+
+1098
+00:55:39,050 --> 00:55:40,510
+so the queue is full,
+因此队列满了，
+
+1099
+00:55:40,510 --> 00:55:42,630
+we just start dropping packets.
+我们就开始丢弃数据包。
+
+1100
+00:55:42,630 --> 00:55:44,810
+And that's something that could happen.
+这种情况是有可能发生的。
+
+1101
+00:55:44,810 --> 00:55:46,930
+And as a result of congestion,
+而由于拥塞，
+
+1102
+00:55:46,930 --> 00:55:48,110
+bad things happen.
+糟糕的事情就会发生。
+
+1103
+00:55:48,110 --> 00:55:50,720
+For example, your packet gets delayed.
+例如，你的数据包被延迟了。
+
+1104
+00:55:50,720 --> 00:55:52,090
+It should have arrived earlier,
+它本应更早到达，
+
+1105
+00:55:52,090 --> 00:55:54,070
+but it was stuck waiting in line,
+但却卡在队列里等待，
+
+1106
+00:55:54,070 --> 00:55:55,960
+or your packet gets dropped.
+或者你的数据包被丢弃了。
+
+1107
+00:55:55,960 --> 00:55:58,430
+Both of these are bad for performance.
+这两种情况都对性能不利。
+
+1108
+00:55:58,430 --> 00:56:00,010
+We don't want these to happen.
+我们不希望这些情况发生。
+
+1109
+00:56:01,150 --> 00:56:02,840
+So, congestion delays packets,
+所以，拥塞会延迟数据包，
+
+1110
+00:56:02,840 --> 00:56:04,190
+something we've talked about,
+这是我们之前讨论过的，
+
+1111
+00:56:04,190 --> 00:56:09,530
+and it turns out that congestion actually makes things really bad,
+事实证明，拥塞会让情况变得非常糟糕，
+
+1112
+00:56:09,530 --> 00:56:12,310
+even before you reach 100% load.
+甚至在你达到 100%负载之前就会如此。
+
+1113
+00:56:12,310 --> 00:56:18,490
+So, what this picture is trying to tell you is the x-axis is how much we're sending over
+所以，这张图想说明的是，横轴是我们通过网络发送的数据量
+
+1114
+00:56:18,490 --> 00:56:21,490
+the network, and the y-axis is packet delay.
+纵轴是数据包延迟。
+
+1115
+00:56:21,490 --> 00:56:23,660
+So, if you send nothing over the network,
+所以，如果你不通过网络发送任何数据，
+
+1116
+00:56:23,660 --> 00:56:24,970
+the delay is very low.
+延迟就非常低。
+
+1117
+00:56:24,970 --> 00:56:26,360
+It's basically zero.
+基本上为零。
+
+1118
+00:56:26,360 --> 00:56:30,430
+And something interesting is that as your load increases,
+有趣的是，随着负载增加，
+
+1119
+00:56:30,430 --> 00:56:34,270
+the waiting time actually increases exponentially.
+等待时间实际上会呈指数级增长。
+
+1120
+00:56:34,270 --> 00:56:36,730
+So, it starts slow, and then it blows up.
+所以，它一开始增长缓慢，然后就会急剧上升。
+
+1121
+00:56:36,730 --> 00:56:38,990
+And before you even reach 100%,
+甚至在达到 100%之前，
+
+1122
+00:56:38,990 --> 00:56:41,570
+this means that packets aren't being dropped yet.
+这意味着数据包还没有被丢弃。
+
+1123
+00:56:41,570 --> 00:56:45,150
+100% is presumably where you start dropping packets.
+100%大概就是开始丢包的地方。
+
+1124
+00:56:45,150 --> 00:56:47,460
+The delay is already extremely bad.
+延迟已经非常严重了。
+
+1125
+00:56:47,460 --> 00:56:49,140
+Everyone has to handle queues.
+每个设备都得处理队列。
+
+1126
+00:56:49,140 --> 00:56:50,310
+You have to wait in line,
+你得排队等待，
+
+1127
+00:56:50,310 --> 00:56:53,800
+and packets are going to show up a lot later.
+数据包会晚得多才到达。
+
+1128
+00:56:53,800 --> 00:56:56,340
+So, just because packets aren't getting dropped,
+所以，仅仅因为数据包没有被丢弃，
+
+1129
+00:56:56,340 --> 00:56:58,140
+doesn't mean they don't get delayed.
+并不意味着它们不会延迟。
+
+1130
+00:56:58,140 --> 00:57:01,670
+And in fact, if you try to get all the way up to 100%,
+事实上，如果你试图一路达到 100%，
+
+1131
+00:57:01,670 --> 00:57:03,800
+like just before packets get dropped,
+就像在数据包被丢弃之前那样，
+
+1132
+00:57:03,800 --> 00:57:05,690
+you've already caused very bad delay.
+你已经造成了非常严重的延迟。
+
+1133
+00:57:05,690 --> 00:57:07,400
+Your queues are super long,
+你的队列超长，
+
+1134
+00:57:07,400 --> 00:57:10,070
+everyone's waiting, your routers overloaded,
+大家都在等待，路由器过载，
+
+1135
+00:57:10,070 --> 00:57:11,720
+so we don't want them.
+所以我们不希望这样。
+
+1136
+00:57:11,720 --> 00:57:13,890
+But we also don't want to stay here,
+但我们也不想停留在这里，
+
+1137
+00:57:13,890 --> 00:57:15,050
+because if you stay here,
+因为如果你留在这里，
+
+1138
+00:57:15,050 --> 00:57:16,740
+you're sending no data at all.
+你根本不会发送任何数据。
+
+1139
+00:57:16,740 --> 00:57:19,340
+You're wasting a lot of available capacity.
+你在浪费大量可用容量。
+
+1140
+00:57:19,340 --> 00:57:21,910
+So, we have to find the happy medium,
+所以，我们必须找到折中点，
+
+1141
+00:57:21,910 --> 00:57:23,660
+where we're sending lots of data,
+在发送大量数据时，
+
+1142
+00:57:23,660 --> 00:57:26,160
+but we're not causing the delay to blow up.
+但不会让延迟激增。
+
+1143
+00:57:26,160 --> 00:57:29,830
+And that's something we have to figure out as we design congestion control.
+这是我们在设计拥塞控制时必须弄清楚的。
+
+1144
+00:57:32,250 --> 00:57:35,820
+So, a brief history of how congestion control came to be,
+那么，简要回顾一下拥塞控制的由来，
+
+1145
+00:57:35,820 --> 00:57:41,550
+and this history is going to be actually very useful to understand why the algorithm is
+而这段历史实际上会非常有助于理解为什么这个算法会是
+
+1146
+00:57:41,550 --> 00:57:42,750
+the way it is.
+现在这个样子。
+
+1147
+00:57:42,750 --> 00:57:44,260
+So, when we see the algorithm,
+所以，当我们看到这个算法时，
+
+1148
+00:57:44,260 --> 00:57:49,450
+it's actually pretty useful to understand why it became... it was implemented the way that
+其实很有助于理解它为什么会变成……为什么会以那种方式实现
+
+1149
+00:57:49,450 --> 00:57:52,490
+it was, and why we didn't do something maybe cleaner.
+以及为什么我们没有采用可能更简洁的方案。
+
+1150
+00:57:52,490 --> 00:57:56,910
+So, the reason why congestion control is implemented in the way you're about to see is
+那么，拥塞控制之所以会以你即将看到的方式实现，是因为
+
+1151
+00:57:56,910 --> 00:57:58,870
+because it wasn't there in the first place.
+因为一开始根本就没有这东西。
+
+1152
+00:57:58,870 --> 00:58:02,890
+When Kahn and Cerf, I think, were their names,
+我记得他们好像叫 Kahn 和 Cerf，
+
+1153
+00:58:02,890 --> 00:58:06,890
+invented TCP, they had not thought about congestion control.
+他们发明 TCP 时，并没有考虑拥塞控制。
+
+1154
+00:58:06,890 --> 00:58:09,320
+They just said, we have a reliable protocol,
+他们只是说，我们有了一个可靠的协议，
+
+1155
+00:58:09,320 --> 00:58:11,050
+it's great, we are done.
+很好，我们搞定了。
+
+1156
+00:58:11,050 --> 00:58:15,760
+And what happened was sending was only limited by flow control.
+结果就是，发送只受流量控制限制。
+
+1157
+00:58:15,760 --> 00:58:17,200
+Remember last time we said,
+还记得上次我们说过，
+
+1158
+00:58:17,200 --> 00:58:19,360
+there's two ways to slow down sending.
+减缓发送有两种方式。
+
+1159
+00:58:19,360 --> 00:58:20,930
+One is congestion control,
+一种是拥塞控制，
+
+1160
+00:58:20,930 --> 00:58:22,340
+which was invented later.
+这是后来才发明的。
+
+1161
+00:58:22,340 --> 00:58:26,840
+So, originally, the only way to slow down sending was flow control,
+所以，最初减慢发送速度的唯一方式就是流量控制，
+
+1162
+00:58:26,840 --> 00:58:29,900
+where you said, I only have space for five packets,
+也就是你说，我只有五个数据包的空间，
+
+1163
+00:58:29,900 --> 00:58:32,780
+slow down, don't send me any more than five packets.
+慢点，别给我发超过五个数据包。
+
+1164
+00:58:32,780 --> 00:58:36,310
+That was the only way you slow down sending.
+这是你减慢发送的唯一方式。
+
+1165
+00:58:36,310 --> 00:58:38,490
+And what that meant was that,
+这意味着，
+
+1166
+00:58:38,490 --> 00:58:40,860
+for example, if packets get dropped,
+比如，如果数据包被丢弃，
+
+1167
+00:58:40,860 --> 00:58:41,980
+you don't slow down.
+你不会减速。
+
+1168
+00:58:41,980 --> 00:58:46,030
+You just keep sending over and over and over at the same rate that you've always been
+你只是一遍又一遍地以一直以来的相同速率发送
+
+1169
+00:58:46,030 --> 00:58:48,890
+sending, because there was no other form of control.
+因为当时没有其他控制形式。
+
+1170
+00:58:48,890 --> 00:58:50,780
+It was just flow control,
+就只有流量控制，
+
+1171
+00:58:50,780 --> 00:58:53,620
+and besides that, go as fast as you possibly can,
+而且除此之外，还要尽可能快，
+
+1172
+00:58:53,620 --> 00:58:57,800
+and that's what original TCP did.
+这就是原始 TCP 的做法。
+
+1173
+00:58:57,800 --> 00:59:03,410
+Now, unfortunately, everyone going as fast as they possibly can is not a great approach,
+不幸的是，所有人都尽可能快并不是一个好方法，
+
+1174
+00:59:03,410 --> 00:59:06,430
+because if everyone is going as fast as they can,
+因为如果每个人都尽可能快，
+
+1175
+00:59:06,430 --> 00:59:10,630
+you're going to run very close or over this 100% load.
+你就会非常接近甚至超过 100%的负载。
+
+1176
+00:59:10,630 --> 00:59:13,260
+Nobody slowing down, it's like on the freeway,
+没人减速，就像在高速公路上，
+
+1177
+00:59:13,260 --> 00:59:15,690
+if everyone can go as fast as they possibly can,
+如果每个人都能尽可能快，
+
+1178
+00:59:15,690 --> 00:59:17,850
+everyone's going to go really fast.
+所有人都会开得非常快。
+
+1179
+00:59:17,850 --> 00:59:22,870
+And that led to something called congestion collapse happened in 1986,
+这导致了 1986 年发生的所谓拥塞崩溃，
+
+1180
+00:59:22,870 --> 00:59:26,070
+and what happened was there was this very critical link.
+当时的情况是有一条非常关键的链路。
+
+1181
+00:59:26,070 --> 00:59:30,850
+This is very old, so we're talking old days where there weren't a lot of links to begin
+这是很久以前的事了，我们说的是早期链路还不多的时候
+
+1182
+00:59:30,850 --> 00:59:35,650
+with, and there was this very important backbone link that just stopped working.
+当时有一条非常重要的骨干链路突然停止工作了。
+
+1183
+00:59:35,650 --> 00:59:39,100
+All the routers along it were too flooded with data,
+沿线所有路由器都被数据淹没，
+
+1184
+00:59:39,100 --> 00:59:41,160
+so they just all stopped working.
+于是它们全都停止工作了。
+
+1185
+00:59:41,160 --> 00:59:46,840
+So what actually happens then is the link is no longer working.
+所以实际发生的情况是，这条链路不再工作了。
+
+1186
+00:59:46,840 --> 00:59:48,130
+It's got super long cues,
+它出现了超长的队列，
+
+1187
+00:59:48,130 --> 00:59:49,530
+it's dropping packets.
+不断丢包。
+
+1188
+00:59:49,530 --> 00:59:53,150
+So what does everyone do in response to the queue being full?
+那么面对队列满了，大家会怎么做？
+
+1189
+00:59:53,150 --> 00:59:55,660
+They just keep sending as fast as they possibly can,
+他们只会尽可能快地继续发送，
+
+1190
+00:59:55,660 --> 00:59:57,860
+because that's what TCP says to do.
+因为 TCP 就是这么规定的。
+
+1191
+00:59:57,860 --> 00:59:59,530
+So the link itself is full,
+所以链路本身已经满了，
+
+1192
+00:59:59,530 --> 01:00:01,260
+packets are getting dropped,
+数据包正在被丢弃，
+
+1193
+01:00:01,260 --> 01:00:02,930
+and what do I do when a packet is dropped?
+那数据包被丢弃时我会怎么做？
+
+1194
+01:00:02,930 --> 01:00:05,880
+I just keep resending it over and over again,
+我就一遍又一遍地重新发送，
+
+1195
+01:00:05,880 --> 01:00:07,200
+causing more flooding,
+导致更多泛洪，
+
+1196
+01:00:07,200 --> 01:00:09,200
+and while those packets didn't get there either,
+而那些数据包也没能到达，
+
+1197
+01:00:09,200 --> 01:00:11,090
+so I keep flooding more and more and more,
+于是我就越来越多地泛洪，
+
+1198
+01:00:11,090 --> 01:00:13,470
+and that link was just completely toast.
+那条链路就彻底瘫痪了。
+
+1199
+01:00:13,470 --> 01:00:18,530
+And if we read the quote that the two inventors of congestion control wrote,
+如果我们读一读拥塞控制两位发明者写的那段话，
+
+1200
+01:00:18,530 --> 01:00:21,250
+they basically said this was a congestion collapse,
+他们基本上就是说，这是一种拥塞崩溃，
+
+1201
+01:00:21,250 --> 01:00:24,280
+and a link, actually here at UC Berkeley,
+还有一条链路，其实就在加州大学伯克利分校这里，
+
+1202
+01:00:24,280 --> 01:00:27,130
+that was separated by roughly 400 yards,
+两端相距大约 400 码，
+
+1203
+01:00:27,130 --> 01:00:28,550
+so like a five minute walk.
+大概步行五分钟。
+
+1204
+01:00:28,550 --> 01:00:32,140
+It went from 32,000 bytes per second,
+速度从每秒 32,000 字节，
+
+1205
+01:00:32,140 --> 01:00:33,910
+that was fast for 1986,
+这在 1986 年算是很快了，
+
+1206
+01:00:33,910 --> 01:00:36,790
+down to 40 bytes per second.
+降到了每秒 40 字节。
+
+1207
+01:00:36,790 --> 01:00:40,450
+So we went from 32,000 to 40.
+所以从 32,000 降到了 40。
+
+1208
+01:00:40,450 --> 01:00:43,640
+And these two were fascinated by why that happened,
+这两个人对出现这种情况的原因非常着迷，
+
+1209
+01:00:43,640 --> 01:00:45,200
+and they said in particular,
+他们特别提到，
+
+1210
+01:00:45,200 --> 01:00:48,150
+we wonder if TCP was misbehaving,
+我们想知道是不是 TCP 出了问题，
+
+1211
+01:00:48,150 --> 01:00:53,160
+or if it could be tuned to work better under abysmal network conditions,
+或者能否通过调整，让它在极其恶劣的网络条件下表现得更好，
+
+1212
+01:00:53,160 --> 01:00:54,730
+like the one where the link is full.
+比如链路已经满载的情况。
+
+1213
+01:00:54,730 --> 01:00:57,300
+And the answer to both these questions was,
+而这两个问题的答案都是，
+
+1214
+01:00:57,300 --> 01:01:00,430
+yes, so that's where congestion control comes from.
+是的，所以这就是拥塞控制的由来。
+
+1215
+01:01:00,430 --> 01:01:01,840
+This link got flooded,
+这条链路被泛洪了，
+
+1216
+01:01:01,840 --> 01:01:04,400
+everyone kept sending at the same fast rate,
+每个人都以同样高的速率持续发送，
+
+1217
+01:01:04,400 --> 01:01:06,330
+and these two had to come up with a fix.
+于是这两个人必须想出一个解决办法。
+
+1218
+01:01:08,390 --> 01:01:14,640
+So this is not a clean state problem, which you have flooded.
+所以这不是一个链路状态问题，而是你把它泛洪了。
+
+1219
+01:01:14,640 --> 01:01:17,110
+Yeah, the question was,
+对，问题是，
+
+1220
+01:01:17,110 --> 01:01:20,160
+is the word flooding here related to link state at all?
+这里的“泛洪”到底和链路状态有没有关系？
+
+1221
+01:01:20,160 --> 01:01:23,590
+It's not, we're just saying that the network itself has too many packets.
+不是，我们只是说网络本身的数据包太多了。
+
+1222
+01:01:25,130 --> 01:01:26,260
+Did they use link state?
+他们用的是链路状态吗？
+
+1223
+01:01:26,260 --> 01:01:26,710
+I don't know.
+我不知道。
+
+1224
+01:01:27,870 --> 01:01:29,810
+The important thing is just that the network is flooded.
+关键是网络已经泛洪了。
+
+1225
+01:01:32,290 --> 01:01:33,990
+So how do they solve it?
+那他们怎么解决？
+
+1226
+01:01:33,990 --> 01:01:36,100
+We have these two people, carols and Jacobson.
+我们有这两个人，卡罗尔斯和雅各布森。
+
+1227
+01:01:36,100 --> 01:01:37,110
+There's their names.
+这是他们的名字。
+
+1228
+01:01:37,110 --> 01:01:38,400
+There are their names again.
+他们的名字又出现了。
+
+1229
+01:01:38,400 --> 01:01:39,380
+They were here at Berkeley.
+他们当时在伯克利。
+
+1230
+01:01:39,380 --> 01:01:41,910
+They were working on an operating system.
+他们在开发一个操作系统。
+
+1231
+01:01:41,910 --> 01:01:47,140
+And remember, we said that TCP is implemented in your operating system.
+记住，我们说过 TCP 是在你的操作系统中实现的。
+
+1232
+01:01:47,140 --> 01:01:55,130
+The reason why your computer can connect to the internet is because it has code that runs TCP, and it's on your computer.
+你的电脑之所以能连接互联网，是因为它有运行 TCP 的代码，而且就在你的电脑上。
+
+1233
+01:01:55,130 --> 01:01:58,430
+So because these two were working on an operating system,
+所以，因为这两个人是在操作系统上工作的，
+
+1234
+01:01:58,430 --> 01:02:01,240
+that meant they had access to the TCP code.
+这意味着他们能够接触到 TCP 代码。
+
+1235
+01:02:01,240 --> 01:02:03,950
+So when they noticed the congestion collapse,
+所以当他们注意到拥塞崩溃时，
+
+1236
+01:02:03,950 --> 01:02:06,370
+they just went into the operating system,
+他们就直接进入操作系统，
+
+1237
+01:02:06,370 --> 01:02:10,220
+added a couple of fixes in the code of TCP itself,
+在 TCP 本身的代码里添加了几个修复，
+
+1238
+01:02:10,220 --> 01:02:13,430
+and turns out what they did worked pretty well.
+结果发现他们的做法效果很好。
+
+1239
+01:02:13,430 --> 01:02:14,740
+And it's what we'll seek.
+这就是我们将要探讨的。
+
+1240
+01:02:14,740 --> 01:02:15,780
+And because it worked,
+而正因为这招奏效了，
+
+1241
+01:02:15,780 --> 01:02:18,040
+everyone was like, well, that works.
+大家都觉得，嗯，这办法行得通。
+
+1242
+01:02:18,040 --> 01:02:21,180
+So we're going to add it to our operating system as well.
+所以我们也要把它加到操作系统里。
+
+1243
+01:02:21,180 --> 01:02:26,860
+So very quickly, everyone added the fix and the canonical implementation of TCP,
+于是很快，所有人都加上了这个修复，以及 TCP 的标准实现，
+
+1244
+01:02:26,860 --> 01:02:28,910
+the one that all of our computers have,
+也就是我们所有电脑里都有的那个实现，
+
+1245
+01:02:28,910 --> 01:02:32,760
+they all basically have a copy of the code that these two guys wrote.
+基本上都有一份这两个人写的代码。
+
+1246
+01:02:32,760 --> 01:02:35,340
+So that's how congestion control was implemented.
+拥塞控制就是这么实现的。
+
+1247
+01:02:35,340 --> 01:02:39,350
+It was a fix in response to this problem that happened all of a sudden.
+它是针对这个突然出现的问题所做的修复。
+
+1248
+01:02:39,350 --> 01:02:41,250
+It wasn't there in the beginning.
+一开始并没有这个东西。
+
+1249
+01:02:41,250 --> 01:02:43,280
+We threw it in there at the end,
+我们最后才把它塞进去，
+
+1250
+01:02:43,280 --> 01:02:45,440
+or after TCP was finished,
+或者说是在 TCP 完成之后才加上的，
+
+1251
+01:02:45,440 --> 01:02:48,150
+to make it better and fix this problem.
+为了改进并解决这个问题。
+
+1252
+01:02:48,150 --> 01:02:51,860
+And that is actually going to have a big impact on the design.
+而这实际上会对设计产生重大影响。
+
+1253
+01:02:51,860 --> 01:02:53,680
+It's not something we made from scratch.
+这不是我们从零开始做的东西。
+
+1254
+01:02:53,680 --> 01:02:56,160
+It's something we tossed in at the end.
+这是我们最后随手加进去的。
+
+1255
+01:02:56,160 --> 01:02:58,430
+And so it's an ad hoc patch,
+所以这是一个临时补丁，
+
+1256
+01:02:58,430 --> 01:02:59,930
+not in the original design.
+不在原始设计中。
+
+1257
+01:02:59,930 --> 01:03:01,960
+And we put it in the routers.
+我们把它放进了路由器里。
+
+1258
+01:03:01,960 --> 01:03:02,930
+Not the routers.
+不是路由器。
+
+1259
+01:03:02,930 --> 01:03:04,910
+We put it in the operating system,
+我们把它放进了操作系统里，
+
+1260
+01:03:04,910 --> 01:03:08,390
+possibly just because they had access to the operating system.
+可能只是因为他们能访问操作系统。
+
+1261
+01:03:08,390 --> 01:03:10,490
+If they had access to routers,
+如果他们能访问路由器，
+
+1262
+01:03:10,490 --> 01:03:11,970
+the solution might be different.
+解决方案可能会不同。
+
+1263
+01:03:11,970 --> 01:03:13,940
+But that's what they had access to.
+但他们当时能用的就是这些。
+
+1264
+01:03:13,940 --> 01:03:17,170
+That's why the solution will live in the code for TCP.
+所以解决方案将存在于 TCP 的代码中。
+
+1265
+01:03:18,750 --> 01:03:20,130
+So fast forward to today,
+快进到今天，
+
+1266
+01:03:20,130 --> 01:03:23,440
+how well was this fix in terms of succeeding?
+这个修复在成功方面效果如何？
+
+1267
+01:03:23,440 --> 01:03:24,600
+It worked pretty well.
+效果相当好。
+
+1268
+01:03:24,600 --> 01:03:31,240
+So since then, there have been fixes and the congestion control algorithm has been improved.
+从那以后，有过一些修复，拥塞控制算法也得到了改进。
+
+1269
+01:03:31,240 --> 01:03:34,680
+But most of the original ideals are actually still there.
+但最初的很多理念其实仍然保留着。
+
+1270
+01:03:34,680 --> 01:03:37,570
+And since then, we haven't really had any congestion collapses.
+从那以后，我们基本上没有再发生过拥塞崩溃。
+
+1271
+01:03:37,570 --> 01:03:41,430
+So it seems like what they've done is pretty effective.
+所以看起来他们所做的相当有效。
+
+1272
+01:03:41,430 --> 01:03:45,090
+So that's your little history story of how congestion control came to be.
+这就是拥塞控制如何产生的简短历史故事。
+
+1273
+01:03:49,560 --> 01:03:55,160
+Okay, now that we know where congestion control came from and why it was implemented,
+好，现在我们知道拥塞控制从何而来以及为什么要实施它，
+
+1274
+01:03:55,160 --> 01:03:57,560
+let's talk about why this is such a hard problem.
+让我们讨论一下为什么这是一个如此困难的问题。
+
+1275
+01:03:57,560 --> 01:04:02,860
+So here are some examples to show you why congestion control is hard.
+这里有一些例子来说明为什么拥塞控制很难。
+
+1276
+01:04:02,860 --> 01:04:05,680
+So let's say that we have two flows,
+假设我们有两个流，
+
+1277
+01:04:05,680 --> 01:04:10,820
+A sending data to C, and A also wants to send data to F.
+A 向 C 发送数据，A 也想向 F 发送数据。
+
+1278
+01:04:10,820 --> 01:04:16,220
+So that means that some links are shared and it's kind of like painting little nits,
+这意味着有些链路是共享的，有点像在画小点，
+
+1279
+01:04:16,220 --> 01:04:19,220
+but let's pretend like the numbers are bandwidths.
+但让我们假设这些数字是带宽。
+
+1280
+01:04:19,220 --> 01:04:22,450
+And let's just ignore the bandwidths of these links with no number.
+我们先忽略这些没有数字的链路的带宽。
+
+1281
+01:04:22,450 --> 01:04:23,680
+We'll just pretend they're infinite.
+我们姑且假定它们是无限的。
+
+1282
+01:04:23,680 --> 01:04:26,390
+This is just, for example, people.
+这只是举例，比如人。
+
+1283
+01:04:26,390 --> 01:04:29,560
+So let's say A wants to send data to C,
+假设 A 想向 C 发送数据，
+
+1284
+01:04:29,560 --> 01:04:32,320
+and A also wants to send data to F.
+A 也想向 F 发送数据。
+
+1285
+01:04:32,320 --> 01:04:34,510
+So we, yes, the masterminds,
+所以我们，没错，这些幕后主脑，
+
+1286
+01:04:34,510 --> 01:04:40,190
+we can look at this whole picture and try to come up with the optimal rate at which A sends data.
+可以纵观全局，尝试得出 A 发送数据的最佳速率。
+
+1287
+01:04:40,190 --> 01:04:42,550
+So if I look at this path in gold,
+如果看这条金色路径，
+
+1288
+01:04:42,550 --> 01:04:44,630
+it seems like the bottleneck is two.
+瓶颈似乎是 2。
+
+1289
+01:04:44,630 --> 01:04:48,640
+So A should send data at rate two gigabits per second.
+所以 A 应以每秒 2 吉比特的速率发送数据。
+
+1290
+01:04:48,640 --> 01:04:51,510
+And this path on pink has a bottleneck of 10.
+这条粉色路径的瓶颈是 10。
+
+1291
+01:04:51,510 --> 01:04:54,550
+So let's send data at 10 gigabits per second.
+所以我们以每秒 10 吉比特的速度发送数据。
+
+1292
+01:04:54,550 --> 01:04:56,640
+So us, as the masterminds,
+作为策划者，
+
+1293
+01:04:56,640 --> 01:04:59,290
+we can see that 10 and 2 are the correct numbers.
+我们可以看出 10 和 2 是正确的数字。
+
+1294
+01:04:59,290 --> 01:05:03,030
+But A, how does A know that these are the correct numbers?
+但是 A，A 怎么知道这些是正确的数字？
+
+1295
+01:05:03,030 --> 01:05:05,030
+Because A is the one sending out data.
+因为 A 是发送数据的一方。
+
+1296
+01:05:05,030 --> 01:05:07,820
+How does A know that 10 and 2 are the correct numbers?
+A 怎么知道 10 和 2 是正确的数字？
+
+1297
+01:05:07,820 --> 01:05:09,010
+It's not so clear.
+这并不太清楚。
+
+1298
+01:05:09,010 --> 01:05:12,560
+And the number is actually different depending on who you're sending data to.
+而且这个数字实际上取决于你把数据发送给谁。
+
+1299
+01:05:13,880 --> 01:05:15,200
+But it gets worse.
+但情况更糟。
+
+1300
+01:05:15,200 --> 01:05:19,070
+Here's an example where I'm sending data to E in both cases,
+这里有个例子，在两种情况下我都把数据发送给 E，
+
+1301
+01:05:19,070 --> 01:05:22,070
+but it depends on which path the packet takes.
+但这取决于数据包走哪条路径。
+
+1302
+01:05:22,070 --> 01:05:24,530
+If the packet takes this path up top,
+如果数据包走上面这条路径，
+
+1303
+01:05:24,530 --> 01:05:27,010
+we can see that the bottleneck is one.
+我们可以看到瓶颈是 1。
+
+1304
+01:05:27,010 --> 01:05:28,950
+But if we take the path down here,
+但如果走下面这条路径，
+
+1305
+01:05:28,950 --> 01:05:30,360
+the bottleneck is 10.
+瓶颈就是 10。
+
+1306
+01:05:30,360 --> 01:05:32,120
+And again, if you're A,
+而且，如果你是 A，
+
+1307
+01:05:32,120 --> 01:05:36,680
+how do you know if you're supposed to send that one, or 10, or something in between?
+你怎么知道该发那个 1，还是 10，或者两者之间的某个值？
+
+1308
+01:05:36,680 --> 01:05:38,860
+You don't have a picture of this network.
+你并没有这张网络的全局图。
+
+1309
+01:05:38,860 --> 01:05:42,200
+You don't know exactly what path your packet is taking.
+你并不知道自己的数据包具体走的是哪条路径。
+
+1310
+01:05:42,200 --> 01:05:43,860
+So it's not really clear,
+所以情况并不清楚，
+
+1311
+01:05:43,860 --> 01:05:47,640
+do you use 1, do you use 10, or something else?
+你是用 1、用 10，还是别的什么？
+
+1312
+01:05:47,640 --> 01:05:50,840
+Another challenge of congestion control.
+拥塞控制的另一个挑战。
+
+1313
+01:05:50,840 --> 01:05:54,980
+And it gets worse, because what if you're not the only one sending packets?
+更糟的是，如果发送数据包的不止你一个呢？
+
+1314
+01:05:54,980 --> 01:05:57,210
+What if A is sending packets to F,
+如果 A 正在向 F 发送数据包，
+
+1315
+01:05:57,210 --> 01:05:59,530
+and B is sending packets to E,
+而 B 正在向 E 发送数据包，
+
+1316
+01:05:59,530 --> 01:06:02,180
+and they just so happen to share certain links?
+而且它们恰好共享某些链路呢？
+
+1317
+01:06:02,180 --> 01:06:08,940
+For example, this link right here between R1 and R2 is shared between these two connections.
+比如，R1 和 R2 之间的这条链路就由这两个连接共享。
+
+1318
+01:06:08,940 --> 01:06:10,340
+So if we want to be fair,
+所以，如果我们想做到公平，
+
+1319
+01:06:10,340 --> 01:06:14,230
+we might say that A, you can send 1 gigabit per second,
+我们可以说，A 每秒可以发送 1 吉比特，
+
+1320
+01:06:14,230 --> 01:06:16,720
+and B, you can send 2 gigabits per second.
+B 每秒可以发送 2 吉比特。
+
+1321
+01:06:16,720 --> 01:06:18,900
+So that's one possible answer.
+所以这是一种可能的答案。
+
+1322
+01:06:18,900 --> 01:06:23,160
+Maybe another answer is that maybe A gets more, maybe B gets less.
+也许另一个答案是 A 分得多一些，B 分得少一些。
+
+1323
+01:06:23,160 --> 01:06:25,490
+How do they both know that the answer is one?
+他们怎么都知道答案是 1？
+
+1324
+01:06:25,490 --> 01:06:28,300
+How do they know that someone else is sending data along that link?
+他们怎么知道有人正沿着那条链路发送数据？
+
+1325
+01:06:28,300 --> 01:06:30,680
+How do they know that one is the answer?
+他们怎么知道 1 就是答案？
+
+1326
+01:06:30,680 --> 01:06:34,680
+Again, we're starting to feel why this is such a hard problem to solve.
+我们再次开始感受到为什么这是一个如此难以解决的问题。
+
+1327
+01:06:36,380 --> 01:06:37,850
+Now, what if someone else joins?
+现在，如果另一个人加入呢？
+
+1328
+01:06:37,850 --> 01:06:40,620
+What if D says I want to send data to D,
+如果 D 说我想把数据发送给 D，
+
+1329
+01:06:40,620 --> 01:06:43,370
+so G is sending data to D?
+所以 G 正在把数据发送给 D？
+
+1330
+01:06:43,370 --> 01:06:46,140
+Well, now it's kind of not clear what to do,
+嗯，现在有点不清楚该怎么做，
+
+1331
+01:06:46,140 --> 01:06:51,580
+because B to E was already using 1 gigabit of capacity.
+因为 B 到 E 已经占用了 1 吉比特带宽。
+
+1332
+01:06:51,580 --> 01:06:58,660
+So here, B to E was using all 1 gigabit per second of capacity on this link.
+这里，B 到 E 占满了这条链路每秒 1 吉比特的容量。
+
+1333
+01:06:58,660 --> 01:07:00,280
+If someone else joins,
+如果其他人加入，
+
+1334
+01:07:00,280 --> 01:07:02,080
+now we have to tell B to slow down.
+现在我们必须让 B 减速。
+
+1335
+01:07:02,080 --> 01:07:05,340
+It has to say, well, you can't send that one anymore.
+它得说，好了，你不能再发那个了。
+
+1336
+01:07:05,340 --> 01:07:07,160
+You have to send that 0.5,
+你得发那个 0.5，
+
+1337
+01:07:07,160 --> 01:07:10,210
+so that we can give 0.5 to this flow in blue.
+这样我们才能把 0.5 给这个蓝色的流。
+
+1338
+01:07:10,210 --> 01:07:14,680
+So somehow, someone else joining causes B to slow down.
+所以不知怎么，其他人加入会导致 B 减速。
+
+1339
+01:07:14,680 --> 01:07:16,360
+How does B know to slow down?
+B 怎么知道要减速？
+
+1340
+01:07:16,360 --> 01:07:17,100
+It's not clear.
+这还不清楚。
+
+1341
+01:07:17,100 --> 01:07:21,170
+And even worse, if B slows down to 0.5,
+更糟的是，如果 B 减速到 0.5，
+
+1342
+01:07:21,170 --> 01:07:23,760
+well, what about this link with Cost 2?
+那么这个成本为 2 的链路呢？
+
+1343
+01:07:23,760 --> 01:07:26,020
+Could A to F now speed up?
+那么 A 到 F 能不能加速？
+
+1344
+01:07:26,020 --> 01:07:28,510
+Because B is only using 0.5 here,
+因为 B 在这里只用了 0.5，
+
+1345
+01:07:28,510 --> 01:07:31,970
+so maybe A should speed up to 1.5?
+所以也许 A 应该加速到 1.5？
+
+1346
+01:07:31,970 --> 01:07:34,530
+So we have all these different connections,
+所以我们有所有这些不同的连接，
+
+1347
+01:07:34,530 --> 01:07:39,620
+and this connection in blue and this connection in gold have no links in common,
+这个蓝色的连接和这个金色的连接没有共同的链路，
+
+1348
+01:07:39,620 --> 01:07:44,300
+and yet adding the blue flow actually affected the gold flow.
+然而添加蓝色流量实际上影响了金色流量。
+
+1349
+01:07:44,300 --> 01:07:47,580
+So blue caused pink to slow down,
+所以蓝色导致粉色减速，
+
+1350
+01:07:47,580 --> 01:07:50,730
+and then pink slowing down caused gold to speed up.
+然后粉色减速导致金色加速。
+
+1351
+01:07:50,730 --> 01:07:53,750
+And now we have this 0.5 and 1.5 balance.
+现在我们得到了这种 0.5 和 1.5 的平衡。
+
+1352
+01:07:53,750 --> 01:07:56,780
+So again, we haven't solved any of these problems yet.
+所以再说一遍，我们还没有解决这些问题中的任何一个。
+
+1353
+01:07:56,780 --> 01:08:01,440
+We're just trying to get across that congestion control is a hard problem to fix.
+我们只是想说明，拥塞控制是一个很难解决的问题。
+
+1354
+01:08:01,440 --> 01:08:08,600
+And even when we have this global picture of the entire network and all the flows on the
+而且，即使我们掌握了整个网络以及网络上所有流的全局图景
+
+1355
+01:08:08,600 --> 01:08:12,600
+network, we are having kind of a hard time figuring out what the optimal rates are.
+我们也还是很难弄清楚最优速率是多少。
+
+1356
+01:08:12,600 --> 01:08:17,020
+So this is the problem that the designers were faced with and had to solve.
+所以这就是设计者们面临并必须解决的问题。
+
+1357
+01:08:25,060 --> 01:08:28,960
+The question was, do routers have the same bandwidth?
+问题是：路由器有相同的带宽吗？
+
+1358
+01:08:28,960 --> 01:08:31,010
+Bandwidth is something associated with the link.
+带宽是与链路相关联的。
+
+1359
+01:08:31,010 --> 01:08:32,730
+When we talked about link properties,
+当我们谈论链路属性时，
+
+1360
+01:08:32,730 --> 01:08:35,560
+bandwidth is associated with links, not the routers.
+带宽是与链路相关联的，而不是路由器。
+
+1361
+01:08:37,400 --> 01:08:41,340
+The question was router processing capacity, at least for this slide,
+问题是路由器的处理能力，至少在这张幻灯片里，
+
+1362
+01:08:41,340 --> 01:08:42,770
+we're assuming it's infinite.
+我们假设它是无限的。
+
+1363
+01:08:42,770 --> 01:08:45,350
+Routers could have finite processing capacity,
+路由器可能只有有限的处理能力，
+
+1364
+01:08:45,350 --> 01:08:46,880
+but not thinking about that here.
+但这里不考虑这一点。
+
+1365
+01:08:49,840 --> 01:08:52,930
+So to summarize why congestion control is so hard,
+总结一下为什么拥塞控制这么难，
+
+1366
+01:08:52,930 --> 01:08:55,950
+we already saw that if you're sending data,
+我们已经看到，如果要发送数据，
+
+1367
+01:08:55,950 --> 01:08:58,780
+and you want to find the correct rate to send data,
+并且想找到合适的数据发送速率，
+
+1368
+01:08:58,780 --> 01:09:01,640
+that depends on where you're sending data to.
+这取决于你把数据发送到哪里。
+
+1369
+01:09:01,640 --> 01:09:04,450
+What path you take to that destination,
+你到那个目的地走哪条路径，
+
+1370
+01:09:04,450 --> 01:09:06,750
+who else is using links on that path,
+还有谁在使用那条路径上的链路，
+
+1371
+01:09:06,750 --> 01:09:09,940
+who else is using links with those connections,
+还有谁在使用具有这些连接的链路，
+
+1372
+01:09:09,940 --> 01:09:11,500
+and so on and so forth.
+等等。
+
+1373
+01:09:11,500 --> 01:09:16,520
+So it's a problem that has all these different dependencies for you to find the optimal number.
+所以这个问题有着各种不同的依赖关系，需要你找出最优数值。
+
+1374
+01:09:16,520 --> 01:09:19,260
+And the second problem is that it's a global problem.
+第二个问题是，它是一个全局问题。
+
+1375
+01:09:19,260 --> 01:09:21,830
+So if you want the truly best answer,
+因此，如果你想得到真正的最佳答案，
+
+1376
+01:09:21,830 --> 01:09:26,720
+for example, you want to derive that .5 and 1.5 are the best numbers,
+比如，你想推导出 0.5 和 1.5 是最佳数值，
+
+1377
+01:09:26,720 --> 01:09:29,100
+you need a global view of the network,
+你需要对网络有全局视角，
+
+1378
+01:09:29,100 --> 01:09:30,760
+and all of its connections,
+以及它的所有连接，
+
+1379
+01:09:30,760 --> 01:09:32,230
+just like we did.
+就像我们刚才做的那样。
+
+1380
+01:09:32,230 --> 01:09:34,520
+So solving this without a global view,
+所以，在没有全局视角的情况下解决这个问题，
+
+1381
+01:09:34,520 --> 01:09:36,520
+which is the situation real-world hosts face,
+这正是现实中的主机所面临的情况，
+
+1382
+01:09:36,520 --> 01:09:38,650
+is another challenge we have to solve.
+是我们必须解决的另一个挑战。
+
+1383
+01:09:38,650 --> 01:09:40,940
+It's a very interdependent problem.
+这是一个相互依赖性很强的问题。
+
+1384
+01:09:40,940 --> 01:09:43,340
+There's no way for you to solve it by yourself,
+你根本没法独自解决它，
+
+1385
+01:09:43,340 --> 01:09:45,790
+because it depends on what everyone else is doing,
+因为这取决于其他所有人都在做什么，
+
+1386
+01:09:45,790 --> 01:09:49,050
+and yet you have to solve it without a global view.
+可你又必须在没有全局视角的情况下解决它。
+
+1387
+01:09:49,050 --> 01:09:54,310
+So hopefully we scared you into believing that this is a pretty tricky problem to solve,
+所以希望我们已经把你吓到，让你相信这是一个相当棘手的问题，
+
+1388
+01:09:54,310 --> 01:09:55,820
+but we will solve it.
+但我们会解决它的。
+
+1389
+01:09:55,820 --> 01:09:57,820
+We have to solve it, so we will.
+我们必须解决它，所以一定会解决。
+
+1390
+01:10:00,640 --> 01:10:07,210
+So it turns out there are actually some analogs to this problem that exist in other fields of computer science.
+事实证明，这个问题在其他计算机科学领域其实也有一些类似的情况。
+
+1391
+01:10:07,210 --> 01:10:09,450
+So we didn't really have to start from scratch,
+所以我们其实不必完全从头开始，
+
+1392
+01:10:09,450 --> 01:10:12,520
+although there are some unique challenges to congestion control.
+尽管拥塞控制有一些独特的挑战。
+
+1393
+01:10:12,520 --> 01:10:16,330
+So if you have ever taken a data-based class,
+所以如果你上过数据相关的课程，
+
+1394
+01:10:16,330 --> 01:10:18,340
+maybe an operating systems class,
+也许是操作系统课，
+
+1395
+01:10:18,340 --> 01:10:22,800
+you've probably seen resource allocation problems.
+你可能见过资源分配问题。
+
+1396
+01:10:22,800 --> 01:10:27,690
+These are problems where we have a limited amount of things, whatever that thing is,
+这类问题中，我们拥有有限数量的资源，无论那是什么东西，
+
+1397
+01:10:27,690 --> 01:10:32,320
+and we have to distribute that thing among lots of people who want it in a way that seems
+我们必须把这种资源分配给许多想要它的人，以一种看起来
+
+1398
+01:10:32,320 --> 01:10:36,060
+fair, or a way that makes everyone happy, whatever that means.
+公平的方式，或者让每个人都满意的方式，不管那意味着什么。
+
+1399
+01:10:36,060 --> 01:10:40,490
+So for example, if you've taken an operating systems class,
+举个例子，如果你上过操作系统课，
+
+1400
+01:10:40,490 --> 01:10:43,000
+your CPU has limited cycles,
+你的 CPU 周期是有限的，
+
+1401
+01:10:43,000 --> 01:10:47,430
+and yet you have all these different programs competing for CPU time.
+然而你却有这么多不同的程序在争抢 CPU 时间。
+
+1402
+01:10:47,430 --> 01:10:51,300
+So your CPU has to decide how much time do I give to this program,
+所以你的 CPU 必须决定：我给这个程序多少时间，
+
+1403
+01:10:51,300 --> 01:10:53,170
+how much time do I give to this program,
+我给这个程序多少时间，
+
+1404
+01:10:53,170 --> 01:10:55,180
+how do I make sure that everyone's happy,
+我如何确保大家都满意，
+
+1405
+01:10:55,180 --> 01:10:58,900
+that's something you might do in an operating systems course.
+这可能是你在操作系统课程里会做的事。
+
+1406
+01:10:58,900 --> 01:11:01,850
+Or maybe like a database course you have to figure out,
+或者像数据库课程里，你必须弄清楚，
+
+1407
+01:11:01,850 --> 01:11:03,570
+there's a limited amount of memory,
+内存是有限的，
+
+1408
+01:11:03,570 --> 01:11:08,220
+how do I give enough memory to this process, this process, and this process,
+我如何给这个进程、这个进程和这个进程分配足够的内存，
+
+1409
+01:11:08,220 --> 01:11:10,100
+how do I make everyone happy.
+我如何让大家都满意。
+
+1410
+01:11:10,100 --> 01:11:14,980
+So giving limited resources out to everyone is a resource allocation problem,
+所以把有限的资源分配给所有人是一个资源分配问题，
+
+1411
+01:11:14,980 --> 01:11:20,280
+and congestion control is just one example of a resource allocation problem.
+而拥塞控制只是资源分配问题的一个例子。
+
+1412
+01:11:20,280 --> 01:11:21,640
+Bandwidth is limited,
+带宽是有限的，
+
+1413
+01:11:21,640 --> 01:11:23,120
+everyone wants bandwidth,
+每个人都想要带宽，
+
+1414
+01:11:23,120 --> 01:11:26,300
+how do we dish it out in a way that makes everyone happy.
+我们如何分配才能让大家都满意。
+
+1415
+01:11:26,300 --> 01:11:29,780
+But unlike problems like CPU scheduling,
+但与 CPU 调度等问题不同，
+
+1416
+01:11:29,780 --> 01:11:34,200
+congestion control is even harder because of the things we've talked about.
+由于我们之前讨论过的那些因素，拥塞控制甚至更难。
+
+1417
+01:11:34,200 --> 01:11:38,050
+A change in one place can affect everyone else,
+一个地方的变化会影响其他所有人，
+
+1418
+01:11:38,050 --> 01:11:40,880
+that's something that's not quite true in CPU scheduling.
+这在 CPU 调度中并不完全成立。
+
+1419
+01:11:40,880 --> 01:11:43,030
+The topology is changing,
+拓扑结构在不断变化，
+
+1420
+01:11:43,030 --> 01:11:46,300
+that's something that's not entirely true in CPU scheduling.
+这在 CPU 调度中也并非完全如此。
+
+1421
+01:11:46,300 --> 01:11:48,020
+Things are always changing,
+情况总在变化，
+
+1422
+01:11:48,020 --> 01:11:52,640
+the connections are starting and ending at totally unexpected times.
+连接的建立和断开总是发生在完全意想不到的时刻。
+
+1423
+01:11:52,640 --> 01:11:55,230
+And again, there's no global view,
+而且同样，没有全局视角，
+
+1424
+01:11:55,230 --> 01:11:56,980
+that's probably the biggest difference.
+这大概就是最大的区别。
+
+1425
+01:11:56,980 --> 01:12:01,780
+If you're the CPU, you know exactly what programs are running on the computer.
+如果你是 CPU，你会清楚知道电脑上运行着哪些程序。
+
+1426
+01:12:01,780 --> 01:12:05,530
+But here, you don't know what connections exist on the network.
+但在这里，你不知道网络上存在哪些连接。
+
+1427
+01:12:05,530 --> 01:12:07,520
+You don't even know what the network looks like,
+你甚至不知道网络长什么样，
+
+1428
+01:12:07,520 --> 01:12:11,830
+and yet you have to solve this problem all by yourself.
+却还得全靠自己解决这个问题。
+
+1429
+01:12:11,830 --> 01:12:13,660
+So that's a pretty tricky thing we have to solve.
+所以这是我们必须解决的一个相当棘手的问题。
+
+1430
+01:12:19,430 --> 01:12:21,730
+Okay, the last thing we will talk about,
+好，我们要讲的最后一点是，
+
+1431
+01:12:21,730 --> 01:12:26,020
+before we actually dive into solving congestion control for real,
+在我们真正深入解决拥塞控制问题之前，
+
+1432
+01:12:26,020 --> 01:12:29,830
+is to think about the space of possible solutions.
+先来思考一下可能的解决方案空间。
+
+1433
+01:12:29,830 --> 01:12:32,850
+There's actually lots of different ways to tackle this problem,
+实际上有很多不同的方法可以解决这个问题，
+
+1434
+01:12:32,850 --> 01:12:37,730
+and even though the TCP folks chose a specific solution,
+尽管 TCP 那帮人选择了一种特定的方案，
+
+1435
+01:12:37,730 --> 01:12:41,190
+it doesn't mean we should rule out any other possible solution.
+但这并不意味着我们应该排除其他任何可能的方案。
+
+1436
+01:12:41,190 --> 01:12:43,890
+So let's take a look at some other things you could have done.
+所以让我们来看看你本来还可以做些什么。
+
+1437
+01:12:43,890 --> 01:12:47,460
+So all the different algorithms we will see,
+我们将看到的所有不同算法，
+
+1438
+01:12:47,460 --> 01:12:50,230
+they all have pretty similar design goals.
+它们的设计目标都相当相似。
+
+1439
+01:12:50,230 --> 01:12:52,960
+So one thing we want is to avoid congestion.
+我们想要的一点就是避免拥塞。
+
+1440
+01:12:52,960 --> 01:12:59,190
+We do not want to spam the network with so many packets that the delay is getting out of
+我们不希望向网络发送过多数据包，导致延迟失控
+
+1441
+01:12:59,190 --> 01:13:01,270
+control and packets are getting dropped.
+并造成丢包。
+
+1442
+01:13:01,270 --> 01:13:05,320
+So we want to not send too much to avoid congestion.
+所以我们不想发送太多，以免造成拥塞。
+
+1443
+01:13:05,320 --> 01:13:08,510
+But we also saw we don't want to send too little,
+但我们也看到，我们不想发送太少，
+
+1444
+01:13:08,510 --> 01:13:11,080
+because if you just send absolutely nothing,
+因为如果你什么都不发送，
+
+1445
+01:13:11,080 --> 01:13:13,010
+you don't have any congestion,
+你就不会有任何拥塞，
+
+1446
+01:13:13,010 --> 01:13:16,230
+but now you're wasting a lot of unused bandwidth.
+但这样你就浪费了大量未使用的带宽。
+
+1447
+01:13:16,230 --> 01:13:17,570
+So that's bad too.
+所以那样也不好。
+
+1448
+01:13:17,570 --> 01:13:18,900
+So don't send too much,
+所以不要发送太多，
+
+1449
+01:13:18,900 --> 01:13:21,220
+but don't send too little either.
+但也不要发送太少。
+
+1450
+01:13:21,220 --> 01:13:24,230
+So one and two are tradeoffs that you have to balance.
+所以第一点和第二点是必须平衡的权衡。
+
+1451
+01:13:24,230 --> 01:13:29,450
+Another thing that we should keep in mind is we would like some form of fairness.
+我们还需要记住的另一点是，我们希望有某种形式的公平。
+
+1452
+01:13:29,450 --> 01:13:34,770
+We don't want one connection to hog all of the bandwidth and cause everyone else's
+我们不希望一个连接独占所有带宽，导致其他人的
+
+1453
+01:13:34,770 --> 01:13:36,490
+availability to drop to zero.
+可用性降为零。
+
+1454
+01:13:36,490 --> 01:13:39,860
+That would be a pretty bad way to allocate resources.
+那会是一种非常糟糕的资源分配方式。
+
+1455
+01:13:39,860 --> 01:13:42,350
+Now fairness is kind of subjective.
+不过，公平在某种程度上是主观的。
+
+1456
+01:13:42,350 --> 01:13:43,730
+What does it mean to be fair?
+公平到底意味着什么？
+
+1457
+01:13:43,730 --> 01:13:45,790
+That's something we have to explore too.
+这也是我们必须探讨的问题。
+
+1458
+01:13:45,790 --> 01:13:47,650
+Who decides what's fair?
+谁来判定什么是公平？
+
+1459
+01:13:47,650 --> 01:13:49,220
+What does it mean to be fair?
+公平到底意味着什么？
+
+1460
+01:13:49,220 --> 01:13:51,740
+If you get more and I get less,
+如果你得到更多，而我得到更少，
+
+1461
+01:13:51,740 --> 01:13:52,810
+is that fair?
+这样公平吗？
+
+1462
+01:13:52,810 --> 01:13:54,450
+Maybe you're more important.
+也许你更重要。
+
+1463
+01:13:54,450 --> 01:13:55,350
+So you should get more.
+所以你应该得到更多。
+
+1464
+01:13:55,350 --> 01:13:56,270
+Is that fair?
+这样公平吗？
+
+1465
+01:13:56,270 --> 01:13:59,850
+So there's all these different notions of fairness that we have to solve as well.
+所以还有各种不同的公平概念，我们也必须解决。
+
+1466
+01:13:59,850 --> 01:14:05,630
+And finally, we have to make sure that the algorithm is practical and realistic to implement.
+最后，我们必须确保算法切实可行、能够实际部署。
+
+1467
+01:14:05,630 --> 01:14:11,090
+So we can't do something like we were doing earlier where we had this picture and we looked at it and we said,
+所以我们不能像之前那样，有一张图，我们看着它说，
+
+1468
+01:14:11,090 --> 01:14:13,640
+okay, you get 0.5 and you get 1.5,
+好，你分 0.5，你分 1.5，
+
+1469
+01:14:13,640 --> 01:14:16,100
+this would never work on the real internet.
+这在真实的互联网上根本行不通。
+
+1470
+01:14:16,100 --> 01:14:22,190
+So we need something that's actually practical that can be done at every host separately, for example.
+所以我们需要真正实用的东西，比如可以在每台主机上独立完成。
+
+1471
+01:14:22,190 --> 01:14:25,690
+And the ultimate goal is to trade off between all four of these.
+最终目标是在这四个方面之间进行权衡。
+
+1472
+01:14:25,690 --> 01:14:27,260
+It's not just to maximize one.
+而不是仅仅最大化其中一个。
+
+1473
+01:14:27,260 --> 01:14:31,890
+As mentioned, you could solve problem one by sending one byte per minute.
+如前所述，你可以通过每分钟发送一个字节来解决第一个问题。
+
+1474
+01:14:31,890 --> 01:14:33,110
+Okay, great.
+好的，很好。
+
+1475
+01:14:33,110 --> 01:14:36,890
+You're not congesting the network because you're only sending one byte per minute,
+你不会造成网络拥塞，因为你每分钟只发送一个字节，
+
+1476
+01:14:36,890 --> 01:14:39,980
+but you're giving the user an absolutely terrible experience.
+但你会给用户带来极其糟糕的体验。
+
+1477
+01:14:39,980 --> 01:14:41,570
+So we can't do that.
+所以我们不能那样做。
+
+1478
+01:14:41,570 --> 01:14:45,770
+So these are all four goals that we have to balance in any good solution.
+所以任何好的解决方案都必须平衡这四个目标。
+
+1479
+01:14:48,270 --> 01:14:52,270
+So that being said, what are all the different types of solutions that exist?
+那么，存在哪些不同类型的解决方案呢？
+
+1480
+01:14:52,270 --> 01:14:55,930
+Here are three different categories of solutions.
+这里有三种不同类别的解决方案。
+
+1481
+01:14:55,930 --> 01:14:59,610
+And each one has a whole space of possible things you can do.
+每一种都有各自一整套可以采取的做法。
+
+1482
+01:14:59,610 --> 01:15:02,100
+So we'll go through each one one by one.
+所以我们会逐一讲解。
+
+1483
+01:15:02,100 --> 01:15:06,410
+One thing you could do is actually go back to our old friend reservations.
+其中一种做法，就是回到我们的老朋友——预留。
+
+1484
+01:15:06,410 --> 01:15:08,390
+Remember circuits switching reservations,
+还记得电路交换中的预留吗，
+
+1485
+01:15:08,390 --> 01:15:14,370
+where we said that you can reserve bandwidth at the start of your connection that
+我们说过，你可以在连接开始时预留带宽
+
+1486
+01:15:14,370 --> 01:15:16,980
+that bandwidth is yours and belongs to no one else.
+这部分带宽就归你所有，别人不能使用。
+
+1487
+01:15:16,980 --> 01:15:20,690
+And when you're done, you release it for everyone else to use.
+用完之后，你再把它释放出来，供其他人使用。
+
+1488
+01:15:20,690 --> 01:15:25,350
+That actually works because if you reserve bandwidth, you can avoid congestion.
+这确实行得通，因为如果你预留了带宽，就能避免拥塞。
+
+1489
+01:15:25,350 --> 01:15:31,180
+The link can say, I'm going to take my bandwidth of five.
+链路可以说，我要拿走我的五份带宽。
+
+1490
+01:15:31,180 --> 01:15:32,910
+This person has reserved two.
+这个用户预留了 2 个单位。
+
+1491
+01:15:32,910 --> 01:15:35,720
+This person has reserved three.
+这个用户预留了 3 个单位。
+
+1492
+01:15:35,720 --> 01:15:39,080
+So I am full, so I'm not going to take any more reservations.
+所以我已经满了，不会再接受任何预留。
+
+1493
+01:15:39,080 --> 01:15:45,270
+That's one way to give resources to everyone and to make sure that no one is congesting the network.
+这是一种向所有人分配资源并确保没有人拥塞网络的方法。
+
+1494
+01:15:45,270 --> 01:15:49,280
+So it does work, but there are some problems with it.
+所以它确实有效，但存在一些问题。
+
+1495
+01:15:49,280 --> 01:15:53,010
+So one problem is you have to know how much bandwidth you want ahead of time.
+一个问题是，你必须提前知道你想要多少带宽。
+
+1496
+01:15:53,010 --> 01:15:55,010
+That might not always be true.
+但这并不总是成立。
+
+1497
+01:15:55,010 --> 01:15:56,300
+When you start a connection,
+当你建立连接时，
+
+1498
+01:15:56,300 --> 01:15:58,520
+do you know how much data you're downloading?
+你知道你要下载多少数据吗？
+
+1499
+01:15:58,520 --> 01:15:59,730
+Maybe not.
+也许不知道。
+
+1500
+01:15:59,730 --> 01:16:05,030
+And another problem is it's hard to implement because the entire internet doesn't use
+另一个问题是它很难实现，因为整个互联网并不使用
+
+1501
+01:16:05,030 --> 01:16:08,230
+circuit switching for all the reasons that we talked about last time.
+电路交换，原因我们上次都讨论过了。
+
+1502
+01:16:08,230 --> 01:16:11,740
+So it's not entirely clear how you would actually do this.
+所以，具体怎么做还不太清楚。
+
+1503
+01:16:11,740 --> 01:16:17,630
+You'd have to switch the whole internet to reservations and that's not something we can easily do.
+你得把整个互联网都改成预留制，而这可不是我们能轻易做到的。
+
+1504
+01:16:17,630 --> 01:16:20,100
+So there are some problems with reservations.
+所以，预留制存在一些问题。
+
+1505
+01:16:20,100 --> 01:16:22,680
+It's also not the most efficient use of bandwidth.
+它也不是最高效的带宽利用方式。
+
+1506
+01:16:22,680 --> 01:16:25,350
+If you reserve five and you're only using two,
+如果你预留了五份，却只用了两份，
+
+1507
+01:16:25,350 --> 01:16:26,980
+you're letting three go unused.
+你就让三份闲置了。
+
+1508
+01:16:26,980 --> 01:16:27,850
+Not so great.
+这可不太妙。
+
+1509
+01:16:29,030 --> 01:16:34,190
+Now, a whole another category that's separate from reservations is to actually stick some
+现在，与预留制完全不同的另一大类方法是，实际把一些
+
+1510
+01:16:34,190 --> 01:16:36,500
+pricing into the whole problem.
+定价机制引入整个问题中。
+
+1511
+01:16:36,500 --> 01:16:39,840
+So if you ask an economist how to solve congestion control,
+所以如果你问经济学家如何解决拥堵控制问题，
+
+1512
+01:16:39,840 --> 01:16:42,560
+they would probably tell you to do something like this.
+他们可能会告诉你这样做。
+
+1513
+01:16:42,560 --> 01:16:44,150
+So the analogy here is,
+这里的类比是，
+
+1514
+01:16:44,150 --> 01:16:45,880
+if you've ever been on the highway,
+如果你曾经在高速公路上行驶过，
+
+1515
+01:16:45,880 --> 01:16:50,860
+you see those express lanes and they tell you how much it costs to drive along them,
+你会看到那些快速车道，上面会标明沿车道行驶要花多少钱，
+
+1516
+01:16:50,860 --> 01:16:53,430
+but the cost changes depending on the time of day.
+但费用会根据一天中的时段而变化。
+
+1517
+01:16:53,430 --> 01:16:56,230
+So if you drive on that lane late at night,
+所以如果你深夜走那条车道，
+
+1518
+01:16:56,230 --> 01:16:58,830
+when there's no traffic, it costs you a dollar,
+在没有车流的时候，只需一美元，
+
+1519
+01:16:58,830 --> 01:17:02,790
+but when there's a lot of traffic and that lane will save you a lot of time,
+但车流量很大、那条车道能帮你节省很多时间时，
+
+1520
+01:17:02,790 --> 01:17:04,360
+it costs you $10.
+就要花十美元。
+
+1521
+01:17:04,360 --> 01:17:08,480
+We could take that same idea and apply it to the internet.
+我们可以把同样的思路应用到互联网上。
+
+1522
+01:17:08,480 --> 01:17:14,050
+We can say, if you want to use the network and it's congested, you got to pay more.
+可以说，如果你想使用网络，而网络拥堵，你就得付更多钱。
+
+1523
+01:17:14,050 --> 01:17:19,530
+And that will cause people to stop using the network and cause the network to become less congested.
+这会让人们停止使用网络，从而使网络变得不那么拥堵。
+
+1524
+01:17:19,530 --> 01:17:23,760
+And if no one's using the network, then using the network is very cheap.
+如果没人使用网络，那么使用网络就非常便宜。
+
+1525
+01:17:23,760 --> 01:17:29,770
+So you can crank up the price when the network is congested and cause people to stop using
+所以当网络拥堵时，你可以提高价格，让人们停止使用
+
+1526
+01:17:29,770 --> 01:17:31,770
+the network, because it's too much to pay.
+网络，因为费用太高了。
+
+1527
+01:17:31,770 --> 01:17:36,770
+Or you could say, the people who pay the most get the best traffic and everyone who
+或者你可以说，付钱最多的人获得最好的流量，而所有
+
+1528
+01:17:36,770 --> 01:17:38,750
+doesn't pay, they get dropped.
+不付钱的人，就会被丢弃。
+
+1529
+01:17:38,750 --> 01:17:41,320
+So that also reduces the amount of demand.
+这样也能减少需求量。
+
+1530
+01:17:41,320 --> 01:17:43,330
+We just abandon the people who aren't paying.
+我们干脆放弃那些不付钱的人。
+
+1531
+01:17:43,330 --> 01:17:49,530
+The main problem here is that it requires a business model that doesn't really exist on the internet.
+主要问题在于，它需要一种在互联网上并不真正存在的商业模式。
+
+1532
+01:17:49,530 --> 01:17:51,440
+When we talked about packet switching,
+当我们谈到分组交换时，
+
+1533
+01:17:51,440 --> 01:17:54,390
+we weren't really keeping track of who was paying.
+我们并没有真正记录谁在付费。
+
+1534
+01:17:54,390 --> 01:17:57,060
+Like the IP header, it doesn't say how much you're paying.
+比如 IP 报头，它并不会说明你付了多少钱。
+
+1535
+01:17:57,060 --> 01:18:02,280
+So it's not really clear how you would prioritize people who pay more.
+所以并不清楚该如何优先处理付费更多的人。
+
+1536
+01:18:02,280 --> 01:18:05,910
+So for better or worse, pricing is not what people did.
+因此不管好坏，定价并不是人们会做的事。
+
+1537
+01:18:05,910 --> 01:18:09,090
+It requires a model that just doesn't exist on the internet.
+它需要一种互联网上根本不存在的模式。
+
+1538
+01:18:09,090 --> 01:18:10,910
+So the final solution,
+所以最终的解决方案，
+
+1539
+01:18:10,910 --> 01:18:13,080
+and the one that people actually use,
+也是人们实际采用的方案，
+
+1540
+01:18:13,080 --> 01:18:15,270
+is something called dynamic adjustment.
+叫做动态调整。
+
+1541
+01:18:15,270 --> 01:18:16,740
+And here what you do is,
+而你要做的就是，
+
+1542
+01:18:16,740 --> 01:18:19,200
+you figure out how congested the network is,
+弄清楚网络的拥堵程度，
+
+1543
+01:18:19,200 --> 01:18:21,530
+and that's something we have to figure out how to do.
+这正是我们需要想办法解决的问题。
+
+1544
+01:18:21,530 --> 01:18:22,650
+You try to figure out,
+你要试着判断，
+
+1545
+01:18:22,650 --> 01:18:24,090
+is it really busy right now,
+现在是真的很忙，
+
+1546
+01:18:24,090 --> 01:18:25,570
+or is it pretty open?
+还是相当空闲？
+
+1547
+01:18:25,570 --> 01:18:27,490
+And you adjust your rate accordingly.
+然后相应地调整你的发送速率。
+
+1548
+01:18:27,490 --> 01:18:31,000
+If you notice that it's really busy, you slow down.
+如果你发现网络很忙，就放慢速度。
+
+1549
+01:18:31,000 --> 01:18:32,440
+And if it's not that busy,
+如果没那么忙，
+
+1550
+01:18:32,440 --> 01:18:34,150
+you can keep sending out your current rate.
+你就可以保持当前速率继续发送。
+
+1551
+01:18:34,150 --> 01:18:36,970
+So this is what the modern internet does.
+这就是现代互联网的运作方式。
+
+1552
+01:18:36,970 --> 01:18:38,540
+Everyone sends packets.
+每个人都发送数据包。
+
+1553
+01:18:38,540 --> 01:18:42,310
+But if you notice that things are getting pretty slow,
+但如果你注意到速度变得很慢，
+
+1554
+01:18:42,310 --> 01:18:44,230
+it seems like the network's pretty congested,
+看起来网络相当拥堵，
+
+1555
+01:18:44,230 --> 01:18:46,360
+you back off and you slow down.
+你就会退避并减速。
+
+1556
+01:18:46,360 --> 01:18:49,880
+The main downside here is that everyone has to be good citizens.
+这里的主要缺点是每个人都必须做守规矩的好公民。
+
+1557
+01:18:49,880 --> 01:18:50,830
+You can't cheat.
+你不能作弊。
+
+1558
+01:18:50,830 --> 01:18:54,440
+We rely on everyone to follow the rules.
+我们依赖每个人遵守规则。
+
+1559
+01:18:54,440 --> 01:18:57,300
+If it's congested, everyone needs to slow down.
+如果网络拥堵，每个人都需要减速。
+
+1560
+01:18:57,300 --> 01:19:00,310
+If it's congested and you just keep sending at the same rate,
+如果网络拥堵，而你还继续以同样的速率发送，
+
+1561
+01:19:00,310 --> 01:19:02,350
+you're going to cause congestion collapse.
+否则会导致拥塞崩溃。
+
+1562
+01:19:02,350 --> 01:19:03,090
+Don't do that.
+别那么做。
+
+1563
+01:19:03,090 --> 01:19:08,650
+So everyone has to be good citizens and slow down when the network is congested.
+所以大家都得做好公民，在网络拥塞时减速。
+
+1564
+01:19:08,650 --> 01:19:09,770
+And later at the very end,
+稍后在最后，
+
+1565
+01:19:09,770 --> 01:19:12,150
+we'll talk about how to prevent cheating.
+我们会讨论如何防止作弊。
+
+1566
+01:19:12,150 --> 01:19:15,180
+But this third approach is what people chose.
+但人们选择了这第三种方法。
+
+1567
+01:19:15,180 --> 01:19:17,890
+But do know that in different internet designs,
+但要知道，在不同的互联网设计中，
+
+1568
+01:19:17,890 --> 01:19:21,150
+these other two categories could have also been viable.
+其他两类方法也可能是可行的。
+
+1569
+01:19:22,750 --> 01:19:24,950
+So here's the taxonomy so far.
+到目前为止，我们的分类如下。
+
+1570
+01:19:24,950 --> 01:19:29,810
+There are three possible approaches or categories of approaches that we've talked about.
+我们已经讨论过三种可能的方法或方法类别。
+
+1571
+01:19:29,810 --> 01:19:34,560
+And everything we're going to study is here in the dynamic adjustment section.
+我们要学习的所有内容都在动态调整这一节里。
+
+1572
+01:19:34,560 --> 01:19:37,640
+But do be aware that other approaches are possible.
+但请注意，其他方法也是可能的。
+
+1573
+01:19:37,640 --> 01:19:41,390
+For example, if you rebuilt the internet using reservations,
+例如，如果你用资源预留来重建互联网，
+
+1574
+01:19:41,390 --> 01:19:43,950
+then maybe reservations is what you would do.
+那么也许资源预留就是你会采用的方法。
+
+1575
+01:19:43,950 --> 01:19:47,770
+But because congestion control was built on the modern internet,
+但由于现代互联网建立在拥塞控制之上，
+
+1576
+01:19:47,770 --> 01:19:49,830
+and we don't have reservations,
+我们没有资源预留，
+
+1577
+01:19:49,830 --> 01:19:51,720
+and we don't have pricing models,
+也没有定价模型，
+
+1578
+01:19:51,720 --> 01:19:54,600
+we have to stick with dynamic adjustment.
+所以我们必须坚持动态调整。
+
+1579
+01:19:54,600 --> 01:19:57,430
+That is the best fit for the modern internet.
+这是最适合现代互联网的方式。
+
+1580
+01:20:01,310 --> 01:20:03,560
+Okay, so I guess next time if you come back,
+好的，那么我想下次你再来的时候，
+
+1581
+01:20:03,560 --> 01:20:07,350
+we get to dive into dynamic adjustment and see how it actually works.
+我们将深入探讨动态调整，看看它实际是如何运作的。
+
+1582
+01:20:07,350 --> 01:20:09,390
+But that's a preview of congestion control.
+但这只是拥塞控制的一个预告。
+
+1583
+01:20:09,390 --> 01:20:11,570
+So we will see you next time.
+那我们下次见。
+
+1584
+01:20:11,570 --> 01:20:12,850
+And good luck on your midterm.
+祝期中考试顺利。

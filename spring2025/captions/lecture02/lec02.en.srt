@@ -1,0 +1,7127 @@
+1
+00:00:17,170 --> 00:00:19,670
+OK, let's get started.
+
+2
+00:00:19,670 --> 00:00:20,990
+Thanks for showing up.
+
+3
+00:00:20,990 --> 00:00:22,015
+I know it's super late,
+
+4
+00:00:22,015 --> 00:00:24,325
+but... Here we go.
+
+5
+00:00:24,325 --> 00:00:24,470
+OK.
+
+6
+00:00:27,430 --> 00:00:29,230
+OK, so this is CS 168.
+
+7
+00:00:29,230 --> 00:00:29,870
+Second lecture.
+
+8
+00:00:29,870 --> 00:00:32,580
+It's all about the internet design principles.
+
+9
+00:00:32,580 --> 00:00:35,695
+So, to start off with today,
+
+10
+00:00:35,695 --> 00:00:38,265
+I just want to set the stage for what today's all about.
+
+11
+00:00:38,265 --> 00:00:41,085
+Last time, we showed you how the internet was built.
+
+12
+00:00:41,085 --> 00:00:43,660
+We told you things like, here are some layers.
+
+13
+00:00:43,660 --> 00:00:46,030
+And Layer 3 provides best effort.
+
+14
+00:00:46,030 --> 00:00:49,230
+And routers understand the first three layers,
+
+15
+00:00:49,230 --> 00:00:52,365
+and end hosts understand all five layers.
+
+16
+00:00:52,365 --> 00:00:57,690
+So, we kind of just told you that this is how the internet was built, and you trusted us.
+
+17
+00:00:57,690 --> 00:00:58,950
+That was how the internet was built,
+
+18
+00:00:58,950 --> 00:01:00,360
+and everything was great.
+
+19
+00:01:00,360 --> 00:01:03,005
+So today's question is not how, but why?
+
+20
+00:01:03,005 --> 00:01:05,180
+Why did we make all those choices?
+
+21
+00:01:05,180 --> 00:01:08,745
+Who was it that decided that Layer 3 is all about best effort,
+
+22
+00:01:08,745 --> 00:01:11,610
+and that Layer 3 provides no reliability guarantees?
+
+23
+00:01:11,610 --> 00:01:14,925
+Who was it that decided that there are these five layers,
+
+24
+00:01:14,925 --> 00:01:17,195
+and that they're built in this particular way?
+
+25
+00:01:17,195 --> 00:01:20,145
+And are there other ways that we could have designed the internet?
+
+26
+00:01:20,145 --> 00:01:22,820
+So today's all about asking the question of why?
+
+27
+00:01:22,820 --> 00:01:24,095
+We know how the internet works.
+
+28
+00:01:24,095 --> 00:01:26,215
+We've got a good high level picture of it,
+
+29
+00:01:26,215 --> 00:01:30,950
+and today's all about trying to dissect why all these choices were made.
+
+30
+00:01:32,370 --> 00:01:34,565
+So, why do we even need to think about this?
+
+31
+00:01:34,565 --> 00:01:36,840
+Why can't we just say, well, someone built it,
+
+32
+00:01:36,840 --> 00:01:39,280
+and it works, so why don't we just use that?
+
+33
+00:01:39,280 --> 00:01:41,815
+So, what's cool about the internet is,
+
+34
+00:01:41,815 --> 00:01:42,970
+as we mentioned last time,
+
+35
+00:01:42,970 --> 00:01:44,710
+it's a unique design challenge.
+
+36
+00:01:44,710 --> 00:01:49,370
+There were a lot of problems that were not solved until people developed the internet.
+
+37
+00:01:49,370 --> 00:01:52,435
+For example, how do you handle failures at scale?
+
+38
+00:01:52,435 --> 00:01:55,060
+No one really thought about that until the internet,
+
+39
+00:01:55,060 --> 00:01:57,735
+and in the process of designing the internet,
+
+40
+00:01:57,735 --> 00:01:59,120
+trying out different things,
+
+41
+00:01:59,120 --> 00:02:01,500
+some things worked, and some things didn't.
+
+42
+00:02:01,500 --> 00:02:08,470
+We actually learned a lot of lessons that are nowadays used in modern systems like cloud services, AI training, etc.
+
+43
+00:02:08,470 --> 00:02:13,530
+So, any sort of modern distributed system borrows lessons from the internet.
+
+44
+00:02:13,530 --> 00:02:18,240
+So, if we go back and really understand why people built the internet, the way that they did,
+
+45
+00:02:18,240 --> 00:02:22,090
+it can maybe teach us some lessons about how we built systems today.
+
+46
+00:02:22,090 --> 00:02:27,555
+So, that's going to be a useful thing as we go back and think about how the internet was built.
+
+47
+00:02:27,555 --> 00:02:29,790
+So, here are some of the questions we might ask about,
+
+48
+00:02:29,790 --> 00:02:33,750
+how do you build systems that are really big and really complex like the internet?
+
+49
+00:02:33,750 --> 00:02:36,400
+So, how do you prioritize the goals?
+
+50
+00:02:36,400 --> 00:02:37,890
+Everyone has different goals.
+
+51
+00:02:37,890 --> 00:02:39,735
+Some people want to watch a video,
+
+52
+00:02:39,735 --> 00:02:43,295
+some people want to send data to compute things.
+
+53
+00:02:43,295 --> 00:02:46,375
+So, how do you prioritize different users and their goals?
+
+54
+00:02:46,375 --> 00:02:48,500
+What are the constraints that we have to deal with?
+
+55
+00:02:48,500 --> 00:02:52,320
+How do we take this really big problem and break it into smaller pieces?
+
+56
+00:02:52,320 --> 00:02:54,135
+What abstractions do we need?
+
+57
+00:02:54,135 --> 00:02:55,850
+What are the trade-offs that we have to consider?
+
+58
+00:02:55,850 --> 00:03:01,890
+So, all of these are things that we are going to learn as we design the internet and the
+
+59
+00:03:01,890 --> 00:03:04,715
+lessons that we learn can be used for other systems as well.
+
+60
+00:03:04,715 --> 00:03:10,090
+So, this is why we're thinking about the why and not just telling you how the internet works.
+
+61
+00:03:10,090 --> 00:03:14,950
+So, there are seven internet design principles that we've identified and we'll go through
+
+62
+00:03:14,950 --> 00:03:17,815
+each one one by one and we'll focus on a few of them today.
+
+63
+00:03:17,815 --> 00:03:21,435
+But before we do that, I just want to point out that these are guidelines.
+
+64
+00:03:21,435 --> 00:03:24,450
+So, it's not like somebody came along and said, these are the rules.
+
+65
+00:03:24,450 --> 00:03:26,620
+If you don't follow them, you're in trouble.
+
+66
+00:03:26,620 --> 00:03:29,465
+No one really said these are the rules that we have to follow,
+
+67
+00:03:29,465 --> 00:03:33,280
+but these are kind of the principles that people have settled on over time.
+
+68
+00:03:33,280 --> 00:03:37,450
+And even today, there are people who are questioning some of these principles and saying,
+
+69
+00:03:37,450 --> 00:03:41,635
+what if we broke this principle and tried to do things differently?
+
+70
+00:03:41,635 --> 00:03:44,055
+How would that affect the current design of the internet?
+
+71
+00:03:44,055 --> 00:03:45,425
+Could we make things better?
+
+72
+00:03:45,425 --> 00:03:47,270
+What are the trade-offs if we break these rules?
+
+73
+00:03:47,270 --> 00:03:49,555
+So, these are not unbreakable rules.
+
+74
+00:03:49,555 --> 00:03:56,845
+People will bend them and try to work around them just to see what happens and sometimes it works, sometimes it doesn't.
+
+75
+00:03:56,845 --> 00:04:04,110
+But these are kind of guiding principles that will help us think about the internet and other similar design tasks.
+
+76
+00:04:04,110 --> 00:04:05,410
+So, let's go through each one.
+
+77
+00:04:05,410 --> 00:04:07,775
+So, the first one is decentralized control.
+
+78
+00:04:07,775 --> 00:04:11,710
+As I mentioned last time, there is no one mastermind running the internet.
+
+79
+00:04:11,710 --> 00:04:15,810
+It's not like there's a single computer somewhere and it's thinking really hard and
+
+80
+00:04:15,810 --> 00:04:18,085
+it's running all of the internet for you.
+
+81
+00:04:18,085 --> 00:04:19,830
+There's no such computer like that.
+
+82
+00:04:19,830 --> 00:04:22,310
+So, the internet is distributed.
+
+83
+00:04:22,310 --> 00:04:26,860
+Every network device, every router, every host, is thinking all by itself.
+
+84
+00:04:26,860 --> 00:04:28,610
+And by talking to its neighbors,
+
+85
+00:04:28,610 --> 00:04:32,815
+it's somehow forming the overall network that's the internet.
+
+86
+00:04:32,815 --> 00:04:34,540
+So, there is no central mastermind.
+
+87
+00:04:34,540 --> 00:04:37,830
+That's a principle that we found out as we designed the internet.
+
+88
+00:04:37,830 --> 00:04:38,750
+But there are alternatives.
+
+89
+00:04:38,750 --> 00:04:40,790
+So, for example, later in the class,
+
+90
+00:04:40,790 --> 00:04:45,995
+we'll see something called software defined networking where a bunch of people got together and said, well,
+
+91
+00:04:45,995 --> 00:04:47,675
+why does it have to be like this?
+
+92
+00:04:47,675 --> 00:04:49,590
+What if there was a central mastermind?
+
+93
+00:04:49,590 --> 00:04:50,905
+How would that change things?
+
+94
+00:04:50,905 --> 00:04:55,360
+And so, later we'll see an alternative design where there is a central mastermind.
+
+95
+00:04:55,360 --> 00:04:56,800
+And then some people came back and said,
+
+96
+00:04:56,800 --> 00:04:59,385
+actually, the version with the mastermind is good,
+
+97
+00:04:59,385 --> 00:05:03,510
+but what if we moved it back to decentralization and had less of a mastermind?
+
+98
+00:05:03,510 --> 00:05:05,675
+So, this one is still being debated.
+
+99
+00:05:05,675 --> 00:05:07,455
+But on the modern internet,
+
+100
+00:05:07,455 --> 00:05:08,730
+I think it's safe to say,
+
+101
+00:05:08,730 --> 00:05:11,265
+there is no one computer doing all the work.
+
+102
+00:05:11,265 --> 00:05:13,005
+The work is being distributed.
+
+103
+00:05:13,005 --> 00:05:14,765
+We also saw best effort.
+
+104
+00:05:14,765 --> 00:05:16,805
+That's another internet design principle.
+
+105
+00:05:16,805 --> 00:05:20,830
+And we mentioned last time that at Layer 3, routers only offer best effort.
+
+106
+00:05:20,830 --> 00:05:22,385
+That was the design choice.
+
+107
+00:05:22,385 --> 00:05:24,630
+And we could have come up with an alternative one.
+
+108
+00:05:24,630 --> 00:05:26,225
+We could have said, actually,
+
+109
+00:05:26,225 --> 00:05:27,550
+Layer 3 gives you reliability.
+
+110
+00:05:27,550 --> 00:05:30,440
+It guarantees that packets are sent.
+
+111
+00:05:30,440 --> 00:05:35,870
+And we'll see why you might have chosen the best effort service model later today when we
+
+112
+00:05:35,870 --> 00:05:38,205
+talk about the end to end principle.
+
+113
+00:05:38,205 --> 00:05:41,380
+But that's another internet design principle.
+
+114
+00:05:41,380 --> 00:05:43,570
+Okay, so moving right along.
+
+115
+00:05:43,570 --> 00:05:46,395
+Another one that, again, it's a principle.
+
+116
+00:05:46,395 --> 00:05:49,330
+It's not an unbreakable rule; it's 'route around trouble.'
+
+117
+00:05:49,330 --> 00:05:52,570
+So, if something goes down, like a router goes down,
+
+118
+00:05:52,570 --> 00:05:55,950
+it shouldn't be the case that the entire internet stops working.
+
+119
+00:05:55,950 --> 00:06:01,090
+Be kind of silly if my computer crashed and suddenly nobody can use the internet.
+
+120
+00:06:01,090 --> 00:06:03,420
+So the network has to be able to handle failures.
+
+121
+00:06:03,420 --> 00:06:05,860
+And in particular, if the router goes down,
+
+122
+00:06:05,860 --> 00:06:10,650
+packets should still be able to reach their destination just by taking different paths.
+
+123
+00:06:10,650 --> 00:06:12,185
+And when we talk about routing,
+
+124
+00:06:12,185 --> 00:06:14,285
+we'll see this principle in action a lot.
+
+125
+00:06:14,285 --> 00:06:15,970
+There's a lot of things that we have to do.
+
+126
+00:06:15,970 --> 00:06:18,910
+So that even if individual routers go down,
+
+127
+00:06:18,910 --> 00:06:20,510
+the internet still works,
+
+128
+00:06:20,510 --> 00:06:23,170
+packets can still find their way toward their destination.
+
+129
+00:06:24,330 --> 00:06:26,915
+Number four, this one we saw last time as well.
+
+130
+00:06:26,915 --> 00:06:31,075
+So routers are not responsible for what's inside the packets.
+
+131
+00:06:31,075 --> 00:06:33,675
+All that they do is they look at the Layer 3 header,
+
+132
+00:06:33,675 --> 00:06:36,245
+they say, okay, this is going to Bob's building.
+
+133
+00:06:36,245 --> 00:06:37,755
+So I'm going to forward it this way,
+
+134
+00:06:37,755 --> 00:06:41,525
+because this is the way to get closer to Bob's building.
+
+135
+00:06:41,525 --> 00:06:42,150
+And that's it.
+
+136
+00:06:42,150 --> 00:06:44,585
+Routers don't really care about the data inside.
+
+137
+00:06:44,585 --> 00:06:47,920
+They don't care about the letters that Alice and Bob are exchanging.
+
+138
+00:06:47,920 --> 00:06:50,205
+So sometimes we call that dumb infrastructure.
+
+139
+00:06:50,205 --> 00:06:51,935
+The routers don't have to think that hard.
+
+140
+00:06:51,935 --> 00:06:53,920
+They just have to forward packets.
+
+141
+00:06:53,920 --> 00:06:57,195
+And later in this class we'll see why this is good for performance.
+
+142
+00:06:57,195 --> 00:07:01,750
+You can imagine routers perform better when they only have to look at the packet and
+
+143
+00:07:01,750 --> 00:07:03,065
+forward it instantly.
+
+144
+00:07:03,065 --> 00:07:05,340
+They don't have to think too hard about what's inside.
+
+145
+00:07:05,340 --> 00:07:06,870
+But again, there are alternatives.
+
+146
+00:07:06,870 --> 00:07:09,410
+So for example, nowadays people might say,
+
+147
+00:07:09,410 --> 00:07:10,550
+actually, you know what?
+
+148
+00:07:10,550 --> 00:07:15,490
+It might be good if routers open up the packets and look at the payloads inside and
+
+149
+00:07:15,490 --> 00:07:17,945
+look at the letters that Alice and Bob are exchanging.
+
+150
+00:07:17,945 --> 00:07:20,150
+Because if this packet is malicious,
+
+151
+00:07:20,150 --> 00:07:22,930
+it's got an attack inside or it's got a virus.
+
+152
+00:07:22,930 --> 00:07:27,955
+Maybe the routers should know about that and drop the packet or alert the users.
+
+153
+00:07:27,955 --> 00:07:33,590
+So an alternative might be the routers being smarter and detecting attacks and things like that.
+
+154
+00:07:33,590 --> 00:07:36,435
+So again, alternatives exist.
+
+155
+00:07:36,435 --> 00:07:39,635
+One we're going to talk about a lot today is the end to end principle,
+
+156
+00:07:39,635 --> 00:07:44,885
+or we're going to reason why it is that we put all the layers at the end hosts.
+
+157
+00:07:44,885 --> 00:07:46,980
+And the routers only have layers one through three.
+
+158
+00:07:46,980 --> 00:07:49,725
+So lots on that later today.
+
+159
+00:07:49,725 --> 00:07:51,705
+And there's two more layering.
+
+160
+00:07:51,705 --> 00:07:53,650
+We've seen this one a lot already from last time.
+
+161
+00:07:53,650 --> 00:07:59,830
+Remember everyone relies on services from the Layer below them and they provide services to the Layer above them.
+
+162
+00:07:59,830 --> 00:08:04,240
+And this is great because it means that different communities can work on different layers.
+
+163
+00:08:04,240 --> 00:08:07,280
+So for example, if you work in the hardware community,
+
+164
+00:08:07,280 --> 00:08:11,465
+you can spend a lot of work and develop new standards at layers one and two.
+
+165
+00:08:11,465 --> 00:08:17,680
+And you don't really disturb the application developers who are coming up with new protocols at Layer 7.
+
+166
+00:08:17,680 --> 00:08:20,935
+So everyone can innovate at the same time at different layers.
+
+167
+00:08:20,935 --> 00:08:21,600
+That's great.
+
+168
+00:08:21,600 --> 00:08:23,275
+It's something we saw last time.
+
+169
+00:08:23,275 --> 00:08:24,460
+But later in the class,
+
+170
+00:08:24,460 --> 00:08:26,550
+we're actually going to see protocols that break this.
+
+171
+00:08:26,550 --> 00:08:27,580
+Let's say, you know what?
+
+172
+00:08:27,580 --> 00:08:29,660
+It's nice that the layers are separate.
+
+173
+00:08:29,660 --> 00:08:33,570
+But what if we actually thought about layers seven and four together?
+
+174
+00:08:33,570 --> 00:08:35,490
+We made it like one mega layer.
+
+175
+00:08:35,490 --> 00:08:37,010
+That's four and seven together.
+
+176
+00:08:37,010 --> 00:08:40,770
+And it turns out that might be useful if you're trying to optimize for performance.
+
+177
+00:08:40,770 --> 00:08:42,130
+So near the end of the class,
+
+178
+00:08:42,130 --> 00:08:45,060
+we'll see something called QUIC.
+
+179
+00:08:45,060 --> 00:08:47,800
+That's an alternative where they broke this...
+
+180
+00:08:47,800 --> 00:08:52,210
+And finally, we will see today is the narrow waist.
+
+181
+00:08:52,210 --> 00:08:54,395
+And basically, it's a fancy way of saying,
+
+182
+00:08:54,395 --> 00:08:56,240
+there's one Layer 3 protocol.
+
+183
+00:08:56,240 --> 00:08:59,650
+And that's important for making sure that everyone speaks the same language.
+
+184
+00:08:59,650 --> 00:09:01,630
+So those are the seven principles.
+
+185
+00:09:01,630 --> 00:09:03,610
+You're going to see them throughout the class.
+
+186
+00:09:03,610 --> 00:09:06,820
+So it's okay if they don't perfectly make sense just yet.
+
+187
+00:09:06,820 --> 00:09:11,050
+But just know that these are some things that the people who built the internet spend a
+
+188
+00:09:11,050 --> 00:09:12,010
+lot of time thinking about.
+
+189
+00:09:15,750 --> 00:09:16,190
+Questions?
+
+190
+00:09:19,450 --> 00:09:24,080
+That's... Okay, so I'm not going to go through all seven principles in great detail today.
+
+191
+00:09:24,080 --> 00:09:26,740
+Again, they will pop up over and over throughout the class.
+
+192
+00:09:26,740 --> 00:09:28,355
+But I will call out two of them.
+
+193
+00:09:28,355 --> 00:09:33,050
+The narrow waist and the end to end principle because they will bring out some interesting
+
+194
+00:09:33,050 --> 00:09:37,070
+questions about internet design that we wanted to talk about.
+
+195
+00:09:37,070 --> 00:09:39,880
+We'll start with this narrow waist principle.
+
+196
+00:09:39,880 --> 00:09:43,330
+So something that I kind of didn't mention in a lot of detail last time,
+
+197
+00:09:43,330 --> 00:09:48,315
+but is important is that multiple protocols can exist at every layer.
+
+198
+00:09:48,315 --> 00:09:49,900
+So it's not like at Layer 7,
+
+199
+00:09:49,900 --> 00:09:51,270
+you only have one choice.
+
+200
+00:09:51,270 --> 00:09:53,190
+There's actually lots of different protocols.
+
+201
+00:09:53,190 --> 00:09:56,320
+There's S-M-T-P, for sending emails,
+
+202
+00:09:56,320 --> 00:09:59,265
+there's H-T-T-P, there's N-T-P,
+
+203
+00:09:59,265 --> 00:10:00,270
+whatever that is.
+
+204
+00:10:00,270 --> 00:10:01,630
+So you don't need to know what these are.
+
+205
+00:10:01,630 --> 00:10:05,320
+But basically, there's lots of different things you can do at Layer 7.
+
+206
+00:10:05,320 --> 00:10:08,180
+Lots of different pieces of software that you can run.
+
+207
+00:10:08,180 --> 00:10:10,515
+And likewise, you have a choice at Layer 4,
+
+208
+00:10:10,515 --> 00:10:11,965
+you have a choice at Layer 2,
+
+209
+00:10:11,965 --> 00:10:13,375
+you have a choice at Layer 1.
+
+210
+00:10:13,375 --> 00:10:15,550
+So all of these different layers,
+
+211
+00:10:15,550 --> 00:10:18,165
+you have a choice of what protocol you want to use.
+
+212
+00:10:18,165 --> 00:10:20,480
+And if two people want to communicate,
+
+213
+00:10:20,480 --> 00:10:23,550
+they can agree on their own stack of protocols.
+
+214
+00:10:23,550 --> 00:10:25,540
+So maybe Alice and Bob say,
+
+215
+00:10:25,540 --> 00:10:27,270
+we're going to use N-T-P,
+
+216
+00:10:27,270 --> 00:10:28,640
+which runs over U-D-P,
+
+217
+00:10:28,640 --> 00:10:30,790
+which runs over IP, which runs over Wi-Fi.
+
+218
+00:10:30,790 --> 00:10:33,035
+Which runs over radio waves.
+
+219
+00:10:33,035 --> 00:10:34,675
+They can choose that stack,
+
+220
+00:10:34,675 --> 00:10:37,180
+or maybe another pair of users says,
+
+221
+00:10:37,180 --> 00:10:39,155
+actually, we're going to use S-M-T-P,
+
+222
+00:10:39,155 --> 00:10:41,970
+which runs over TCP, which runs over IP,
+
+223
+00:10:41,970 --> 00:10:43,310
+which runs over Ethernet,
+
+224
+00:10:43,310 --> 00:10:45,050
+which runs over copper wire.
+
+225
+00:10:45,050 --> 00:10:45,690
+That's great.
+
+226
+00:10:45,690 --> 00:10:46,950
+You can choose that too.
+
+227
+00:10:46,950 --> 00:10:49,890
+So you can choose any stack that you want.
+
+228
+00:10:49,890 --> 00:10:51,395
+There are some constraints.
+
+229
+00:10:51,395 --> 00:10:54,165
+Like for example, Ethernet is a Layer 2 protocol.
+
+230
+00:10:54,165 --> 00:10:55,880
+That's for wired connections.
+
+231
+00:10:55,880 --> 00:10:58,090
+So you would use wires at Layer 1.
+
+232
+00:10:58,090 --> 00:11:02,765
+It'd be kind of weird if you used Ethernet and somehow used radio waves.
+
+233
+00:11:02,765 --> 00:11:03,930
+Not an important detail,
+
+234
+00:11:03,930 --> 00:11:07,060
+but someone last time asked about Layer 2 and Layer 1.
+
+235
+00:11:07,060 --> 00:11:09,450
+Some Layer 2 protocols are connected,
+
+236
+00:11:09,450 --> 00:11:13,075
+or closely related to their corresponding Layer 1 protocol,
+
+237
+00:11:13,075 --> 00:11:15,040
+which is kind of what this is showing.
+
+238
+00:11:15,040 --> 00:11:17,350
+Not an important detail, kind of a digression.
+
+239
+00:11:17,350 --> 00:11:18,695
+But the important thing is,
+
+240
+00:11:18,695 --> 00:11:20,595
+two hosts, if they want to communicate,
+
+241
+00:11:20,595 --> 00:11:23,055
+they can agree on a stack of protocols,
+
+242
+00:11:23,055 --> 00:11:24,770
+and they can use that stack of protocols.
+
+243
+00:11:24,770 --> 00:11:28,635
+And different pairs of users can pick different stacks.
+
+244
+00:11:28,635 --> 00:11:31,245
+So it's not like everyone has to use the same stack.
+
+245
+00:11:31,245 --> 00:11:33,770
+But if you stare at the stack a little closely,
+
+246
+00:11:33,770 --> 00:11:36,820
+there is one layer where you don't get a choice.
+
+247
+00:11:36,820 --> 00:11:38,075
+So, you know, at Layer 2,
+
+248
+00:11:38,075 --> 00:11:40,885
+you have these choices and more that we haven't shown.
+
+249
+00:11:40,885 --> 00:11:43,210
+But there's one layer where you don't get a choice.
+
+250
+00:11:43,210 --> 00:11:45,515
+That is Layer 3.
+
+251
+00:11:45,515 --> 00:11:46,750
+There is no choice here.
+
+252
+00:11:46,750 --> 00:11:50,015
+You have to use IP, Internet Protocol.
+
+253
+00:11:50,015 --> 00:11:52,430
+That is the only choice at Layer 3.
+
+254
+00:11:52,430 --> 00:11:54,895
+And this is the narrow waist that people talk about.
+
+255
+00:11:54,895 --> 00:11:56,325
+You stare at this picture,
+
+256
+00:11:56,325 --> 00:11:58,370
+and see kind of the narrows in the middle,
+
+257
+00:11:58,370 --> 00:12:01,125
+that's the narrow waist that you're looking at right there.
+
+258
+00:12:01,125 --> 00:12:04,315
+And this is important because as we said from last time,
+
+259
+00:12:04,315 --> 00:12:06,825
+the Internet is lots of different companies,
+
+260
+00:12:06,825 --> 00:12:09,350
+machines, users talking to each other.
+
+261
+00:12:09,350 --> 00:12:12,620
+And if everyone spoke different languages,
+
+262
+00:12:12,620 --> 00:12:15,770
+there would just be no way to connect everyone up together.
+
+263
+00:12:15,770 --> 00:12:18,430
+Like if AT&T had one stack of protocols,
+
+264
+00:12:18,430 --> 00:12:21,320
+and Verizon had a totally different stack of protocols,
+
+265
+00:12:21,320 --> 00:12:22,615
+we would be out of luck.
+
+266
+00:12:22,615 --> 00:12:27,510
+There's no way for packets to travel between Verizon and AT&T.
+
+267
+00:12:27,510 --> 00:12:29,810
+So it's important that in our stack,
+
+268
+00:12:29,810 --> 00:12:34,670
+there is this one convergence point where everyone speaks the same protocol,
+
+269
+00:12:34,670 --> 00:12:35,885
+the same language.
+
+270
+00:12:35,885 --> 00:12:40,725
+So this way, even if Verizon has a packet and we have to forward to AT&T,
+
+271
+00:12:40,725 --> 00:12:46,415
+that's no problem because the packets eventually get sent over IP.
+
+272
+00:12:46,415 --> 00:12:49,480
+And that's a protocol that everyone understands.
+
+273
+00:12:49,480 --> 00:12:51,300
+So it's very important that here,
+
+274
+00:12:51,300 --> 00:12:52,510
+there's only one choice.
+
+275
+00:12:52,510 --> 00:12:54,795
+If we had tons of different choices,
+
+276
+00:12:54,795 --> 00:12:57,385
+we'd get totally incompatible stacks.
+
+277
+00:12:57,385 --> 00:12:58,455
+This is good.
+
+278
+00:12:58,455 --> 00:13:01,065
+This ensures that when routers want to forward packets,
+
+279
+00:13:01,065 --> 00:13:03,720
+everyone is using IP to forward packets.
+
+280
+00:13:03,720 --> 00:13:06,115
+We can forward things between different companies,
+
+281
+00:13:06,115 --> 00:13:07,425
+between different users,
+
+282
+00:13:07,425 --> 00:13:08,640
+between different countries,
+
+283
+00:13:08,640 --> 00:13:10,990
+but everyone knows what IP is.
+
+284
+00:13:10,990 --> 00:13:13,225
+That's what it means to have a narrow waist.
+
+285
+00:13:13,225 --> 00:13:14,170
+You're staring at it.
+
+286
+00:13:16,650 --> 00:13:18,010
+Any thoughts on the narrow waist?
+
+287
+00:13:21,730 --> 00:13:22,300
+Yeah.
+
+288
+00:13:22,300 --> 00:13:24,000
+Yeah, that's a good question, too.
+
+289
+00:13:24,000 --> 00:13:25,960
+So why does it have to appear on Layer 3?
+
+290
+00:13:25,960 --> 00:13:27,910
+I mean, I guess you could have put it somewhere else,
+
+291
+00:13:27,910 --> 00:13:30,560
+too, but Layer 3 is where people chose to put it.
+
+292
+00:13:30,560 --> 00:13:32,220
+That's kind of my best answer.
+
+293
+00:13:32,220 --> 00:13:34,420
+I mean, Layer 3 is also the internetwork layer.
+
+294
+00:13:34,420 --> 00:13:37,225
+That's the Layer where different networks connect to each other.
+
+295
+00:13:37,225 --> 00:13:39,710
+So that might be a good argument for why you put it there.
+
+296
+00:13:39,710 --> 00:13:41,230
+But yeah, you got me.
+
+297
+00:13:41,230 --> 00:13:42,370
+That's a good question.
+
+298
+00:13:42,370 --> 00:13:43,030
+OK.
+
+299
+00:13:45,950 --> 00:13:46,630
+OK.
+
+300
+00:13:46,630 --> 00:13:51,585
+Something else while we're staring at this diagram is when you have packets,
+
+301
+00:13:51,585 --> 00:13:54,220
+remember from last time that when you receive a packet,
+
+302
+00:13:54,220 --> 00:13:56,605
+it has all of the headers wrapped around it.
+
+303
+00:13:56,605 --> 00:13:59,595
+And then you send the packet up to higher layers.
+
+304
+00:13:59,595 --> 00:14:02,455
+And every time you send the packet up to a higher layer,
+
+305
+00:14:02,455 --> 00:14:03,775
+it unwraps a header.
+
+306
+00:14:03,775 --> 00:14:04,590
+That's from last time.
+
+307
+00:14:04,590 --> 00:14:06,240
+So you receive a packet,
+
+308
+00:14:06,240 --> 00:14:08,435
+it's a bunch of ones and zeros on the wire.
+
+309
+00:14:08,435 --> 00:14:10,355
+And then you unwrap a header,
+
+310
+00:14:10,355 --> 00:14:11,565
+send it up to Layer 2,
+
+311
+00:14:11,565 --> 00:14:13,320
+Layer 2 unwraps its header,
+
+312
+00:14:13,320 --> 00:14:14,595
+sends it to Layer 3,
+
+313
+00:14:14,595 --> 00:14:16,825
+unwraps a header, unwraps unwraps,
+
+314
+00:14:16,825 --> 00:14:18,440
+and they get to the very top.
+
+315
+00:14:18,440 --> 00:14:21,165
+But if you stare at this narrow waist architecture,
+
+316
+00:14:21,165 --> 00:14:24,285
+there's kind of a problem once you reach these higher layers.
+
+317
+00:14:24,285 --> 00:14:27,090
+So let's say you're at Layer 3 and you unwrap the packet.
+
+318
+00:14:27,090 --> 00:14:32,420
+Now, there's a TCP protocol and there's a UDP protocol.
+
+319
+00:14:32,420 --> 00:14:35,815
+And you can think of these as different programs running on your computer.
+
+320
+00:14:35,815 --> 00:14:40,085
+Which of these two programs do you use to process this packet?
+
+321
+00:14:40,085 --> 00:14:41,925
+Is this packet a TCP packet,
+
+322
+00:14:41,925 --> 00:14:45,000
+which means we should have the TCP code process it?
+
+323
+00:14:45,000 --> 00:14:46,575
+Or is it a UDP packet,
+
+324
+00:14:46,575 --> 00:14:48,510
+which means the UDP code should process it?
+
+325
+00:14:48,510 --> 00:14:54,530
+And likewise, once the packet reaches TCP and TCP unwraps its Layer 4 header,
+
+326
+00:14:54,530 --> 00:15:01,190
+how does TCP know that it should pass the packet up to the HTTP code and not the SMTP code
+
+327
+00:15:01,190 --> 00:15:02,955
+or some other piece of code?
+
+328
+00:15:02,955 --> 00:15:06,920
+So it's kind of like when I work my way up this stack,
+
+329
+00:15:06,920 --> 00:15:10,740
+there are these points where I'm not really sure which path to take.
+
+330
+00:15:10,740 --> 00:15:11,615
+Should I go this way?
+
+331
+00:15:11,615 --> 00:15:12,510
+Should I go this way?
+
+332
+00:15:12,510 --> 00:15:13,855
+And likewise with TCP,
+
+333
+00:15:13,855 --> 00:15:14,605
+should I go this way?
+
+334
+00:15:14,605 --> 00:15:15,520
+Should I go this way?
+
+335
+00:15:15,520 --> 00:15:23,150
+So we need something to tell the IP protocol or the TCP protocol which way to send the
+
+336
+00:15:23,150 --> 00:15:25,325
+packet as it goes further up the stack.
+
+337
+00:15:25,325 --> 00:15:28,960
+What's the next protocol that should handle this packet?
+
+338
+00:15:28,960 --> 00:15:30,725
+So this is the problem we have to solve.
+
+339
+00:15:30,725 --> 00:15:33,070
+It's got a name, it's called demultiplexing.
+
+340
+00:15:33,070 --> 00:15:37,050
+I have multiple choices and I need to narrow it down to just one.
+
+341
+00:15:37,050 --> 00:15:39,225
+So demultiplexing says,
+
+342
+00:15:39,225 --> 00:15:41,490
+I need to know which way this packet goes.
+
+343
+00:15:41,490 --> 00:15:43,120
+And the way we're going to solve this is,
+
+344
+00:15:43,120 --> 00:15:44,630
+well we have this header already.
+
+345
+00:15:44,630 --> 00:15:47,945
+The header tells us a lot of useful information about this packet.
+
+346
+00:15:47,945 --> 00:15:52,990
+And maybe another useful piece of information might be which way this packet should be
+
+347
+00:15:52,990 --> 00:15:53,510
+passed up.
+
+348
+00:15:53,510 --> 00:15:55,720
+So for example, at Layer 3,
+
+349
+00:15:55,720 --> 00:15:58,780
+IP, we can add a new header field that says,
+
+350
+00:15:58,780 --> 00:16:01,845
+this packet is a TCP packet.
+
+351
+00:16:01,845 --> 00:16:03,635
+So when you unwrap this header,
+
+352
+00:16:03,635 --> 00:16:06,150
+all the stuff inside in blue and purple,
+
+353
+00:16:06,150 --> 00:16:09,710
+this should be passed to the TCP code to process.
+
+354
+00:16:09,710 --> 00:16:11,295
+This is a TCP header,
+
+355
+00:16:11,295 --> 00:16:13,350
+send it to TCP, they will handle it.
+
+356
+00:16:13,350 --> 00:16:16,255
+Or maybe the packet is a UDP packet.
+
+357
+00:16:16,255 --> 00:16:18,185
+In that case, the header would say,
+
+358
+00:16:18,185 --> 00:16:21,060
+actually the thing inside is a UDP packet.
+
+359
+00:16:21,060 --> 00:16:22,725
+So when you unwrap this header,
+
+360
+00:16:22,725 --> 00:16:29,190
+please send this code to the UDP protocol and the UDP protocol will process this packet accordingly.
+
+361
+00:16:29,190 --> 00:16:31,345
+So that's called demultiplexing,
+
+362
+00:16:31,345 --> 00:16:35,350
+and the way it's implemented at Layer 3 is you add a new header field,
+
+363
+00:16:35,350 --> 00:16:37,120
+one that we didn't have before,
+
+364
+00:16:37,120 --> 00:16:43,810
+we have it now, and it basically tells you what's the next layer protocol that needs to process this packet.
+
+365
+00:16:43,810 --> 00:16:49,190
+And so this way, we now know which way the packet needs to get passed up when you reach the end host.
+
+366
+00:16:49,190 --> 00:16:53,910
+Does it go to the TCP code, the UDP code, the demultiplexing field tells us.
+
+367
+00:16:55,390 --> 00:16:59,060
+Okay, and it turns out the same idea works at Layer 4.
+
+368
+00:16:59,060 --> 00:17:01,300
+So at Layer 4, you get this packet,
+
+369
+00:17:01,300 --> 00:17:03,330
+and you can't really tell who this is for,
+
+370
+00:17:03,330 --> 00:17:06,200
+is this for HTTP, is this for SMTP,
+
+371
+00:17:06,200 --> 00:17:08,860
+we're actually going to be even more specific here,
+
+372
+00:17:08,860 --> 00:17:10,690
+and instead of just saying a protocol,
+
+373
+00:17:10,690 --> 00:17:13,650
+we're actually going to identify a specific application.
+
+374
+00:17:13,650 --> 00:17:15,850
+So for example, you can think of,
+
+375
+00:17:15,850 --> 00:17:18,250
+well, my computer, it's running a couple things right now,
+
+376
+00:17:18,250 --> 00:17:20,635
+it's running Firefox to show you the slides,
+
+377
+00:17:20,635 --> 00:17:23,530
+it's running Zoom to record this lecture,
+
+378
+00:17:23,530 --> 00:17:27,855
+it's probably running other things like an email client to send and receive emails.
+
+379
+00:17:27,855 --> 00:17:30,645
+So my computer's running a lot of programs.
+
+380
+00:17:30,645 --> 00:17:34,030
+And when my TCP protocol receives a packet,
+
+381
+00:17:34,030 --> 00:17:37,765
+it needs to know, should this packet be passed to Firefox?
+
+382
+00:17:37,765 --> 00:17:39,390
+Is this a packet for Firefox?
+
+383
+00:17:39,390 --> 00:17:41,530
+Is this a packet for the email client?
+
+384
+00:17:41,530 --> 00:17:44,930
+Is this a packet for the Slack messaging client?
+
+385
+00:17:44,930 --> 00:17:48,120
+So that's something else we need to demultiplex as well.
+
+386
+00:17:48,120 --> 00:17:52,945
+So not only are we demultiplexing the next protocol to handle this packet,
+
+387
+00:17:52,945 --> 00:17:59,010
+but at Layer 7, we're actually demultiplexing the next application to process this packet.
+
+388
+00:17:59,010 --> 00:18:04,930
+And the way that we're going to label these applications is we'll just give each one a number.
+
+389
+00:18:04,930 --> 00:18:08,455
+So for example, maybe Firefox is number 40,000.
+
+390
+00:18:08,455 --> 00:18:11,355
+And the email client is number 50,000.
+
+391
+00:18:11,355 --> 00:18:14,090
+And the Slack messaging app is number 60,000.
+
+392
+00:18:14,090 --> 00:18:16,500
+So somehow we pick some numbers.
+
+393
+00:18:16,500 --> 00:18:17,885
+And then in the header field,
+
+394
+00:18:17,885 --> 00:18:25,690
+the header has a field that tells us which application this packet is meant for.
+
+395
+00:18:25,690 --> 00:18:27,840
+So for example, if I receive a packet,
+
+396
+00:18:27,840 --> 00:18:31,020
+and it says the packet is going to port 40,000,
+
+397
+00:18:31,020 --> 00:18:32,985
+well then my TCP code knows,
+
+398
+00:18:32,985 --> 00:18:34,680
+okay, this is for Firefox.
+
+399
+00:18:34,680 --> 00:18:36,165
+So I unwrap the header,
+
+400
+00:18:36,165 --> 00:18:37,525
+I take this stuff in purple,
+
+401
+00:18:37,525 --> 00:18:38,750
+and I send it to Firefox.
+
+402
+00:18:38,750 --> 00:18:42,625
+Or if I get a packet that says to port 60,000,
+
+403
+00:18:42,625 --> 00:18:44,525
+I think, okay, that's Slack.
+
+404
+00:18:44,525 --> 00:18:47,370
+So what I should do is I should unwrap this header,
+
+405
+00:18:47,370 --> 00:18:49,285
+and send this packet over to Slack,
+
+406
+00:18:49,285 --> 00:18:52,310
+and then Slack will process whatever it is in purple.
+
+407
+00:18:52,310 --> 00:18:55,800
+So that's what these port numbers are as we call them.
+
+408
+00:18:55,800 --> 00:19:00,570
+They're ways to identify different applications on a single computer.
+
+409
+00:19:00,570 --> 00:19:02,950
+And then we can use those port numbers to demultiplex.
+
+410
+00:19:02,950 --> 00:19:05,570
+When you receive a packet at Layer 4,
+
+411
+00:19:05,570 --> 00:19:10,430
+this allows us to send it to the correct end application at Layer 7.
+
+412
+00:19:13,030 --> 00:19:16,860
+So here's an analogy if ports don't make sense yet.
+
+413
+00:19:16,860 --> 00:19:18,640
+So what is the port?
+
+414
+00:19:18,640 --> 00:19:22,970
+Maybe another way of putting it is it allows us to distinguish between applications on the
+
+415
+00:19:22,970 --> 00:19:23,860
+same computer.
+
+416
+00:19:23,860 --> 00:19:27,825
+So if you think about Firefox and my email program,
+
+417
+00:19:27,825 --> 00:19:29,230
+both of them are on my computer,
+
+418
+00:19:29,230 --> 00:19:31,610
+which means they have the same IP address.
+
+419
+00:19:31,610 --> 00:19:33,540
+My computer has an IP address.
+
+420
+00:19:33,540 --> 00:19:35,910
+They both get sent to the same IP address.
+
+421
+00:19:35,910 --> 00:19:41,040
+So how do I know whether the packet is for the mail client or for Firefox?
+
+422
+00:19:41,040 --> 00:19:43,330
+Well, that's where the port number comes in.
+
+423
+00:19:43,330 --> 00:19:45,450
+Each application has a different port number.
+
+424
+00:19:45,450 --> 00:19:48,260
+It allows us to distinguish between the two applications,
+
+425
+00:19:48,260 --> 00:19:52,130
+even though they have the same Layer 3 IP address.
+
+426
+00:19:52,130 --> 00:19:54,465
+So the analogy that I will come up with,
+
+427
+00:19:54,465 --> 00:19:56,730
+based on our favorite postal analogy,
+
+428
+00:19:56,730 --> 00:19:58,655
+is think about room numbers.
+
+429
+00:19:58,655 --> 00:20:00,475
+So let's say you have a housemate.
+
+430
+00:20:00,475 --> 00:20:03,460
+It's two of you, you're living in the same house or the same apartment.
+
+431
+00:20:03,460 --> 00:20:06,085
+That means you both have the same street address.
+
+432
+00:20:06,085 --> 00:20:08,430
+So if someone sends a letter to your house,
+
+433
+00:20:08,430 --> 00:20:11,670
+your street address, how do we know is it for you?
+
+434
+00:20:11,670 --> 00:20:13,030
+Is it for your housemate?
+
+435
+00:20:13,030 --> 00:20:14,340
+We don't know who it's for.
+
+436
+00:20:14,340 --> 00:20:18,870
+And the way we're going to fix this is we're going to add room numbers inside of your house.
+
+437
+00:20:18,870 --> 00:20:20,690
+So you're going to go to your room and tape [a number on the door].
+
+438
+00:20:20,690 --> 00:20:22,950
+Okay, my room is room 40,000
+
+439
+00:20:22,950 --> 00:20:25,685
+and my buddy's room is room 50,000.
+
+440
+00:20:25,685 --> 00:20:27,850
+And this way, when we send and receive mail,
+
+441
+00:20:27,850 --> 00:20:29,050
+the mail will say, well,
+
+442
+00:20:29,050 --> 00:20:31,640
+actually, this is for room 50,000.
+
+443
+00:20:31,640 --> 00:20:33,810
+And you think, okay, that's my buddy's room.
+
+444
+00:20:33,810 --> 00:20:34,845
+It's not for me.
+
+445
+00:20:34,845 --> 00:20:39,180
+Or, okay, this letter's got a port number of 40,000.
+
+446
+00:20:39,180 --> 00:20:39,820
+So it's for me.
+
+447
+00:20:39,820 --> 00:20:41,005
+That's my room number.
+
+448
+00:20:41,005 --> 00:20:46,690
+So another way of thinking of these ports is to room numbers within the same house or the same building.
+
+449
+00:20:47,890 --> 00:20:51,405
+So to extend this analogy just a little bit more,
+
+450
+00:20:51,405 --> 00:20:55,745
+something we should point out is that port numbers actually exist on all the machines.
+
+451
+00:20:55,745 --> 00:20:57,340
+So not just my computer,
+
+452
+00:20:57,340 --> 00:20:59,275
+which has a bunch of applications running,
+
+453
+00:20:59,275 --> 00:21:01,120
+but also like public servers.
+
+454
+00:21:01,120 --> 00:21:02,915
+So for example, YouTube,
+
+455
+00:21:02,915 --> 00:21:06,930
+there must be some computer over in Google's building that's running YouTube.
+
+456
+00:21:06,930 --> 00:21:10,175
+That computer also has a bunch of port numbers,
+
+457
+00:21:10,175 --> 00:21:13,515
+because that computer is also running a lot of different programs.
+
+458
+00:21:13,515 --> 00:21:15,840
+So the main difference between private machines,
+
+459
+00:21:15,840 --> 00:21:18,045
+like my machine, and public servers,
+
+460
+00:21:18,045 --> 00:21:20,785
+like the server that's running YouTube,
+
+461
+00:21:20,785 --> 00:21:23,785
+is I can use whatever room numbers I want.
+
+462
+00:21:23,785 --> 00:21:25,120
+I can pick my own port numbers,
+
+463
+00:21:25,120 --> 00:21:25,730
+doesn't matter.
+
+464
+00:21:25,730 --> 00:21:29,105
+But by contrast, the public server should use the fixed,
+
+465
+00:21:29,105 --> 00:21:32,720
+well-known port number that everyone in the world knows.
+
+466
+00:21:32,720 --> 00:21:35,560
+So to go back to our favorite analogy again,
+
+467
+00:21:35,560 --> 00:21:37,365
+if I am in my own house,
+
+468
+00:21:37,365 --> 00:21:41,350
+nobody cares what room number I assigned to my bathroom.
+
+469
+00:21:41,350 --> 00:21:42,810
+If my bathroom is room 50,
+
+470
+00:21:42,810 --> 00:21:43,315
+that's great.
+
+471
+00:21:43,315 --> 00:21:44,430
+If my bathroom is room 200,
+
+472
+00:21:44,430 --> 00:21:45,640
+that's fine too.
+
+473
+00:21:45,640 --> 00:21:46,495
+It doesn't matter.
+
+474
+00:21:46,495 --> 00:21:50,540
+If I change it, it doesn't matter as long as when I send out a packet,
+
+475
+00:21:50,540 --> 00:21:52,800
+the reply goes to that same room number,
+
+476
+00:21:52,800 --> 00:21:53,610
+things are good.
+
+477
+00:21:53,610 --> 00:21:56,330
+So it doesn't really matter what number I pick.
+
+478
+00:21:56,330 --> 00:21:59,395
+However, if you think about a public building,
+
+479
+00:21:59,395 --> 00:22:02,340
+like soda hall, those have public room numbers.
+
+480
+00:22:02,340 --> 00:22:05,265
+So Soda 3-10, that's a classroom.
+
+481
+00:22:05,265 --> 00:22:08,620
+You can't just go to Soda 3-10, and like change the number on the room,
+
+482
+00:22:08,620 --> 00:22:10,390
+then you're going to confuse a lot of students.
+
+483
+00:22:10,390 --> 00:22:11,270
+So you can't do that.
+
+484
+00:22:11,270 --> 00:22:14,470
+So public room numbers, they have to be fixed.
+
+485
+00:22:14,470 --> 00:22:15,925
+Everyone has to know them,
+
+486
+00:22:15,925 --> 00:22:18,770
+but by contrast in your own private bedroom,
+
+487
+00:22:18,770 --> 00:22:20,380
+you can pick any number you want.
+
+488
+00:22:20,380 --> 00:22:20,970
+Nobody cares.
+
+489
+00:22:20,970 --> 00:22:27,670
+So that's kind of my analogy for port numbers on private computers and public servers.
+
+490
+00:22:27,670 --> 00:22:29,115
+And to put it all together,
+
+491
+00:22:29,115 --> 00:22:33,005
+this is what sending packets with port numbers might look like.
+
+492
+00:22:33,005 --> 00:22:35,255
+So let's say you're sending an outgoing packet.
+
+493
+00:22:35,255 --> 00:22:36,410
+So your private computer,
+
+494
+00:22:36,410 --> 00:22:38,045
+I want to load a cat video,
+
+495
+00:22:38,045 --> 00:22:39,875
+shouldn't be watching cat videos during lecture,
+
+496
+00:22:39,875 --> 00:22:41,390
+but if you're watching one,
+
+497
+00:22:41,390 --> 00:22:43,615
+what you would do is you'd pick a port number.
+
+498
+00:22:43,615 --> 00:22:45,655
+This is like your own private room number.
+
+499
+00:22:45,655 --> 00:22:47,750
+So I'm in room 40,000.
+
+500
+00:22:47,750 --> 00:22:48,730
+Okay, great.
+
+501
+00:22:48,730 --> 00:22:51,095
+That's a room number that I picked for myself.
+
+502
+00:22:51,095 --> 00:22:54,435
+And I'm going to send this to the YouTube server.
+
+503
+00:22:54,435 --> 00:22:57,750
+But the YouTube server probably has a bunch of different programs running.
+
+504
+00:22:57,750 --> 00:23:02,380
+So what particular program on the YouTube server do I actually want?
+
+505
+00:23:02,380 --> 00:23:04,630
+I want the one at port 80.
+
+506
+00:23:04,630 --> 00:23:06,035
+80 is a useful number.
+
+507
+00:23:06,035 --> 00:23:07,345
+This is a public number.
+
+508
+00:23:07,345 --> 00:23:08,345
+Everyone knows it.
+
+509
+00:23:08,345 --> 00:23:08,970
+I know it.
+
+510
+00:23:08,970 --> 00:23:10,030
+Your computer knows it.
+
+511
+00:23:10,030 --> 00:23:11,015
+You now know it.
+
+512
+00:23:11,015 --> 00:23:15,010
+Everyone knows that port 80 is the place that YouTube is serving videos.
+
+513
+00:23:15,010 --> 00:23:17,965
+So my from port number,
+
+514
+00:23:17,965 --> 00:23:20,510
+I pick at random, whatever I want.
+
+515
+00:23:20,510 --> 00:23:22,690
+But the destination port number,
+
+516
+00:23:22,690 --> 00:23:25,720
+it says it's not just any program on YouTube server.
+
+517
+00:23:25,720 --> 00:23:28,695
+It's specifically the program running on port 80,
+
+518
+00:23:28,695 --> 00:23:30,105
+the one that's serving videos.
+
+519
+00:23:30,105 --> 00:23:34,970
+And everyone in the world knows that YouTube serves videos on port 80.
+
+520
+00:23:34,970 --> 00:23:36,155
+That's fixed.
+
+521
+00:23:36,155 --> 00:23:37,815
+So then what's YouTube going to do?
+
+522
+00:23:37,815 --> 00:23:39,355
+YouTube receives your packet.
+
+523
+00:23:39,355 --> 00:23:41,150
+It sees, okay, it's for port 80.
+
+524
+00:23:41,150 --> 00:23:46,365
+So I give the packet to YouTube's video processing application.
+
+525
+00:23:46,365 --> 00:23:47,890
+It loads the cat video.
+
+526
+00:23:47,890 --> 00:23:49,185
+It gives it back to you.
+
+527
+00:23:49,185 --> 00:23:51,580
+And in the reply, kind of what you'd expect.
+
+528
+00:23:51,580 --> 00:23:53,905
+The from field and the to field are reversed.
+
+529
+00:23:53,905 --> 00:23:55,935
+It says, this is from port 80.
+
+530
+00:23:55,935 --> 00:23:59,250
+This is from the program that's serving YouTube videos.
+
+531
+00:23:59,250 --> 00:24:01,875
+And it's to port 40,000.
+
+532
+00:24:01,875 --> 00:24:03,640
+That's the room that requested it.
+
+533
+00:24:03,640 --> 00:24:05,950
+And remember, all of this is at Layer 4.
+
+534
+00:24:05,950 --> 00:24:08,750
+It doesn't mean we can replace Layer 3.
+
+535
+00:24:08,750 --> 00:24:10,150
+We need both of them.
+
+536
+00:24:10,150 --> 00:24:13,005
+So just like how I can't go to the post office and say,
+
+537
+00:24:13,005 --> 00:24:15,115
+hey, send this mail to room 50.
+
+538
+00:24:15,115 --> 00:24:17,695
+What are you talking about room 50 of what building?
+
+539
+00:24:17,695 --> 00:24:23,070
+So just like how we have to specify both the room number and the physical street address.
+
+540
+00:24:23,070 --> 00:24:25,670
+In these packets, we have multiple layers.
+
+541
+00:24:25,670 --> 00:24:28,095
+We have to specify the computer.
+
+542
+00:24:28,095 --> 00:24:30,920
+That is the IP address at Layer 3.
+
+543
+00:24:30,920 --> 00:24:33,805
+And also we have to specify the port number.
+
+544
+00:24:33,805 --> 00:24:38,190
+That is the application running on that particular computer.
+
+545
+00:24:38,190 --> 00:24:43,220
+So these two layers together specify one application on one computer.
+
+546
+00:24:43,220 --> 00:24:44,670
+And then they can go back and forth.
+
+547
+00:24:48,950 --> 00:24:54,530
+So that's what ports look like when you use them to exchange packets between two hosts.
+
+548
+00:24:57,350 --> 00:24:59,950
+Okay, who has questions while this mic dies?
+
+549
+00:25:01,290 --> 00:25:02,550
+Yeah, go for it.
+
+550
+00:25:16,720 --> 00:25:17,825
+That's a good question.
+
+551
+00:25:17,825 --> 00:25:19,800
+So here's what I would think about.
+
+552
+00:25:19,800 --> 00:25:23,125
+The IP address is associated with a device,
+
+553
+00:25:23,125 --> 00:25:27,060
+like my computer or the big computer in YouTube's building.
+
+554
+00:25:27,060 --> 00:25:30,605
+So that's how I would think about the IP address.
+
+555
+00:25:30,605 --> 00:25:32,885
+It's a unique device.
+
+556
+00:25:32,885 --> 00:25:36,875
+And then the port number identifies a specific application on that device,
+
+557
+00:25:36,875 --> 00:25:38,935
+because computers run multiple programs.
+
+558
+00:25:38,935 --> 00:25:41,520
+But the IP address does specify like one machine.
+
+559
+00:25:41,520 --> 00:25:43,640
+It's not like all of us have one IP.
+
+560
+00:25:44,660 --> 00:25:46,780
+My device has an IP, your device has an IP.
+
+561
+00:25:46,780 --> 00:25:48,780
+So each computer has an IP.
+
+562
+00:25:48,780 --> 00:25:49,140
+Does that help?
+
+563
+00:25:50,520 --> 00:25:51,260
+Yeah, one more.
+
+564
+00:25:56,280 --> 00:25:57,445
+Yeah, that's a good question.
+
+565
+00:25:57,445 --> 00:25:58,120
+How do you know the port?
+
+566
+00:25:58,120 --> 00:26:02,160
+Okay, well, hopefully I find a working battery.
+
+567
+00:26:02,160 --> 00:26:05,030
+Yeah, how do you know which port to use?
+
+568
+00:26:05,030 --> 00:26:06,895
+So we're going to talk about this a bit later,
+
+569
+00:26:06,895 --> 00:26:09,320
+but these are fixed well known ports that everyone knows.
+
+570
+00:26:09,320 --> 00:26:11,380
+It's kind of like asking who the president is,
+
+571
+00:26:11,380 --> 00:26:12,705
+like it's true.
+
+572
+00:26:12,705 --> 00:26:14,150
+You know, we might not have talked before,
+
+573
+00:26:14,150 --> 00:26:16,505
+but it's a piece of information that everyone knows.
+
+574
+00:26:16,505 --> 00:26:17,600
+That's a good question though.
+
+575
+00:26:30,730 --> 00:26:32,650
+Okay, this seems functional.
+
+576
+00:26:32,650 --> 00:26:33,430
+We'll use it.
+
+577
+00:26:36,370 --> 00:26:37,610
+Okay, great.
+
+578
+00:26:37,610 --> 00:26:41,730
+One thing I want to call out when we're talking about ports is there's actually two things
+
+579
+00:26:41,730 --> 00:26:43,220
+in networking called ports.
+
+580
+00:26:43,220 --> 00:26:44,615
+I don't know why they did this.
+
+581
+00:26:44,615 --> 00:26:45,505
+It's kind of annoying,
+
+582
+00:26:45,505 --> 00:26:49,570
+but there just happened to be two things that are both called ports that are completely
+
+583
+00:26:49,570 --> 00:26:51,225
+unrelated to each other.
+
+584
+00:26:51,225 --> 00:26:54,870
+So the one we have been talking about so far is a logical port.
+
+585
+00:26:54,870 --> 00:26:57,710
+This is something that only exists in software.
+
+586
+00:26:57,710 --> 00:26:59,575
+It's not like a physical object.
+
+587
+00:26:59,575 --> 00:27:02,590
+And it's a number identifying an application.
+
+588
+00:27:02,590 --> 00:27:03,890
+So on YouTube server,
+
+589
+00:27:03,890 --> 00:27:07,075
+the program running cat videos is number 80.
+
+590
+00:27:07,075 --> 00:27:10,630
+And on my computer, the web browser is number 40,000.
+
+591
+00:27:10,630 --> 00:27:12,090
+Those are logical ports.
+
+592
+00:27:12,090 --> 00:27:13,785
+They only exist in software.
+
+593
+00:27:13,785 --> 00:27:16,750
+Later in the class, we'll see something called the physical port.
+
+594
+00:27:16,750 --> 00:27:20,260
+That's the actual hole that you plug the cable into.
+
+595
+00:27:20,260 --> 00:27:22,490
+And it's an actual thing that exists in hardware.
+
+596
+00:27:22,490 --> 00:27:27,585
+These two things have literally nothing to do with each other besides the name.
+
+597
+00:27:27,585 --> 00:27:30,100
+So it can be tempting to confuse them.
+
+598
+00:27:30,100 --> 00:27:34,520
+When it's ambiguous, we will try our best to specify a logical port,
+
+599
+00:27:34,520 --> 00:27:40,025
+a physical port, but just know that sometimes people will get lazy and call both of these things ports.
+
+600
+00:27:40,025 --> 00:27:41,520
+And we just have to deal with it.
+
+601
+00:27:41,520 --> 00:27:43,950
+It's unfortunate, but that's what they named them.
+
+602
+00:27:44,950 --> 00:27:46,025
+Sorry.
+
+603
+00:27:46,025 --> 00:27:47,810
+I don't know why I'm apologizing.
+
+604
+00:27:47,810 --> 00:27:48,570
+It's not my choice.
+
+605
+00:27:48,570 --> 00:27:49,490
+But that's what they named it.
+
+606
+00:27:51,150 --> 00:27:52,210
+Okay.
+
+607
+00:27:52,210 --> 00:27:57,570
+So one more thing while we're here talking about layers and ports and these networking
+
+608
+00:27:57,570 --> 00:27:58,405
+stacks.
+
+609
+00:27:58,405 --> 00:28:03,690
+I figured this is as good as time as any to tell you where the layers are implemented.
+
+610
+00:28:03,690 --> 00:28:09,210
+So if you actually open up your computer and think about where this program is running TCP
+
+611
+00:28:09,210 --> 00:28:11,690
+or where the program is running Firefox,
+
+612
+00:28:11,690 --> 00:28:13,610
+this is roughly the picture that you would get.
+
+613
+00:28:13,610 --> 00:28:16,240
+So at the very lowest layer,
+
+614
+00:28:16,240 --> 00:28:18,500
+we have the network interface card.
+
+615
+00:28:18,500 --> 00:28:20,985
+This is an actual computer chip,
+
+616
+00:28:20,985 --> 00:28:26,550
+like a physical piece of hardware that's running on your computer that's responsible for
+
+617
+00:28:26,550 --> 00:28:28,310
+sending and receiving packets.
+
+618
+00:28:28,310 --> 00:28:33,330
+So this is an actual chip that takes the ones and the zeros and broadcast them as a radio
+
+619
+00:28:33,330 --> 00:28:35,675
+wave or sends them out across the wire.
+
+620
+00:28:35,675 --> 00:28:37,910
+That's an actual thing that hardware has to do.
+
+621
+00:28:37,910 --> 00:28:43,030
+And layers 1 and 2 that are thinking in terms of packets and sending ones and zeros across
+
+622
+00:28:43,030 --> 00:28:49,035
+the wire, they are implemented down here in hardware at the network interface card.
+
+623
+00:28:49,035 --> 00:28:50,670
+Then if I move up a little bit,
+
+624
+00:28:50,670 --> 00:28:53,220
+layers 3 and 4, they're implemented in software.
+
+625
+00:28:53,220 --> 00:28:54,955
+These are actual pieces of code.
+
+626
+00:28:54,955 --> 00:28:58,310
+So it's not like a chip that you actually program.
+
+627
+00:28:58,310 --> 00:29:00,265
+These are pieces of code that you can run.
+
+628
+00:29:00,265 --> 00:29:05,590
+You can even open up your operating system and see the code for TCP in the operating system.
+
+629
+00:29:05,590 --> 00:29:10,725
+So this is software and it's usually implemented in your operating system.
+
+630
+00:29:10,725 --> 00:29:12,520
+So for example, if you're running Windows,
+
+631
+00:29:12,520 --> 00:29:19,250
+the code for Windows itself has an implementation of TCP or the code for Mac itself has an
+
+632
+00:29:19,250 --> 00:29:20,765
+implementation of TCP.
+
+633
+00:29:20,765 --> 00:29:23,590
+So it's running at the operating system level.
+
+634
+00:29:23,590 --> 00:29:26,305
+And finally, the actual applications,
+
+635
+00:29:26,305 --> 00:29:27,560
+these are running on your computer,
+
+636
+00:29:27,560 --> 00:29:28,850
+kind of at a user level.
+
+637
+00:29:28,850 --> 00:29:34,550
+So if I open a text editor and I run a piece of Python code that's running in the user
+
+638
+00:29:34,550 --> 00:29:37,085
+space, not at the operating system level.
+
+639
+00:29:37,085 --> 00:29:39,245
+So those are the applications.
+
+640
+00:29:39,245 --> 00:29:42,835
+And maybe another way of looking at this picture is at the very bottom,
+
+641
+00:29:42,835 --> 00:29:44,975
+the hardware is thinking in terms of packets.
+
+642
+00:29:44,975 --> 00:29:46,630
+It's got the packet mindset.
+
+643
+00:29:46,630 --> 00:29:48,820
+It thinks about, here's the blob of data.
+
+644
+00:29:48,820 --> 00:29:50,280
+I send it across the wire.
+
+645
+00:29:50,280 --> 00:29:52,545
+I received a bunch of ones and zeros.
+
+646
+00:29:52,545 --> 00:29:53,860
+That's a blob of data.
+
+647
+00:29:53,860 --> 00:29:56,190
+So it's thinking really hard in terms of packets.
+
+648
+00:29:56,190 --> 00:29:58,160
+It doesn't think about connections.
+
+649
+00:29:58,160 --> 00:29:59,230
+It doesn't think, oh,
+
+650
+00:29:59,230 --> 00:30:01,655
+you seem to be talking to this YouTube server a lot.
+
+651
+00:30:01,655 --> 00:30:07,030
+It just thinks about every single packet independently with no connection between them.
+
+652
+00:30:07,030 --> 00:30:08,375
+And here at the very top,
+
+653
+00:30:08,375 --> 00:30:11,045
+these applications think in terms of connections.
+
+654
+00:30:11,045 --> 00:30:13,320
+So for example, when I open my web browser,
+
+655
+00:30:13,320 --> 00:30:14,920
+my web browser is thinking,
+
+656
+00:30:14,920 --> 00:30:17,675
+I've made a connection to YouTube.
+
+657
+00:30:17,675 --> 00:30:21,110
+And YouTube and I are exchanging lots of data so I can download a video.
+
+658
+00:30:21,110 --> 00:30:23,750
+So up here, at Layer 7,
+
+659
+00:30:23,750 --> 00:30:26,720
+it makes sense to think about long-term connections.
+
+660
+00:30:26,720 --> 00:30:28,095
+Down here in hardware,
+
+661
+00:30:28,095 --> 00:30:32,315
+it makes sense to think about individual packets flying across the network.
+
+662
+00:30:32,315 --> 00:30:33,850
+And the operating system,
+
+663
+00:30:33,850 --> 00:30:35,225
+at layers three and four,
+
+664
+00:30:35,225 --> 00:30:38,150
+you can almost think of them as bridging the two abstractions.
+
+665
+00:30:38,150 --> 00:30:40,185
+So it takes individual packets.
+
+666
+00:30:40,185 --> 00:30:44,000
+It works to reassemble them into long-term connections and things like that.
+
+667
+00:30:44,000 --> 00:30:46,770
+And that's something we'll study a lot when we talk about layers three and four.
+
+668
+00:30:46,770 --> 00:30:48,540
+But roughly speaking,
+
+669
+00:30:48,540 --> 00:30:54,150
+you can think of layers three and four as bridging the gap between the hardware thinking
+
+670
+00:30:54,150 --> 00:30:58,100
+about packets and the application thinking in terms of connections.
+
+671
+00:30:58,100 --> 00:31:02,190
+So this is what your computer would look like if you opened it up and thought about where
+
+672
+00:31:02,190 --> 00:31:04,210
+each of these protocols are implemented.
+
+673
+00:31:06,730 --> 00:31:08,640
+Okay, and as mentioned before,
+
+674
+00:31:08,640 --> 00:31:12,780
+demultiplexing is useful when I pass packets up the stack.
+
+675
+00:31:12,780 --> 00:31:14,780
+So if I receive a packet down here,
+
+676
+00:31:14,780 --> 00:31:16,260
+I send it up the stack.
+
+677
+00:31:16,260 --> 00:31:17,980
+So it goes up here to the IP layer.
+
+678
+00:31:17,980 --> 00:31:19,710
+And then the IP layer at Layer 3,
+
+679
+00:31:19,710 --> 00:31:21,850
+I think, which way does this packet go?
+
+680
+00:31:21,850 --> 00:31:23,380
+Does it go to the TCP code,
+
+681
+00:31:23,380 --> 00:31:28,515
+the UDP code, the Layer 3 header will tell us the next protocol is TCP.
+
+682
+00:31:28,515 --> 00:31:31,450
+So send it that way or the next protocol is UDP.
+
+683
+00:31:31,450 --> 00:31:32,860
+So send it that way.
+
+684
+00:31:32,860 --> 00:31:38,270
+And then whenever TCP and UDP receive the packet with Layer 4 header on it,
+
+685
+00:31:38,270 --> 00:31:40,445
+the Layer 4 header will have a port number.
+
+686
+00:31:40,445 --> 00:31:41,585
+And the port number will say,
+
+687
+00:31:41,585 --> 00:31:46,110
+okay, great, send it to the zoom application or send it to the email application.
+
+688
+00:31:46,110 --> 00:31:48,645
+So as the packet travels upwards,
+
+689
+00:31:48,645 --> 00:31:53,820
+demultiplexing passes the packet in the correct direction on the end host.
+
+690
+00:31:53,820 --> 00:31:55,280
+Something you've already seen before,
+
+691
+00:31:55,280 --> 00:31:56,700
+but here it is again.
+
+692
+00:31:56,700 --> 00:31:59,535
+And here's another way of thinking of ports also.
+
+693
+00:31:59,535 --> 00:32:04,150
+So maybe another way of thinking of logical ports is you can think of them as the way to
+
+694
+00:32:04,150 --> 00:32:07,845
+connect the operating system to the application itself.
+
+695
+00:32:07,845 --> 00:32:08,830
+This one's a little funky,
+
+696
+00:32:08,830 --> 00:32:12,570
+and it might make more sense later when we talk about layers four and seven.
+
+697
+00:32:12,570 --> 00:32:17,490
+But you can almost think of the port as the way the operating system knows which
+
+698
+00:32:17,490 --> 00:32:19,690
+application to pass the packet to.
+
+699
+00:32:19,690 --> 00:32:21,240
+So all of this stuff,
+
+700
+00:32:21,240 --> 00:32:21,995
+layers three and four,
+
+701
+00:32:21,995 --> 00:32:23,570
+it's in the operating system.
+
+702
+00:32:23,570 --> 00:32:25,755
+And if you know anything about operating systems,
+
+703
+00:32:25,755 --> 00:32:28,510
+you'll know that they run a lot of processes at the same time.
+
+704
+00:32:28,510 --> 00:32:31,605
+It's juggling all of these programs running at the same time.
+
+705
+00:32:31,605 --> 00:32:33,745
+And you can think of the port as saying,
+
+706
+00:32:33,745 --> 00:32:37,745
+okay, I have five different programs all sending and receiving packets.
+
+707
+00:32:37,745 --> 00:32:39,655
+Which one is this packet for?
+
+708
+00:32:39,655 --> 00:32:44,550
+The operating system gives the packet to the correct application using the port number.
+
+709
+00:32:44,550 --> 00:32:49,505
+So you can also think of the logical port as bridging the application.
+
+710
+00:32:49,505 --> 00:32:51,780
+That's like the code that you wrote as a user,
+
+711
+00:32:51,780 --> 00:32:53,570
+or that you downloaded as a user,
+
+712
+00:32:53,570 --> 00:32:55,015
+and the operating system,
+
+713
+00:32:55,015 --> 00:32:59,255
+which is running on your computer the whole time and juggling all these processes.
+
+714
+00:32:59,255 --> 00:33:01,050
+So that's another way of thinking of ports.
+
+715
+00:33:04,150 --> 00:33:05,190
+Okay, I've talked a lot.
+
+716
+00:33:06,390 --> 00:33:06,750
+Any questions?
+
+717
+00:33:06,750 --> 00:33:10,430
+This battery has one bar left.
+
+718
+00:33:10,430 --> 00:33:11,915
+So we'll see how much longer it goes.
+
+719
+00:33:11,915 --> 00:33:13,190
+I have a lot of batteries here.
+
+720
+00:33:13,190 --> 00:33:14,025
+They're just all used.
+
+721
+00:33:14,025 --> 00:33:15,150
+So we'll see what happens.
+
+722
+00:33:16,430 --> 00:33:17,970
+Okay, enough talking about batteries.
+
+723
+00:33:19,190 --> 00:33:20,030
+Okay, so here's another.
+
+724
+00:33:21,270 --> 00:33:22,530
+That's off topic.
+
+725
+00:33:22,530 --> 00:33:24,480
+Okay, here's another principle that matters.
+
+726
+00:33:24,480 --> 00:33:25,925
+It's the end to end principles.
+
+727
+00:33:25,925 --> 00:33:27,890
+So we saw a lot of different internet principles.
+
+728
+00:33:27,890 --> 00:33:30,635
+We talked about the narrow waist principle just now.
+
+729
+00:33:30,635 --> 00:33:33,815
+It gave us a chance to talk about demultiplexing.
+
+730
+00:33:33,815 --> 00:33:36,365
+Now let's talk about the end to end principle.
+
+731
+00:33:36,365 --> 00:33:38,595
+So this one's really useful,
+
+732
+00:33:38,595 --> 00:33:40,750
+and it's going to help us answer the question.
+
+733
+00:33:40,750 --> 00:33:43,035
+Why was Layer 3 best effort?
+
+734
+00:33:43,035 --> 00:33:46,190
+Last time we told you, that's how the internet is built.
+
+735
+00:33:46,190 --> 00:33:48,365
+Routers think about layers 1, 2, 3.
+
+736
+00:33:48,365 --> 00:33:50,650
+They do their best; they forward packets,
+
+737
+00:33:50,650 --> 00:33:52,535
+but they don't think about Layer 4,
+
+738
+00:33:52,535 --> 00:33:56,190
+which means routers have no ability to offer reliability.
+
+739
+00:33:56,190 --> 00:33:57,995
+They don't know about Layer 4.
+
+740
+00:33:57,995 --> 00:34:02,890
+They don't think about resending packets that are lost, fixing packets that are corrupt.
+
+741
+00:34:02,890 --> 00:34:04,945
+Routers just don't think about those things.
+
+742
+00:34:04,945 --> 00:34:07,080
+And that's a design choice that someone made.
+
+743
+00:34:07,080 --> 00:34:09,170
+So why did they choose that design?
+
+744
+00:34:09,170 --> 00:34:11,055
+What's the argument for doing this?
+
+745
+00:34:11,055 --> 00:34:13,135
+And what would the alternative look like?
+
+746
+00:34:13,135 --> 00:34:16,070
+What does it look like if you actually go in the network and say,
+
+747
+00:34:16,070 --> 00:34:19,425
+no, actually the network guarantees that packets show up.
+
+748
+00:34:19,425 --> 00:34:21,315
+If a router gets a packet,
+
+749
+00:34:21,315 --> 00:34:23,430
+it promises to send it to its destination.
+
+750
+00:34:23,430 --> 00:34:25,090
+What would that look like?
+
+751
+00:34:25,090 --> 00:34:27,335
+And why did we not choose that design?
+
+752
+00:34:27,335 --> 00:34:31,810
+So the end to end principles going to help us think about these questions and formulate an
+
+753
+00:34:31,810 --> 00:34:35,190
+answer for why the internet was designed in this way.
+
+754
+00:34:36,670 --> 00:34:40,005
+Okay, so to do this, we need a reliability protocol.
+
+755
+00:34:40,005 --> 00:34:43,240
+Unfortunately, we don't have one because we haven't talked about one yet.
+
+756
+00:34:43,240 --> 00:34:47,810
+So let me give you the simplest, dumbest, reliability protocol that I could think of.
+
+757
+00:34:47,810 --> 00:34:49,085
+So later in this class,
+
+758
+00:34:49,085 --> 00:34:52,405
+we're going to spend four lectures talking about TCP,
+
+759
+00:34:52,405 --> 00:34:55,430
+which is an industrial grade reliability protocol.
+
+760
+00:34:55,430 --> 00:34:57,015
+But since you don't know what that is yet,
+
+761
+00:34:57,015 --> 00:35:01,430
+here is an extremely simple reliability protocol on one slide.
+
+762
+00:35:01,430 --> 00:35:02,640
+So here's how it goes.
+
+763
+00:35:02,640 --> 00:35:04,915
+Alice would like to send 10 packets to Bob.
+
+764
+00:35:04,915 --> 00:35:06,005
+I don't care about the order.
+
+765
+00:35:06,005 --> 00:35:07,410
+I just care that they arrive.
+
+766
+00:35:07,410 --> 00:35:09,340
+So here's what Alice is going to do.
+
+767
+00:35:09,340 --> 00:35:12,790
+She's going to stamp the packets with numbers 1 through 10 and send them.
+
+768
+00:35:12,790 --> 00:35:14,135
+That's it.
+
+769
+00:35:14,135 --> 00:35:17,690
+And Bob has two things that could happen at Bob's end.
+
+770
+00:35:17,690 --> 00:35:20,725
+He could either receive the 10 packets and declare success.
+
+771
+00:35:20,725 --> 00:35:24,055
+I got the packets, they're numbered 1 through 10, everything is good.
+
+772
+00:35:24,055 --> 00:35:27,965
+Or Bob might notice, actually, I got nine packets.
+
+773
+00:35:27,965 --> 00:35:30,960
+I didn't get number six and declare failure.
+
+774
+00:35:30,960 --> 00:35:32,585
+Those are Bob's two choices.
+
+775
+00:35:32,585 --> 00:35:35,570
+So at the end of the day, when all is said and done,
+
+776
+00:35:35,570 --> 00:35:37,290
+either Bob received 10 packets,
+
+777
+00:35:37,290 --> 00:35:39,470
+numbered 1 through 10 and declared success.
+
+778
+00:35:39,470 --> 00:35:42,560
+Or he didn't receive all 10 packets.
+
+779
+00:35:42,560 --> 00:35:44,905
+He missed a couple and declared failure.
+
+780
+00:35:44,905 --> 00:35:46,420
+Everything else we don't care about.
+
+781
+00:35:46,420 --> 00:35:47,615
+What if the packet gets corrupted?
+
+782
+00:35:47,615 --> 00:35:49,590
+I don't care what if they get reordered.
+
+783
+00:35:49,590 --> 00:35:50,700
+I don't care for today.
+
+784
+00:35:50,700 --> 00:35:52,660
+I want something that fits on one slide.
+
+785
+00:35:52,660 --> 00:35:54,045
+So those are the two options.
+
+786
+00:35:54,045 --> 00:35:56,175
+You get all 10, or you don't get all 10.
+
+787
+00:35:56,175 --> 00:35:56,910
+That's it.
+
+788
+00:35:56,910 --> 00:36:01,430
+And it's important that Bob actually declares the correct thing happened.
+
+789
+00:36:01,430 --> 00:36:07,460
+So it would be very bad if Bob received nine packets and started celebrating a declared victory.
+
+790
+00:36:07,460 --> 00:36:09,740
+Because you didn't get all 10 packets.
+
+791
+00:36:09,740 --> 00:36:12,645
+That'd be the protocol not working properly.
+
+792
+00:36:12,645 --> 00:36:14,545
+So for this protocol to work properly,
+
+793
+00:36:14,545 --> 00:36:15,950
+if you get 10 packets,
+
+794
+00:36:15,950 --> 00:36:18,155
+you have to declare success.
+
+795
+00:36:18,155 --> 00:36:19,450
+If you don't get 10 packets,
+
+796
+00:36:19,450 --> 00:36:20,750
+you have to declare failure.
+
+797
+00:36:20,750 --> 00:36:24,390
+It's not okay to receive nine packets and declare success.
+
+798
+00:36:24,390 --> 00:36:27,010
+It's also not okay to receive 10 packets and declare failure.
+
+799
+00:36:27,010 --> 00:36:29,025
+So that's the protocol.
+
+800
+00:36:29,025 --> 00:36:31,990
+Super simple reliability protocol for today.
+
+801
+00:36:32,990 --> 00:36:34,455
+So let's go through the two options.
+
+802
+00:36:34,455 --> 00:36:38,930
+What could possibly happen depending on where I put reliability?
+
+803
+00:36:38,930 --> 00:36:40,500
+So here's the alternate approach.
+
+804
+00:36:40,500 --> 00:36:41,790
+The one we did in slides.
+
+805
+00:36:41,790 --> 00:36:46,375
+Let's say I actually go into the network and I install reliability.
+
+806
+00:36:46,375 --> 00:36:48,505
+So what this means is that Alice and Bob,
+
+807
+00:36:48,505 --> 00:36:49,590
+they can relax.
+
+808
+00:36:49,590 --> 00:36:54,630
+They don't care about things about checking for reliability and checking if things show up.
+
+809
+00:36:54,630 --> 00:36:56,230
+The network guarantees it.
+
+810
+00:36:56,230 --> 00:36:58,980
+So all these routers get together and they say,
+
+811
+00:36:58,980 --> 00:37:02,970
+we promise we're going to deliver your packets trust us.
+
+812
+00:37:02,970 --> 00:37:04,475
+You don't have to worry about it.
+
+813
+00:37:04,475 --> 00:37:05,445
+Just relax.
+
+814
+00:37:05,445 --> 00:37:06,525
+When you send packets,
+
+815
+00:37:06,525 --> 00:37:09,025
+we are going to guarantee that they arrive.
+
+816
+00:37:09,025 --> 00:37:13,690
+So these routers are offering a new guarantee that doesn't exist in the real internet.
+
+817
+00:37:13,690 --> 00:37:17,990
+This is an alternate universe where the network does implement reliability.
+
+818
+00:37:17,990 --> 00:37:21,640
+These routers guarantee that things will show up.
+
+819
+00:37:21,640 --> 00:37:23,730
+So how's that going to work?
+
+820
+00:37:23,730 --> 00:37:25,380
+Here's how I think about doing it.
+
+821
+00:37:25,380 --> 00:37:28,400
+Each router is going to check if it receives all 10 packets.
+
+822
+00:37:28,400 --> 00:37:30,005
+If it receives the 10 packets,
+
+823
+00:37:30,005 --> 00:37:32,710
+it will forward the 10 packets over to its neighbor.
+
+824
+00:37:32,710 --> 00:37:36,570
+And if this router receives 10 packets forward to its neighbor,
+
+825
+00:37:36,570 --> 00:37:37,620
+forward to its neighbor,
+
+826
+00:37:37,620 --> 00:37:39,520
+if you don't receive 10 packets,
+
+827
+00:37:39,520 --> 00:37:40,690
+it will just say fail.
+
+828
+00:37:40,690 --> 00:37:42,695
+Remember, failure is an option.
+
+829
+00:37:42,695 --> 00:37:45,765
+As long as Bob properly declares failure,
+
+830
+00:37:45,765 --> 00:37:46,630
+it's okay.
+
+831
+00:37:46,630 --> 00:37:49,630
+So router number two doesn't get all 10 packets.
+
+832
+00:37:49,630 --> 00:37:51,090
+It'll just say, oops,
+
+833
+00:37:51,090 --> 00:37:51,945
+I got nine.
+
+834
+00:37:51,945 --> 00:37:52,955
+So that's a fail.
+
+835
+00:37:52,955 --> 00:37:54,310
+I'll send it to router three.
+
+836
+00:37:54,310 --> 00:37:55,915
+router three will say fail.
+
+837
+00:37:55,915 --> 00:38:00,530
+router three will tell Bob fail and Bob will correctly identify that a failure occurred.
+
+838
+00:38:00,530 --> 00:38:04,780
+So, again, not the greatest reliability protocol,
+
+839
+00:38:04,780 --> 00:38:06,345
+but Bob did the right thing.
+
+840
+00:38:06,345 --> 00:38:10,310
+He declared that there was a failure because there actually was a failure.
+
+841
+00:38:10,310 --> 00:38:13,315
+So, again, what is this protocol doing?
+
+842
+00:38:13,315 --> 00:38:18,110
+It's offloading all the problems of reliability into the network itself.
+
+843
+00:38:18,110 --> 00:38:22,470
+These routers are doing all the hard work and Bob is just sitting back and relaxing.
+
+844
+00:38:22,470 --> 00:38:25,075
+He doesn't even think about counting the packets.
+
+845
+00:38:25,075 --> 00:38:26,375
+Who needs counting?
+
+846
+00:38:26,375 --> 00:38:30,620
+The routers are going to tell me if I succeeded or I failed.
+
+847
+00:38:30,620 --> 00:38:32,240
+So, if this router says fail,
+
+848
+00:38:32,240 --> 00:38:33,315
+I know I failed.
+
+849
+00:38:33,315 --> 00:38:34,785
+If this router says success,
+
+850
+00:38:34,785 --> 00:38:36,105
+I know it's succeeded.
+
+851
+00:38:36,105 --> 00:38:36,750
+That's it.
+
+852
+00:38:36,750 --> 00:38:38,880
+I just trust whatever the router says.
+
+853
+00:38:38,880 --> 00:38:42,580
+So, that's what reliability in the network might look like.
+
+854
+00:38:42,580 --> 00:38:47,570
+We make the routers do all the work and we just trust what they say because they will tell
+
+855
+00:38:47,570 --> 00:38:50,490
+us whether or not the packets arrived or if they didn't arrive.
+
+856
+00:38:50,490 --> 00:38:54,130
+So, that's reliability in the network.
+
+857
+00:38:55,150 --> 00:38:58,645
+So, here's the fact that it's kind of surprising when I saw it for the first time.
+
+858
+00:38:58,645 --> 00:39:00,740
+This solution doesn't work.
+
+859
+00:39:00,740 --> 00:39:02,855
+There's simply no way to make it work.
+
+860
+00:39:02,855 --> 00:39:06,395
+So, here's an example where this solution just simply will never work.
+
+861
+00:39:06,395 --> 00:39:10,530
+Let's say this router is broken, whatever program did, made a mistake.
+
+862
+00:39:10,530 --> 00:39:13,990
+And this router always returns true.
+
+863
+00:39:13,990 --> 00:39:16,135
+It always declares victory.
+
+864
+00:39:16,135 --> 00:39:20,605
+Even if it receives 9 packets or 8 packets or 2 packets,
+
+865
+00:39:20,605 --> 00:39:22,585
+this router is just broken.
+
+866
+00:39:22,585 --> 00:39:26,380
+And it always reports that it received all 10 packets.
+
+867
+00:39:26,380 --> 00:39:28,695
+So, if router number 3 is buggy,
+
+868
+00:39:28,695 --> 00:39:29,945
+well, then what happens?
+
+869
+00:39:29,945 --> 00:39:31,945
+Let's say router number 1 sends packets,
+
+870
+00:39:31,945 --> 00:39:34,330
+10 packets, router number 2 sends 10 packets.
+
+871
+00:39:34,330 --> 00:39:36,365
+Oops, some of them got dropped.
+
+872
+00:39:36,365 --> 00:39:38,265
+Router number 3 only got 9,
+
+873
+00:39:38,265 --> 00:39:40,125
+but router number 3 is buggy.
+
+874
+00:39:40,125 --> 00:39:42,240
+So, it just celebrates victory anyway.
+
+875
+00:39:42,240 --> 00:39:43,980
+Tells Bob, and remember,
+
+876
+00:39:43,980 --> 00:39:48,690
+Bob just trusts that the network works because the network is guaranteeing reliability.
+
+877
+00:39:48,690 --> 00:39:53,795
+So, Bob also celebrates success even though he only got 9 packets.
+
+878
+00:39:53,795 --> 00:39:57,740
+So, here's a case where the network did the wrong thing.
+
+879
+00:39:57,740 --> 00:40:00,445
+So, because router number 3 is buggy,
+
+880
+00:40:00,445 --> 00:40:02,110
+it caused Bob to do the wrong thing.
+
+881
+00:40:02,110 --> 00:40:07,420
+He declared success even though he did not receive all 10 packets.
+
+882
+00:40:07,420 --> 00:40:09,440
+So, kind of a surprising fact,
+
+883
+00:40:09,440 --> 00:40:10,800
+but it's true.
+
+884
+00:40:10,800 --> 00:40:12,985
+Because routers can be buggy like this,
+
+885
+00:40:12,985 --> 00:40:17,900
+we actually cannot guarantee that this scheme is correct.
+
+886
+00:40:17,900 --> 00:40:23,510
+Maybe we'll get more into the philosophy of why this is true in a couple of slides,
+
+887
+00:40:23,510 --> 00:40:25,295
+but let me just give you the alternative.
+
+888
+00:40:25,295 --> 00:40:29,410
+So, the alternative is checking reliability at the end hosts.
+
+889
+00:40:29,410 --> 00:40:32,275
+So, now these routers don't give any guarantees.
+
+890
+00:40:32,275 --> 00:40:33,235
+All bets are off.
+
+891
+00:40:33,235 --> 00:40:34,790
+This is like what the real internet does.
+
+892
+00:40:34,790 --> 00:40:37,225
+These routers say, I'll send the packet.
+
+893
+00:40:37,225 --> 00:40:38,465
+If it gets there, great.
+
+894
+00:40:38,465 --> 00:40:39,680
+If it doesn't get there,
+
+895
+00:40:39,680 --> 00:40:40,765
+it sucks to be you.
+
+896
+00:40:40,765 --> 00:40:42,300
+So, it's best effort.
+
+897
+00:40:42,300 --> 00:40:44,955
+Instead of trusting what the routers say,
+
+898
+00:40:44,955 --> 00:40:48,530
+Bob is going to do the work of actually counting the packets himself.
+
+899
+00:40:48,530 --> 00:40:53,590
+So, now you can think of almost the code for checking reliability is no longer in these
+
+900
+00:40:53,590 --> 00:40:56,485
+routers, it's now in Bob's computer.
+
+901
+00:40:56,485 --> 00:41:02,590
+So, I've moved the job of checking for reliability out of the routers into Bob's computer.
+
+902
+00:41:02,590 --> 00:41:04,860
+So, now Bob's the one counting.
+
+903
+00:41:04,860 --> 00:41:08,150
+And he either counts to 10 and notices I get all 10 packets,
+
+904
+00:41:08,150 --> 00:41:11,780
+or he doesn't count to 10 and says a couple got missed.
+
+905
+00:41:11,780 --> 00:41:14,015
+So, this is what the actual internet does.
+
+906
+00:41:14,015 --> 00:41:16,805
+We check reliability at the end hosts.
+
+907
+00:41:16,805 --> 00:41:18,370
+And Bob is the one to do the checking.
+
+908
+00:41:20,790 --> 00:41:22,570
+I'm going to swap out the battery one more time.
+
+909
+00:41:22,570 --> 00:41:23,150
+Okay.
+
+910
+00:41:24,370 --> 00:41:32,580
+[inaudible] Your lecture, I have a lot.
+
+911
+00:41:32,580 --> 00:41:32,760
+Okay.
+
+912
+00:41:35,600 --> 00:41:36,105
+Okay.
+
+913
+00:41:36,105 --> 00:41:36,620
+I think this works.
+
+914
+00:41:38,400 --> 00:41:38,855
+Okay.
+
+915
+00:41:38,855 --> 00:41:42,015
+So, to recap, there were two possible solutions.
+
+916
+00:41:42,015 --> 00:41:46,180
+One of them was to put the code for checking reliability in the routers,
+
+917
+00:41:46,180 --> 00:41:48,695
+which meant that it wasn't in the end hosts.
+
+918
+00:41:48,695 --> 00:41:52,785
+The routers do all the work and the end host trust whatever the router says.
+
+919
+00:41:52,785 --> 00:41:55,100
+Unfortunately, this does not work.
+
+920
+00:41:55,100 --> 00:41:57,720
+We already saw that the routers can be buggy.
+
+921
+00:41:57,720 --> 00:42:03,010
+And the only way to really make this work is to have Bob do the counting as well.
+
+922
+00:42:03,010 --> 00:42:05,695
+But wait a minute, if Bob does the counting,
+
+923
+00:42:05,695 --> 00:42:07,440
+isn't that just solution 2?
+
+924
+00:42:07,440 --> 00:42:09,365
+Solution 2 was having Bob count.
+
+925
+00:42:09,365 --> 00:42:11,850
+So, to fix solution 1,
+
+926
+00:42:11,850 --> 00:42:14,190
+you basically have to make it solution 2.
+
+927
+00:42:14,190 --> 00:42:17,890
+That's kind of a deep philosophical point.
+
+928
+00:42:17,890 --> 00:42:19,190
+But if you stare at it a bit,
+
+929
+00:42:19,190 --> 00:42:19,980
+you'll see what I mean.
+
+930
+00:42:19,980 --> 00:42:22,405
+So, solution 1 says the routers check.
+
+931
+00:42:22,405 --> 00:42:24,695
+It doesn't work because routers can be buggy.
+
+932
+00:42:24,695 --> 00:42:28,150
+The only way to guarantee correctness is to have Bob check as well.
+
+933
+00:42:28,150 --> 00:42:29,200
+But if Bob is checking,
+
+934
+00:42:29,200 --> 00:42:31,405
+you've basically just built solution 2.
+
+935
+00:42:31,405 --> 00:42:33,595
+So, why not just use solution 2?
+
+936
+00:42:33,595 --> 00:42:38,050
+So, the second fact here is that solution 2 by itself does work.
+
+937
+00:42:38,050 --> 00:42:41,680
+If you have Bob check that he received all 10 packets,
+
+938
+00:42:41,680 --> 00:42:43,160
+the solution will work.
+
+939
+00:42:43,160 --> 00:42:45,540
+So, I haven't really proven it,
+
+940
+00:42:45,540 --> 00:42:46,840
+but you can kind of think about it.
+
+941
+00:42:46,840 --> 00:42:48,100
+If Bob's the one counting,
+
+942
+00:42:48,100 --> 00:42:52,200
+he either counts to 10, declare a success or doesn't count to 10, it fails.
+
+943
+00:42:52,200 --> 00:42:54,635
+So, solution 2 should work fine.
+
+944
+00:42:54,635 --> 00:42:59,155
+So, these two facts combine basically tell us that the second solution,
+
+945
+00:42:59,155 --> 00:43:00,600
+having the end host check,
+
+946
+00:43:00,600 --> 00:43:01,910
+that's the better one.
+
+947
+00:43:01,910 --> 00:43:03,800
+And the argument goes like this.
+
+948
+00:43:03,800 --> 00:43:07,365
+In both solutions, the end host has got to do the checking.
+
+949
+00:43:07,365 --> 00:43:10,190
+In solution 1, having routers by itself check,
+
+950
+00:43:10,190 --> 00:43:10,990
+it's not going to work.
+
+951
+00:43:10,990 --> 00:43:12,560
+You've got to have the end host do the checking.
+
+952
+00:43:12,560 --> 00:43:15,550
+In solution 2, the end host are checking.
+
+953
+00:43:15,550 --> 00:43:18,450
+So, the end host have to do the check either way.
+
+954
+00:43:18,450 --> 00:43:20,665
+And we also said that in solution 2,
+
+955
+00:43:20,665 --> 00:43:23,375
+end host checking by themselves is already enough.
+
+956
+00:43:23,375 --> 00:43:26,080
+If Bob is doing the checking already and that's enough,
+
+957
+00:43:26,080 --> 00:43:29,420
+then there is no need to make the routers do extra work.
+
+958
+00:43:29,420 --> 00:43:32,115
+So, this being solution 2 is strictly better.
+
+959
+00:43:32,115 --> 00:43:34,445
+It's kind of a deep philosophical argument,
+
+960
+00:43:34,445 --> 00:43:35,660
+but that's how it goes.
+
+961
+00:43:35,660 --> 00:43:38,160
+End hosts have got to do the work either way.
+
+962
+00:43:38,160 --> 00:43:40,175
+And if end hosts are going to do the work either way,
+
+963
+00:43:40,175 --> 00:43:42,765
+and end host checking is enough,
+
+964
+00:43:42,765 --> 00:43:44,790
+might as well just have end hosts do it.
+
+965
+00:43:44,790 --> 00:43:46,165
+Don't have the routers do it.
+
+966
+00:43:46,165 --> 00:43:47,040
+It doesn't matter.
+
+967
+00:43:47,040 --> 00:43:49,130
+If you have routers check,
+
+968
+00:43:49,130 --> 00:43:52,685
+it's going to be extra complexity and it doesn't help with correctness.
+
+969
+00:43:52,685 --> 00:43:55,235
+So, there's just no point having routers check at all.
+
+970
+00:43:55,235 --> 00:43:59,360
+All of this argument that I've just presented is called the end to end principle.
+
+971
+00:43:59,360 --> 00:44:04,715
+It basically says that there are certain features out there, like reliability, like we just saw,
+
+972
+00:44:04,715 --> 00:44:08,065
+but you could actually make a similar argument for things like security,
+
+973
+00:44:08,065 --> 00:44:11,600
+that have to be implemented at the end host for correctness.
+
+974
+00:44:11,600 --> 00:44:12,510
+That's a rule.
+
+975
+00:44:12,510 --> 00:44:16,075
+The end host has to do checking in order for it to be correct.
+
+976
+00:44:16,075 --> 00:44:19,215
+If you just do it in the network, it's just not enough.
+
+977
+00:44:19,215 --> 00:44:20,760
+The end host have to do it,
+
+978
+00:44:20,760 --> 00:44:22,120
+and if the end host do it,
+
+979
+00:44:22,120 --> 00:44:23,045
+it will work.
+
+980
+00:44:23,045 --> 00:44:26,605
+So, there's no point in making the network do extra checks.
+
+981
+00:44:26,605 --> 00:44:29,860
+That's the end to end principle in one slide.
+
+982
+00:44:32,120 --> 00:44:34,345
+Okay, a little bit more philosophy on it.
+
+983
+00:44:34,345 --> 00:44:35,900
+So, to reiterate it one more time,
+
+984
+00:44:35,900 --> 00:44:38,380
+because it is kind of a weird argument, not going to lie.
+
+985
+00:44:38,380 --> 00:44:43,085
+But the problem with solution 1 is that Bob had to trust someone else.
+
+986
+00:44:43,085 --> 00:44:45,775
+Bob was saying, I'm going to let the network do all the work,
+
+987
+00:44:45,775 --> 00:44:48,735
+and I'm going to relax and just trust what the network says.
+
+988
+00:44:48,735 --> 00:44:50,175
+But the problem with that is,
+
+989
+00:44:50,175 --> 00:44:51,680
+if the network is buggy,
+
+990
+00:44:51,680 --> 00:44:53,390
+Bob can't do anything about it.
+
+991
+00:44:53,390 --> 00:44:55,440
+Bob can't like go to the router and fix it.
+
+992
+00:44:55,440 --> 00:44:57,665
+Because who knows which router is broken.
+
+993
+00:44:57,665 --> 00:45:00,150
+Could be a router on the other side of the world.
+
+994
+00:45:00,150 --> 00:45:02,725
+So, Bob is trusting someone else for correctness.
+
+995
+00:45:02,725 --> 00:45:03,810
+And if there's a bug,
+
+996
+00:45:03,810 --> 00:45:05,370
+Bob is just out of luck.
+
+997
+00:45:05,370 --> 00:45:07,060
+Nothing he can do to fix it.
+
+998
+00:45:07,060 --> 00:45:09,615
+By contrast, in the second solution,
+
+999
+00:45:09,615 --> 00:45:11,540
+Bob was trusting himself.
+
+1000
+00:45:11,540 --> 00:45:13,975
+So, even if there was a bug in Bob's code,
+
+1001
+00:45:13,975 --> 00:45:15,705
+Bob can fix it himself.
+
+1002
+00:45:15,705 --> 00:45:19,010
+So, that's another nice thing about putting reliability in the end hosts.
+
+1003
+00:45:19,010 --> 00:45:23,080
+It gives the two end hosts the power to decide their own fate.
+
+1004
+00:45:23,080 --> 00:45:25,760
+They don't have to rely on someone else being correct.
+
+1005
+00:45:25,760 --> 00:45:27,900
+They just have to trust themselves.
+
+1006
+00:45:27,900 --> 00:45:29,225
+And if something is broken,
+
+1007
+00:45:29,225 --> 00:45:31,045
+they have the power to fix it.
+
+1008
+00:45:31,045 --> 00:45:33,110
+By contrast, in the network solution,
+
+1009
+00:45:33,110 --> 00:45:35,525
+where we put all the reliability in the network,
+
+1010
+00:45:35,525 --> 00:45:37,710
+if something breaks, tough luck.
+
+1011
+00:45:37,710 --> 00:45:39,305
+There's nothing you can do to fix it.
+
+1012
+00:45:39,305 --> 00:45:41,710
+So, that's kind of the end to end principle.
+
+1013
+00:45:41,710 --> 00:45:43,075
+Restated a little bit,
+
+1014
+00:45:43,075 --> 00:45:45,225
+but ultimately the point is here.
+
+1015
+00:45:45,225 --> 00:45:47,965
+Reliability has to be implemented at the end hosts.
+
+1016
+00:45:47,965 --> 00:45:50,665
+Putting it in the routers is just not correct.
+
+1017
+00:45:50,665 --> 00:45:51,660
+There's no way to make it work.
+
+1018
+00:45:55,550 --> 00:45:57,150
+Any questions?
+
+1019
+00:45:57,150 --> 00:45:57,470
+Yeah.
+
+1020
+00:46:19,530 --> 00:46:20,690
+Sorry.
+
+1021
+00:46:20,690 --> 00:46:21,460
+Yeah.
+
+1022
+00:46:21,460 --> 00:46:23,975
+So, I mean, there's kind of an argument of if all the packets get dropped,
+
+1023
+00:46:23,975 --> 00:46:25,695
+are you really connected to the internet?
+
+1024
+00:46:25,695 --> 00:46:30,890
+I think my best answer to that is this protocol is extremely simple and it abstracts away
+
+1025
+00:46:30,890 --> 00:46:32,925
+like four lectures worth of content.
+
+1026
+00:46:32,925 --> 00:46:35,890
+So, if you want to think about more complicated reliability protocols,
+
+1027
+00:46:35,890 --> 00:46:38,290
+like what if all the packets get dropped in things like that?
+
+1028
+00:46:38,290 --> 00:46:41,310
+You'd have to have a more robust reliability protocol,
+
+1029
+00:46:41,310 --> 00:46:44,660
+like TCP, which will be four lectures worth of protocol.
+
+1030
+00:46:44,660 --> 00:46:47,565
+But since we just use this really silly one slide protocol,
+
+1031
+00:46:47,565 --> 00:46:49,620
+it's got some deficiencies,
+
+1032
+00:46:49,620 --> 00:46:51,550
+because it's a one slide protocol.
+
+1033
+00:46:51,550 --> 00:46:52,630
+That's a good question though.
+
+1034
+00:46:55,850 --> 00:46:57,350
+Okay, so that's the end to end principle.
+
+1035
+00:46:57,350 --> 00:46:59,530
+It'll take some chewing on to really wrap your head around,
+
+1036
+00:46:59,530 --> 00:47:01,190
+but that's what it is.
+
+1037
+00:47:01,190 --> 00:47:02,725
+So, as we said earlier,
+
+1038
+00:47:02,725 --> 00:47:04,910
+the end to end principle is a design principle.
+
+1039
+00:47:04,910 --> 00:47:06,450
+It is not a hard and fast rule.
+
+1040
+00:47:06,450 --> 00:47:11,045
+So, it turns out, there are actually cases where you want to break this rule.
+
+1041
+00:47:11,045 --> 00:47:13,490
+So, you actually can break this rule and say,
+
+1042
+00:47:13,490 --> 00:47:14,210
+you know what?
+
+1043
+00:47:14,210 --> 00:47:17,630
+I am going to have these routers guarantee correctness.
+
+1044
+00:47:17,630 --> 00:47:19,635
+Do they have to guarantee a correctness?
+
+1045
+00:47:19,635 --> 00:47:20,630
+No.
+
+1046
+00:47:20,630 --> 00:47:24,945
+Does adding reliability make things more correct?
+
+1047
+00:47:24,945 --> 00:47:25,555
+No.
+
+1048
+00:47:25,555 --> 00:47:27,590
+But I could still add reliability.
+
+1049
+00:47:27,590 --> 00:47:32,010
+And the main reason I think why you might want to add reliability is for performance.
+
+1050
+00:47:32,010 --> 00:47:34,585
+So, this is not to make things more correct.
+
+1051
+00:47:34,585 --> 00:47:36,910
+It's just to make things perform better.
+
+1052
+00:47:36,910 --> 00:47:41,910
+And we still have to have the second solution where the sender and the recipient check for
+
+1053
+00:47:41,910 --> 00:47:44,595
+all 10 packets in order to have correctness.
+
+1054
+00:47:44,595 --> 00:47:46,510
+So, we're not making things more correct.
+
+1055
+00:47:46,510 --> 00:47:51,165
+We're just breaking the end to end principle as a performance optimization.
+
+1056
+00:47:51,165 --> 00:47:54,320
+And whether you want to do this or not really depends on your network,
+
+1057
+00:47:54,320 --> 00:47:56,450
+like how reliable are your links.
+
+1058
+00:47:56,450 --> 00:47:58,325
+Do packets get dropped all the time.
+
+1059
+00:47:58,325 --> 00:47:59,030
+And things like that.
+
+1060
+00:47:59,030 --> 00:48:04,235
+So, here's an example where breaking the end to end principle might actually be worthwhile.
+
+1061
+00:48:04,235 --> 00:48:06,580
+So, let's say these links are really bad.
+
+1062
+00:48:06,580 --> 00:48:08,585
+They drop packets all the time,
+
+1063
+00:48:08,585 --> 00:48:10,525
+like they drop packets 10% of the time.
+
+1064
+00:48:10,525 --> 00:48:13,825
+You send 10 packets, one of them gets dropped on average.
+
+1065
+00:48:13,825 --> 00:48:18,010
+So, if you do that, only 65% of packets,
+
+1066
+00:48:18,010 --> 00:48:21,855
+I guess 35% of packets will actually reach the destination.
+
+1067
+00:48:21,855 --> 00:48:25,350
+65% of them will get dropped along one of these links.
+
+1068
+00:48:25,350 --> 00:48:26,785
+You don't have to know the math,
+
+1069
+00:48:26,785 --> 00:48:28,170
+but roughly speaking,
+
+1070
+00:48:28,170 --> 00:48:29,310
+if there are 10 links,
+
+1071
+00:48:29,310 --> 00:48:31,445
+and each one fails 10% of the time.
+
+1072
+00:48:31,445 --> 00:48:35,265
+65% of the time, some things not getting to its destination.
+
+1073
+00:48:35,265 --> 00:48:40,310
+In other words, your protocol is going to drop packets a lot.
+
+1074
+00:48:40,310 --> 00:48:43,715
+By contrast, what if we added a little bit of reliability?
+
+1075
+00:48:43,715 --> 00:48:46,710
+And again, there's a super simple reliability protocol,
+
+1076
+00:48:46,710 --> 00:48:48,475
+more complicated ones exist.
+
+1077
+00:48:48,475 --> 00:48:52,710
+But let's just do a really stupid one that's every link sends two copies of the packet.
+
+1078
+00:48:52,710 --> 00:48:54,990
+So, just send two copies of the packet.
+
+1079
+00:48:54,990 --> 00:48:57,350
+Now, the failure rate has dropped 0.1%,
+
+1080
+00:48:57,350 --> 00:49:00,120
+and 99% of packets reach the end.
+
+1081
+00:49:00,120 --> 00:49:01,205
+So, we went from, like,
+
+1082
+00:49:01,205 --> 00:49:06,640
+35% of packets reaching the end host to 99% of packets reaching the end host.
+
+1083
+00:49:06,640 --> 00:49:08,645
+Just by having these routers,
+
+1084
+00:49:08,645 --> 00:49:10,820
+think a little bit about reliability.
+
+1085
+00:49:10,820 --> 00:49:15,235
+So, this is a case where we took some of the code for implementing reliability,
+
+1086
+00:49:15,235 --> 00:49:17,290
+and we moved it into the routers.
+
+1087
+00:49:17,290 --> 00:49:18,210
+And we told these routers,
+
+1088
+00:49:18,210 --> 00:49:20,005
+hey, these links suck.
+
+1089
+00:49:20,005 --> 00:49:22,315
+Please send every packet twice.
+
+1090
+00:49:22,315 --> 00:49:25,965
+And the result is actually a better connection.
+
+1091
+00:49:25,965 --> 00:49:29,185
+So, this is a case where we didn't make things more correct.
+
+1092
+00:49:29,185 --> 00:49:32,610
+The recipient still has to count to 10 to check if the packet showed up.
+
+1093
+00:49:32,610 --> 00:49:35,860
+But we've at least made it more likely that the packet show up.
+
+1094
+00:49:35,860 --> 00:49:42,485
+So, I think this is a good choice for breaking the end to end principle in exchange for better performance.
+
+1095
+00:49:42,485 --> 00:49:43,715
+It's not for correctness.
+
+1096
+00:49:43,715 --> 00:49:46,075
+The original argument for correctness still holds.
+
+1097
+00:49:46,075 --> 00:49:47,970
+It's for making things perform better.
+
+1098
+00:49:49,310 --> 00:49:52,710
+This is actually something you'll see at the very end when we talk about wireless links
+
+1099
+00:49:52,710 --> 00:49:54,170
+which tend to suck like this.
+
+1100
+00:49:56,530 --> 00:49:59,710
+Okay, so, who came up with all this gibberish?
+
+1101
+00:49:59,710 --> 00:50:01,615
+So, this was David D. Clark.
+
+1102
+00:50:01,615 --> 00:50:05,290
+He was one of the guys who was thinking about these questions.
+
+1103
+00:50:05,290 --> 00:50:06,565
+I shouldn't say gibberish,
+
+1104
+00:50:06,565 --> 00:50:07,980
+that's mean to our friend here.
+
+1105
+00:50:07,980 --> 00:50:14,230
+But David D. Clark was someone who thought really hard about these internet design questions and these big picture questions.
+
+1106
+00:50:14,230 --> 00:50:18,335
+And he wrote this really classic paper in 1988,
+
+1107
+00:50:18,335 --> 00:50:21,175
+the design philosophy of the DARPA internet protocols.
+
+1108
+00:50:21,175 --> 00:50:24,515
+And a lot of the design principles that we're talking about now,
+
+1109
+00:50:24,515 --> 00:50:29,295
+came from this paper and the things that David Clark and colleagues were thinking about.
+
+1110
+00:50:29,295 --> 00:50:33,520
+So, in fact, this little snippet is basically what we were just talking about.
+
+1111
+00:50:33,520 --> 00:50:35,795
+And he came up with this in 1988.
+
+1112
+00:50:35,795 --> 00:50:37,810
+He said, the function in question,
+
+1113
+00:50:37,810 --> 00:50:43,850
+that is reliability, can completely and correctly be implemented only with the knowledge and help.
+
+1114
+00:50:43,850 --> 00:50:46,260
+Of the application at the endpoints.
+
+1115
+00:50:46,260 --> 00:50:47,380
+So, what is he saying?
+
+1116
+00:50:47,380 --> 00:50:48,470
+He's basically saying,
+
+1117
+00:50:48,470 --> 00:50:50,675
+just have the end hosts do the checking.
+
+1118
+00:50:50,675 --> 00:50:52,490
+It's going to work, it's correct,
+
+1119
+00:50:52,490 --> 00:50:54,035
+and that's all you need.
+
+1120
+00:50:54,035 --> 00:50:54,940
+You don't need more.
+
+1121
+00:50:54,940 --> 00:50:59,855
+Therefore, providing that function as a feature of the communication system is not possible.
+
+1122
+00:50:59,855 --> 00:51:00,765
+What is he saying?
+
+1123
+00:51:00,765 --> 00:51:05,095
+He's saying, if you put reliability in the routers, it's not going to work.
+
+1124
+00:51:05,095 --> 00:51:07,440
+So, he's arguing the same thing that we just did.
+
+1125
+00:51:07,440 --> 00:51:08,650
+And what does he say at the end?
+
+1126
+00:51:08,650 --> 00:51:14,170
+Sometimes an incomplete version of the function might be useful as a performance enhancement.
+
+1127
+00:51:14,170 --> 00:51:16,905
+We just saw what happens with all the links that are failing.
+
+1128
+00:51:16,905 --> 00:51:19,805
+So, David D. Clark, in three sentences,
+
+1129
+00:51:19,805 --> 00:51:22,750
+just outline the thing that I spent 20 minutes talking to you about.
+
+1130
+00:51:23,950 --> 00:51:28,790
+So, it's kind of cool that these ideas date back almost to the start of the internet.
+
+1131
+00:51:29,830 --> 00:51:32,930
+And there were people thinking about these big picture questions.
+
+1132
+00:51:35,390 --> 00:51:37,050
+Okay, that's it for the end to end principle.
+
+1133
+00:51:38,910 --> 00:51:41,050
+Any thoughts before I move on to the second half of today?
+
+1134
+00:51:42,670 --> 00:51:45,010
+Do you want like a one minute break?
+
+1135
+00:51:46,390 --> 00:51:48,180
+Okay, take a one minute break.
+
+1136
+00:51:48,180 --> 00:51:49,440
+There are no more batteries.
+
+1137
+00:51:49,440 --> 00:51:52,190
+So, this is going to be interesting last 30 minutes.
+
+1138
+00:54:38,100 --> 00:54:39,140
+Okay, is everyone going to keep going?
+
+1139
+00:54:39,140 --> 00:54:46,405
+five, four, three, two, one.
+
+1140
+00:54:46,405 --> 00:54:47,200
+Okay, I'm going to keep going.
+
+1141
+00:54:49,240 --> 00:54:51,295
+Okay, so in the second half of today,
+
+1142
+00:54:51,295 --> 00:54:56,465
+so in the first half we talked about internet design principles, architecture choices.
+
+1143
+00:54:56,465 --> 00:54:57,850
+In the second half of today,
+
+1144
+00:54:57,850 --> 00:54:59,515
+we're going to keep thinking about design.
+
+1145
+00:54:59,515 --> 00:55:04,635
+We're going to really focus in on one critical question, which is resource sharing.
+
+1146
+00:55:04,635 --> 00:55:07,160
+And we're going to see lots of different solutions for resource sharing.
+
+1147
+00:55:07,160 --> 00:55:10,460
+And why have we decided on the one that we did?
+
+1148
+00:55:10,460 --> 00:55:14,295
+So it's still about design, but it's about a very specific design question.
+
+1149
+00:55:14,295 --> 00:55:17,390
+And the design question is, the internet is shared.
+
+1150
+00:55:17,390 --> 00:55:18,675
+We all have to share.
+
+1151
+00:55:18,675 --> 00:55:23,615
+So it's not like you have a dedicated router that's sending packets for you.
+
+1152
+00:55:23,615 --> 00:55:25,300
+So for example, this router here,
+
+1153
+00:55:25,300 --> 00:55:29,110
+it's responsible for serving data to both A and C.
+
+1154
+00:55:29,110 --> 00:55:29,840
+They have to share.
+
+1155
+00:55:29,840 --> 00:55:33,795
+And for example, this link right here between R1 and R2,
+
+1156
+00:55:33,795 --> 00:55:36,260
+it's being shared by two different flows,
+
+1157
+00:55:36,260 --> 00:55:39,530
+the one from A to B, and the one from C to D.
+
+1158
+00:55:39,530 --> 00:55:43,065
+So if C to D are talking and A to B are also talking,
+
+1159
+00:55:43,065 --> 00:55:45,230
+they're both sharing this link.
+
+1160
+00:55:45,230 --> 00:55:48,400
+So an important question is, how do we share?
+
+1161
+00:55:48,400 --> 00:55:53,510
+Like, who decides how much A to B gets and how much bandwidth C to D gets?
+
+1162
+00:55:53,510 --> 00:55:55,025
+Is it unfair?
+
+1163
+00:55:55,025 --> 00:55:56,780
+What happens if one of them tries to cheat?
+
+1164
+00:55:56,780 --> 00:55:57,680
+Who enforces that?
+
+1165
+00:55:57,680 --> 00:56:01,815
+So an important question we have to ask is, how does sharing work?
+
+1166
+00:56:01,815 --> 00:56:03,700
+And that's what we're going to spend the rest of today on.
+
+1167
+00:56:05,380 --> 00:56:09,775
+So roughly speaking, there's two different ways to give resources to users.
+
+1168
+00:56:09,775 --> 00:56:13,150
+And here we're really abstracting away what resources means.
+
+1169
+00:56:13,150 --> 00:56:16,845
+So it could be, as mentioned before, bandwidth on a link.
+
+1170
+00:56:16,845 --> 00:56:20,650
+But this kind of idea works for almost any resource you can think of.
+
+1171
+00:56:20,650 --> 00:56:22,060
+Like, what about your computer?
+
+1172
+00:56:22,060 --> 00:56:23,440
+It's got a limited amount of CPU.
+
+1173
+00:56:23,440 --> 00:56:27,590
+And I have five different programs competing for CPU usage.
+
+1174
+00:56:27,590 --> 00:56:30,130
+How do I allocate CPU to my computer?
+
+1175
+00:56:30,130 --> 00:56:32,615
+Or, I don't know, there's like,
+
+1176
+00:56:32,615 --> 00:56:33,975
+I can't think of any other one,
+
+1177
+00:56:33,975 --> 00:56:38,405
+but there's all these different resource allocation problems in real life.
+
+1178
+00:56:38,405 --> 00:56:41,135
+And all of them kind of have the same character.
+
+1179
+00:56:41,135 --> 00:56:47,100
+So there's two different ways we can allocate a limited amount of resources to lots of users who want them.
+
+1180
+00:56:47,100 --> 00:56:50,080
+So one way is static allocation.
+
+1181
+00:56:50,080 --> 00:56:53,320
+Everyone gets a fixed amount for all time.
+
+1182
+00:56:53,320 --> 00:56:54,735
+So for example, my computer,
+
+1183
+00:56:54,735 --> 00:56:56,015
+I could say, all right,
+
+1184
+00:56:56,015 --> 00:56:57,615
+my CPU can do, you know,
+
+1185
+00:56:57,615 --> 00:57:00,220
+a thousand computations per second.
+
+1186
+00:57:00,220 --> 00:57:03,530
+And so this application in blue gets a third of it.
+
+1187
+00:57:03,530 --> 00:57:05,525
+This application in red gets a third of it.
+
+1188
+00:57:05,525 --> 00:57:07,585
+This application in green gets a third of it.
+
+1189
+00:57:07,585 --> 00:57:09,420
+And that's true for all time.
+
+1190
+00:57:09,420 --> 00:57:11,275
+So it doesn't matter what time it is.
+
+1191
+00:57:11,275 --> 00:57:15,660
+Everyone gets exactly one third of the available capacity.
+
+1192
+00:57:15,660 --> 00:57:20,185
+By contrast, the other option is called statistical multiplexing,
+
+1193
+00:57:20,185 --> 00:57:25,110
+which is a really fancy way of saying you dynamically allocate based on demand.
+
+1194
+00:57:25,110 --> 00:57:27,355
+So for example, maybe at this time,
+
+1195
+00:57:27,355 --> 00:57:31,170
+the red application needs a lot of resources.
+
+1196
+00:57:31,170 --> 00:57:33,755
+So we give the red application a lot of resources.
+
+1197
+00:57:33,755 --> 00:57:36,210
+And right now the blue application doesn't need any.
+
+1198
+00:57:36,210 --> 00:57:38,730
+So at this particular slice in time,
+
+1199
+00:57:38,730 --> 00:57:41,480
+blue gets zero, red gets a lot, green gets some.
+
+1200
+00:57:41,480 --> 00:57:45,035
+And maybe later, the blue application starts up and says,
+
+1201
+00:57:45,035 --> 00:57:46,560
+actually, I need a lot too.
+
+1202
+00:57:46,560 --> 00:57:48,640
+So now the blue application gets some,
+
+1203
+00:57:48,640 --> 00:57:50,180
+the red application gets some.
+
+1204
+00:57:50,180 --> 00:57:51,765
+And maybe at this slice of time,
+
+1205
+00:57:51,765 --> 00:57:55,095
+the green application is gone to sleep, and it doesn't need any.
+
+1206
+00:57:55,095 --> 00:57:57,680
+So what this picture is showing is that over time,
+
+1207
+00:57:57,680 --> 00:58:04,320
+the amount of resources that we give out to each of these three users is different, depending on what they need.
+
+1208
+00:58:04,320 --> 00:58:05,860
+So those are our two choices.
+
+1209
+00:58:05,860 --> 00:58:12,605
+Either give everyone a fixed amount or dynamically change the amount that we give to them based on what they want.
+
+1210
+00:58:12,605 --> 00:58:14,390
+So which of these is better?
+
+1211
+00:58:14,390 --> 00:58:17,555
+That's a question that we have to answer as we're designing things.
+
+1212
+00:58:17,555 --> 00:58:19,280
+But as a bit of a spoiler,
+
+1213
+00:58:19,280 --> 00:58:22,540
+network resources use statistical multiplexing.
+
+1214
+00:58:22,540 --> 00:58:26,905
+So it's not like each of us has a dedicated amount of network that we can use,
+
+1215
+00:58:26,905 --> 00:58:28,715
+and it's the same all the time.
+
+1216
+00:58:28,715 --> 00:58:32,420
+For example, if I was the only person in the room,
+
+1217
+00:58:32,420 --> 00:58:36,660
+it's not like I can only use a tiny amount of the network because that's all I've been allocated.
+
+1218
+00:58:36,660 --> 00:58:38,515
+If I'm the only person in the room,
+
+1219
+00:58:38,515 --> 00:58:39,815
+I can use all the network.
+
+1220
+00:58:39,815 --> 00:58:41,065
+And if there's a lot of us,
+
+1221
+00:58:41,065 --> 00:58:43,235
+then we each get smaller slices,
+
+1222
+00:58:43,235 --> 00:58:44,380
+roughly speaking.
+
+1223
+00:58:44,380 --> 00:58:46,740
+So that's statistical multiplexing,
+
+1224
+00:58:46,740 --> 00:58:48,055
+depending on the demand,
+
+1225
+00:58:48,055 --> 00:58:49,760
+like how many people are in the room,
+
+1226
+00:58:49,760 --> 00:58:51,460
+or how much we're all using,
+
+1227
+00:58:51,460 --> 00:58:53,500
+our allocation can be different.
+
+1228
+00:58:53,500 --> 00:58:56,680
+It's not like each of us has a fixed amount for all of the time.
+
+1229
+00:58:56,680 --> 00:58:58,595
+So that's what the real network does,
+
+1230
+00:58:58,595 --> 00:59:03,070
+and to prove why statistical multiplexing is the right choice,
+
+1231
+00:59:03,070 --> 00:59:05,700
+we're going to make another argument for why that's true.
+
+1232
+00:59:05,700 --> 00:59:09,875
+So as a reminder, fixed means everyone gets the same amount.
+
+1233
+00:59:09,875 --> 00:59:14,530
+Dynamic means we can give people different amounts at different times.
+
+1234
+00:59:14,530 --> 00:59:19,280
+And the key idea is that everyone's demand changes over time.
+
+1235
+00:59:19,280 --> 00:59:25,850
+So for example, Alice might need ten of the resource in the morning and two at all other times.
+
+1236
+00:59:25,850 --> 00:59:27,910
+Or Bob might be a night owl.
+
+1237
+00:59:27,910 --> 00:59:31,090
+He wants ten at night, and at all other times he wants two.
+
+1238
+00:59:31,090 --> 00:59:33,860
+So how do we give Alice and Bob what they want?
+
+1239
+00:59:33,860 --> 00:59:36,115
+Can we use the fixed approach,
+
+1240
+00:59:36,115 --> 00:59:37,600
+and we use the dynamic approach,
+
+1241
+00:59:37,600 --> 00:59:38,735
+which is better?
+
+1242
+00:59:38,735 --> 00:59:41,105
+So think about the fixed approach.
+
+1243
+00:59:41,105 --> 00:59:44,885
+In the fixed approach, remember, we want to satisfy everyone's demand.
+
+1244
+00:59:44,885 --> 00:59:47,495
+So in order to satisfy everyone's demand,
+
+1245
+00:59:47,495 --> 00:59:49,960
+we need to allocate for everyone's peak.
+
+1246
+00:59:49,960 --> 00:59:54,240
+That is, Alice needs ten at the worst time, the mornings.
+
+1247
+00:59:54,240 --> 00:59:56,340
+So we need to give Alice ten,
+
+1248
+00:59:56,340 --> 00:59:58,820
+even though most other times she's not using ten.
+
+1249
+00:59:58,820 --> 01:00:02,280
+And likewise, Bob needs ten for his peak usage,
+
+1250
+01:00:02,280 --> 01:00:05,600
+which is at night, even though most of the time he doesn't use it.
+
+1251
+01:00:05,600 --> 01:00:08,015
+So we have to give Alice ten and Bob ten.
+
+1252
+01:00:08,015 --> 01:00:10,540
+That's the only way to satisfy this demand.
+
+1253
+01:00:10,540 --> 01:00:12,335
+Alice needs ten for her peak,
+
+1254
+01:00:12,335 --> 01:00:13,995
+Bob needs ten for his peak,
+
+1255
+01:00:13,995 --> 01:00:17,230
+and in total, we need twenty units of this thing.
+
+1256
+01:00:17,230 --> 01:00:18,620
+Could be bandwidth, whatever.
+
+1257
+01:00:18,620 --> 01:00:19,910
+We need twenty of it.
+
+1258
+01:00:19,910 --> 01:00:21,010
+That's a lot.
+
+1259
+01:00:21,010 --> 01:00:23,020
+And it turns out most of it is wasted.
+
+1260
+01:00:23,020 --> 01:00:25,550
+For example, when Alice isn't using ten,
+
+1261
+01:00:25,550 --> 01:00:26,750
+and she's only using two,
+
+1262
+01:00:26,750 --> 01:00:28,720
+the other eights just go to waste.
+
+1263
+01:00:28,720 --> 01:00:29,745
+No one's using it.
+
+1264
+01:00:29,745 --> 01:00:30,850
+And likewise with Bob,
+
+1265
+01:00:30,850 --> 01:00:32,990
+in the morning when Bob is not using ten,
+
+1266
+01:00:32,990 --> 01:00:35,010
+the other eight, they go to waste.
+
+1267
+01:00:35,010 --> 01:00:39,195
+But this is the only way we can give Alice and Bob all of their demand,
+
+1268
+01:00:39,195 --> 01:00:41,375
+if we used fixed allocation,
+
+1269
+01:00:41,375 --> 01:00:44,670
+that is, we give them the same at all times.
+
+1270
+01:00:44,670 --> 01:00:47,935
+By contrast, what's something smarter we could do?
+
+1271
+01:00:47,935 --> 01:00:49,330
+Something smarter is,
+
+1272
+01:00:49,330 --> 01:00:51,385
+why don't we just give them ten when they want it,
+
+1273
+01:00:51,385 --> 01:00:52,960
+and give them two when they want two?
+
+1274
+01:00:52,960 --> 01:00:56,025
+Why do we have to allocate ten for them the whole time?
+
+1275
+01:00:56,025 --> 01:00:59,805
+Let's be smarter, and let's just dynamically change what they need.
+
+1276
+01:00:59,805 --> 01:01:01,945
+So when the user wants ten, give them ten.
+
+1277
+01:01:01,945 --> 01:01:04,150
+When the user wants two, give them two.
+
+1278
+01:01:04,150 --> 01:01:08,330
+And if you do this, it turns out you only need twelve to satisfy demand.
+
+1279
+01:01:08,330 --> 01:01:09,960
+Because at the worst times,
+
+1280
+01:01:09,960 --> 01:01:13,185
+Alice needs ten, but Bob only needs two in the mornings.
+
+1281
+01:01:13,185 --> 01:01:14,845
+And at night, Bob needs ten,
+
+1282
+01:01:14,845 --> 01:01:15,950
+Alice needs two.
+
+1283
+01:01:15,950 --> 01:01:20,200
+So therefore, we only need twelve at any time to satisfy demand.
+
+1284
+01:01:20,200 --> 01:01:26,520
+So dynamic allocation means we have to build fewer resources to satisfy everyone.
+
+1285
+01:01:26,520 --> 01:01:27,435
+And the fixed approach,
+
+1286
+01:01:27,435 --> 01:01:34,255
+we'd have to build twenty of whatever this is to satisfy demand and the dynamic approach, we only need twelve.
+
+1287
+01:01:34,255 --> 01:01:35,430
+And that's nicer.
+
+1288
+01:01:35,430 --> 01:01:38,035
+So to summarize all of this argument,
+
+1289
+01:01:38,035 --> 01:01:44,660
+we're basically saying the peak of aggregate demand is less than the aggregate of peak demands.
+
+1290
+01:01:44,660 --> 01:01:47,280
+That's kind of a mouthful to say the thing I just argued.
+
+1291
+01:01:47,280 --> 01:01:49,295
+But basically what this is saying is,
+
+1292
+01:01:49,295 --> 01:01:52,725
+if you add up all the demands together and look for the peak,
+
+1293
+01:01:52,725 --> 01:01:58,480
+that's going to be less than if I take everyone's individual peaks and add them together.
+
+1294
+01:01:59,620 --> 01:02:01,095
+I drew a picture for this.
+
+1295
+01:02:01,095 --> 01:02:02,180
+So let's look at a picture.
+
+1296
+01:02:02,180 --> 01:02:03,400
+So here's Alice's demand.
+
+1297
+01:02:05,060 --> 01:02:06,300
+Oh, actually, I do need a battery.
+
+1298
+01:02:07,460 --> 01:02:09,400
+Drop these off right here.
+
+1299
+01:02:09,400 --> 01:02:11,485
+And then we just put them in here.
+
+1300
+01:02:11,485 --> 01:02:12,955
+Here, I can give you a little screener.
+
+1301
+01:02:12,955 --> 01:02:13,335
+Okay.
+
+1302
+01:02:13,335 --> 01:02:13,910
+Thanks.
+
+1303
+01:02:13,910 --> 01:02:15,000
+Your life's over.
+
+1304
+01:02:15,000 --> 01:02:16,100
+I didn't know you were open.
+
+1305
+01:02:16,100 --> 01:02:16,300
+What's that?
+
+1306
+01:02:26,110 --> 01:02:26,730
+They just knew.
+
+1307
+01:02:28,750 --> 01:02:30,395
+Okay, we'll send them flowers or something later.
+
+1308
+01:02:30,395 --> 01:02:33,635
+Okay, so here's statistical multiplexing in picture form.
+
+1309
+01:02:33,635 --> 01:02:35,820
+So here's Alice's demand.
+
+1310
+01:02:35,820 --> 01:02:37,080
+She needs a lot in the morning.
+
+1311
+01:02:37,080 --> 01:02:38,110
+Here's Bob's demand.
+
+1312
+01:02:38,110 --> 01:02:39,360
+He needs a lot at night.
+
+1313
+01:02:39,360 --> 01:02:42,190
+This axis is time and this axis is demand.
+
+1314
+01:02:42,190 --> 01:02:44,675
+So there's two ways I can approach this.
+
+1315
+01:02:44,675 --> 01:02:47,740
+One way to approach it is to do fixed allocation.
+
+1316
+01:02:47,740 --> 01:02:49,265
+A's peak is 10.
+
+1317
+01:02:49,265 --> 01:02:52,290
+So that means A needs a fixed 10 all the time.
+
+1318
+01:02:52,290 --> 01:02:56,005
+And B's peak is 10, which means he needs a fixed 10 all the time.
+
+1319
+01:02:56,005 --> 01:02:58,205
+So if I was doing fixed allocation,
+
+1320
+01:02:58,205 --> 01:02:59,345
+A needs 10.
+
+1321
+01:02:59,345 --> 01:03:00,490
+B needs 10.
+
+1322
+01:03:00,490 --> 01:03:02,255
+And in total, we need 20.
+
+1323
+01:03:02,255 --> 01:03:04,160
+That's what this picture is showing.
+
+1324
+01:03:04,160 --> 01:03:11,070
+The aggregate of the peak means I take everyone's peak first and then I sum all the peaks together and I get 20.
+
+1325
+01:03:11,070 --> 01:03:14,110
+This is what the fixed approach looks like at the bottom.
+
+1326
+01:03:14,110 --> 01:03:16,670
+And people sometimes call it aggregate of peak.
+
+1327
+01:03:16,670 --> 01:03:18,525
+By contrast, up here,
+
+1328
+01:03:18,525 --> 01:03:20,665
+this is the peak of aggregate approach.
+
+1329
+01:03:20,665 --> 01:03:21,410
+That is...
+
+1330
+01:03:21,410 --> 01:03:27,810
+This is the approach we do if we first sum up their demands and then take the peak as the second step.
+
+1331
+01:03:27,810 --> 01:03:29,790
+So here we've summed up their demands.
+
+1332
+01:03:29,790 --> 01:03:31,930
+There's a peak in the morning when Alice needs it.
+
+1333
+01:03:31,930 --> 01:03:34,105
+There's a peak at night when Bob needs it.
+
+1334
+01:03:34,105 --> 01:03:37,170
+And the peak of this new graph is 12.
+
+1335
+01:03:37,170 --> 01:03:39,115
+Because Alice needs 10.
+
+1336
+01:03:39,115 --> 01:03:40,700
+Bob needs 2 at that time.
+
+1337
+01:03:40,700 --> 01:03:42,680
+In total, they just need 12.
+
+1338
+01:03:42,680 --> 01:03:48,310
+So in picture form, what we are saying is this computation up top where you add the two
+
+1339
+01:03:48,310 --> 01:03:50,735
+graphs together and then look for the peak.
+
+1340
+01:03:50,735 --> 01:03:55,990
+This is always going to be less than the computation at the bottom where you first take
+
+1341
+01:03:55,990 --> 01:03:58,020
+the peaks and just add them up.
+
+1342
+01:03:58,020 --> 01:04:00,565
+So the second approach is strictly worse.
+
+1343
+01:04:00,565 --> 01:04:03,570
+You're always going to get a worse result if you do this second thing.
+
+1344
+01:04:04,810 --> 01:04:08,775
+So here's another picture of it in math form and picture form.
+
+1345
+01:04:08,775 --> 01:04:10,830
+In the fixed allocation approach,
+
+1346
+01:04:10,830 --> 01:04:13,535
+Bob gets all this blue area all the time,
+
+1347
+01:04:13,535 --> 01:04:15,550
+even though most of it's going to waste.
+
+1348
+01:04:15,550 --> 01:04:18,940
+Likewise, Alice gets all of this red area all the time,
+
+1349
+01:04:18,940 --> 01:04:21,330
+even though most of it is going to waste.
+
+1350
+01:04:21,330 --> 01:04:24,480
+By contrast, in the dynamic allocation approach,
+
+1351
+01:04:24,480 --> 01:04:25,845
+we can do something like this.
+
+1352
+01:04:25,845 --> 01:04:27,045
+So at the morning peak,
+
+1353
+01:04:27,045 --> 01:04:28,465
+Alice gets all this space.
+
+1354
+01:04:28,465 --> 01:04:30,050
+Bob gets just this little red space.
+
+1355
+01:04:30,050 --> 01:04:31,790
+At night, when Bob needs a lot,
+
+1356
+01:04:31,790 --> 01:04:37,045
+he gets all this red space and a little bit of the bottom and Alice gets the remaining blue space.
+
+1357
+01:04:37,045 --> 01:04:43,570
+So everyone's demands are satisfied and we only needed 12 as opposed to 20 in total.
+
+1358
+01:04:43,570 --> 01:04:45,800
+And here it is again in math form.
+
+1359
+01:04:45,800 --> 01:04:50,630
+If you take everyone's demands and you sum them first to get this graph and then take the
+
+1360
+01:04:50,630 --> 01:04:53,845
+max of that, that's always going to give you a better result,
+
+1361
+01:04:53,845 --> 01:04:58,835
+less resources than the other approach where you sum...
+
+1362
+01:04:58,835 --> 01:05:01,960
+where you take everyone's peak first and then sum all the peaks up.
+
+1363
+01:05:01,960 --> 01:05:03,615
+That's going to be strictly worse.
+
+1364
+01:05:03,615 --> 01:05:10,765
+And in practice, this equation would be more of an equality if you replace this max with an average, but not too important.
+
+1365
+01:05:10,765 --> 01:05:13,135
+The important thing is this approach is worse,
+
+1366
+01:05:13,135 --> 01:05:14,650
+this approach is better.
+
+1367
+01:05:14,650 --> 01:05:16,220
+So that's the argument.
+
+1368
+01:05:16,220 --> 01:05:20,550
+And in one line, people say the peak of the aggregate is less than the aggregate of the peak.
+
+1369
+01:05:20,550 --> 01:05:22,130
+That's what these pictures show.
+
+1370
+01:05:24,550 --> 01:05:25,070
+Thoughts?
+
+1371
+01:05:28,910 --> 01:05:32,665
+Okay, so that's what it looks like to share resources.
+
+1372
+01:05:32,665 --> 01:05:35,030
+We saw two different ways to share resources.
+
+1373
+01:05:35,030 --> 01:05:39,425
+And we decided that statistical multiplexing is the way to go.
+
+1374
+01:05:39,425 --> 01:05:41,245
+We're not doing the fixed resource thing.
+
+1375
+01:05:41,245 --> 01:05:43,600
+We're going to dynamically allocate.
+
+1376
+01:05:43,600 --> 01:05:45,640
+So that brings up another question.
+
+1377
+01:05:45,640 --> 01:05:48,090
+How do you dynamically allocate resources?
+
+1378
+01:05:48,090 --> 01:05:53,340
+Who decides, you know, when this person wants more, give them more?
+
+1379
+01:05:53,340 --> 01:05:55,230
+When it's night, please give Bob more.
+
+1380
+01:05:55,230 --> 01:05:57,130
+When it's the mornings, give Alice more.
+
+1381
+01:05:57,130 --> 01:05:58,690
+How do we decide that stuff?
+
+1382
+01:05:58,690 --> 01:06:02,030
+Who decides how to dynamically allocate resources?
+
+1383
+01:06:02,030 --> 01:06:07,670
+And it turns out there are two different approaches to dynamically allocating resources.
+
+1384
+01:06:07,670 --> 01:06:13,765
+So here I also have an analogy because another place where you dynamically allocate resources is a restaurant.
+
+1385
+01:06:13,765 --> 01:06:16,655
+So it's not like a restaurant is fixed resource.
+
+1386
+01:06:16,655 --> 01:06:18,495
+If the restaurant was fixed resource,
+
+1387
+01:06:18,495 --> 01:06:20,730
+it means you have a table there.
+
+1388
+01:06:20,730 --> 01:06:23,440
+24 hours a day, and you can use it whenever you want,
+
+1389
+01:06:23,440 --> 01:06:24,690
+no one else can use it.
+
+1390
+01:06:24,690 --> 01:06:25,795
+I don't know about you.
+
+1391
+01:06:25,795 --> 01:06:27,575
+I don't know restaurants that work like that.
+
+1392
+01:06:27,575 --> 01:06:29,120
+Where there's just a table for you,
+
+1393
+01:06:29,120 --> 01:06:30,330
+no one else can use it.
+
+1394
+01:06:30,330 --> 01:06:31,755
+And there's a table for someone else,
+
+1395
+01:06:31,755 --> 01:06:32,990
+and no one else can use it.
+
+1396
+01:06:32,990 --> 01:06:35,070
+That's a very silly way to run a restaurant.
+
+1397
+01:06:35,070 --> 01:06:36,435
+Because most of the time,
+
+1398
+01:06:36,435 --> 01:06:38,730
+the table is not going to be used.
+
+1399
+01:06:38,730 --> 01:06:42,115
+Instead, restaurants do dynamic allocation.
+
+1400
+01:06:42,115 --> 01:06:45,495
+They give the tables to the customers based on who needs it.
+
+1401
+01:06:45,495 --> 01:06:46,520
+And if you don't need it,
+
+1402
+01:06:46,520 --> 01:06:47,765
+you don't get a table.
+
+1403
+01:06:47,765 --> 01:06:49,150
+That's a lot better.
+
+1404
+01:06:49,150 --> 01:06:54,070
+And in a restaurant, there's two different ways to dynamically give tables to customers
+
+1405
+01:06:54,070 --> 01:06:55,360
+that I can think of.
+
+1406
+01:06:55,360 --> 01:06:57,010
+So one of them is reservations.
+
+1407
+01:06:58,030 --> 01:06:59,485
+Customers call ahead of time and say,
+
+1408
+01:06:59,485 --> 01:07:00,910
+hey, I want to have dinner tonight.
+
+1409
+01:07:00,910 --> 01:07:02,970
+Can I get a table at 6 p.m.
+
+1410
+01:07:02,970 --> 01:07:04,090
+to 8 p.m.?
+
+1411
+01:07:04,090 --> 01:07:05,020
+And the restaurant says,
+
+1412
+01:07:05,020 --> 01:07:07,235
+okay, well, this table is yours from 6 to 8.
+
+1413
+01:07:07,235 --> 01:07:08,305
+You can use it.
+
+1414
+01:07:08,305 --> 01:07:09,905
+And when the reservation is up,
+
+1415
+01:07:09,905 --> 01:07:10,725
+you're done.
+
+1416
+01:07:10,725 --> 01:07:12,310
+And the other approach is,
+
+1417
+01:07:12,310 --> 01:07:13,220
+first come first serve.
+
+1418
+01:07:13,220 --> 01:07:14,615
+You show up, you get a table,
+
+1419
+01:07:14,615 --> 01:07:15,835
+you show up, and it's full.
+
+1420
+01:07:15,835 --> 01:07:16,915
+You got to wait in line.
+
+1421
+01:07:16,915 --> 01:07:18,645
+So those are our two choices.
+
+1422
+01:07:18,645 --> 01:07:21,780
+And in the network, we can do both of those things, too.
+
+1423
+01:07:21,780 --> 01:07:24,500
+So in the network, if you implement reservations,
+
+1424
+01:07:24,500 --> 01:07:26,005
+they don't call it reservations.
+
+1425
+01:07:26,005 --> 01:07:27,505
+They call it circuit switching.
+
+1426
+01:07:27,505 --> 01:07:29,030
+But the idea is basically the same.
+
+1427
+01:07:29,030 --> 01:07:30,685
+When you start a connection,
+
+1428
+01:07:30,685 --> 01:07:33,335
+you explicitly say you have a connection,
+
+1429
+01:07:33,335 --> 01:07:35,040
+and you say what the demand is.
+
+1430
+01:07:35,040 --> 01:07:40,725
+You say, I want to use 10 units of resource from 6 p.m. to 8 p.m.
+
+1431
+01:07:40,725 --> 01:07:41,470
+That's mine.
+
+1432
+01:07:41,470 --> 01:07:42,405
+I want it.
+
+1433
+01:07:42,405 --> 01:07:43,510
+And during the connection,
+
+1434
+01:07:43,510 --> 01:07:44,330
+that's all yours.
+
+1435
+01:07:44,330 --> 01:07:45,550
+No one else can use it.
+
+1436
+01:07:45,550 --> 01:07:46,350
+And when you're done,
+
+1437
+01:07:46,350 --> 01:07:48,430
+you release it for other people to use.
+
+1438
+01:07:48,430 --> 01:07:50,585
+And the other approach is best effort.
+
+1439
+01:07:50,585 --> 01:07:52,325
+This is like first come first serve.
+
+1440
+01:07:52,325 --> 01:07:53,375
+And it basically says,
+
+1441
+01:07:53,375 --> 01:07:55,425
+just send the packet and hope for the best.
+
+1442
+01:07:55,425 --> 01:07:56,830
+And if there's too many packets,
+
+1443
+01:07:56,830 --> 01:08:00,465
+some packets just have to wait in line or get turned away.
+
+1444
+01:08:00,465 --> 01:08:01,840
+They just don't get service.
+
+1445
+01:08:01,840 --> 01:08:07,980
+So reservations are circuit switching, and first come, first served is packet switching.
+
+1446
+01:08:07,980 --> 01:08:10,075
+Just send the packets hope for the best.
+
+1447
+01:08:10,075 --> 01:08:12,110
+If too many packets are here,
+
+1448
+01:08:12,110 --> 01:08:14,330
+some of them have to wait in line or get kicked out.
+
+1449
+01:08:14,330 --> 01:08:16,810
+So those are the two approaches.
+
+1450
+01:08:16,810 --> 01:08:21,220
+But just remember that both of them are still statistical multiplexing.
+
+1451
+01:08:21,220 --> 01:08:22,875
+They're both dynamic allocation.
+
+1452
+01:08:22,875 --> 01:08:27,090
+They're not the fixed approach where everyone has their own table, 24 hours a day.
+
+1453
+01:08:27,090 --> 01:08:30,275
+So here's the picture form of circuit switching.
+
+1454
+01:08:30,275 --> 01:08:32,640
+We reserve capacity ahead of time.
+
+1455
+01:08:32,640 --> 01:08:34,390
+So let's say A and B want to talk.
+
+1456
+01:08:34,390 --> 01:08:36,365
+Well, then what they could do is they could say,
+
+1457
+01:08:36,365 --> 01:08:38,920
+I need five units of resources,
+
+1458
+01:08:38,920 --> 01:08:40,230
+megabits per second, whatever.
+
+1459
+01:08:40,230 --> 01:08:43,645
+But router A or host A,
+
+1460
+01:08:43,645 --> 01:08:45,150
+sorry, says I need five.
+
+1461
+01:08:45,150 --> 01:08:48,005
+And this message gets sent along to B.
+
+1462
+01:08:48,005 --> 01:08:50,470
+So router one sees it and says,
+
+1463
+01:08:50,470 --> 01:08:51,820
+okay, A needs five.
+
+1464
+01:08:51,820 --> 01:08:54,710
+So I'm going to set aside five for A.
+
+1465
+01:08:54,710 --> 01:08:55,495
+Okay, good.
+
+1466
+01:08:55,495 --> 01:08:58,075
+And then router one forwards it over to R2.
+
+1467
+01:08:58,075 --> 01:08:59,460
+And router two sees, oh,
+
+1468
+01:08:59,460 --> 01:09:00,360
+A and B want to talk.
+
+1469
+01:09:00,360 --> 01:09:01,155
+They want five.
+
+1470
+01:09:01,155 --> 01:09:02,970
+So I'm also going to reserve five.
+
+1471
+01:09:02,970 --> 01:09:03,645
+Okay, good.
+
+1472
+01:09:03,645 --> 01:09:04,350
+I reserved five.
+
+1473
+01:09:04,350 --> 01:09:05,975
+Send it to router three.
+
+1474
+01:09:05,975 --> 01:09:07,395
+Router three reserves five.
+
+1475
+01:09:07,395 --> 01:09:08,295
+Send it to four.
+
+1476
+01:09:08,295 --> 01:09:09,395
+Router four reserves five.
+
+1477
+01:09:09,395 --> 01:09:10,525
+The request reaches B.
+
+1478
+01:09:10,525 --> 01:09:12,830
+So along the way, routers here.
+
+1479
+01:09:12,830 --> 01:09:13,970
+Oh, someone's calling.
+
+1480
+01:09:13,970 --> 01:09:15,100
+They want five.
+
+1481
+01:09:15,100 --> 01:09:16,465
+And they want it at this time.
+
+1482
+01:09:16,465 --> 01:09:18,940
+And they can allocate resources ahead of time.
+
+1483
+01:09:18,940 --> 01:09:27,400
+So now routers one, two, three, and four have each allocated five units of bandwidth for A and B to use.
+
+1484
+01:09:27,400 --> 01:09:28,410
+It's all theirs.
+
+1485
+01:09:28,410 --> 01:09:29,930
+Nobody else can use those five.
+
+1486
+01:09:29,930 --> 01:09:38,320
+And now A and B can start sending data back and forth using those five units of resources dedicated to the reservation.
+
+1487
+01:09:38,320 --> 01:09:39,730
+Nobody else can use it.
+
+1488
+01:09:40,950 --> 01:09:42,270
+And then when they're done,
+
+1489
+01:09:42,270 --> 01:09:43,635
+A can send a message saying,
+
+1490
+01:09:43,635 --> 01:09:47,025
+I'm done. I release these resources for everyone else to use.
+
+1491
+01:09:47,025 --> 01:09:49,675
+And along the way, all the routers here.
+
+1492
+01:09:49,675 --> 01:09:51,965
+Okay, these two people seem to be done.
+
+1493
+01:09:51,965 --> 01:09:53,615
+So we'll just tear this down.
+
+1494
+01:09:53,615 --> 01:09:55,115
+The five has been released.
+
+1495
+01:09:55,115 --> 01:09:58,210
+And other people can now use the five if they want to.
+
+1496
+01:09:58,210 --> 01:10:01,145
+So at a high level, that's what a reservation looks like.
+
+1497
+01:10:01,145 --> 01:10:02,930
+You have to ask for it ahead of time.
+
+1498
+01:10:02,930 --> 01:10:04,160
+Routers give it to you.
+
+1499
+01:10:04,160 --> 01:10:06,085
+And they hear your request message.
+
+1500
+01:10:06,085 --> 01:10:07,190
+And when you're done,
+
+1501
+01:10:07,190 --> 01:10:10,845
+routers release the resources for other people to use.
+
+1502
+01:10:10,845 --> 01:10:12,960
+So at a very high level, that's what it looks like.
+
+1503
+01:10:12,960 --> 01:10:14,260
+You probably have questions.
+
+1504
+01:10:14,260 --> 01:10:16,930
+I'll try to answer them in a couple slides.
+
+1505
+01:10:16,930 --> 01:10:19,270
+Here's the other approach: packet switching.
+
+1506
+01:10:19,270 --> 01:10:21,190
+And here, there is no reservation.
+
+1507
+01:10:21,190 --> 01:10:25,215
+So it's not like before where the routers set aside resources for you.
+
+1508
+01:10:25,215 --> 01:10:27,075
+Each router just receives the packet.
+
+1509
+01:10:27,075 --> 01:10:28,825
+And if they forward it, great.
+
+1510
+01:10:28,825 --> 01:10:29,820
+They don't forward it.
+
+1511
+01:10:29,820 --> 01:10:30,515
+Oh well.
+
+1512
+01:10:30,515 --> 01:10:31,005
+That's it.
+
+1513
+01:10:31,005 --> 01:10:32,095
+It's what we've already seen.
+
+1514
+01:10:32,095 --> 01:10:32,970
+It's best effort.
+
+1515
+01:10:32,970 --> 01:10:33,910
+So we send it.
+
+1516
+01:10:33,910 --> 01:10:35,220
+And we send it.
+
+1517
+01:10:35,220 --> 01:10:35,875
+And that's it.
+
+1518
+01:10:35,875 --> 01:10:37,085
+There is no reservation.
+
+1519
+01:10:37,085 --> 01:10:38,555
+Nothing is highlighted pink.
+
+1520
+01:10:38,555 --> 01:10:41,685
+There are no dedicated links for A and B to use.
+
+1521
+01:10:41,685 --> 01:10:43,725
+And when we say independent,
+
+1522
+01:10:43,725 --> 01:10:46,070
+you can almost think of independent in two different ways.
+
+1523
+01:10:46,070 --> 01:10:50,485
+So we could say independent because these routers are thinking separately.
+
+1524
+01:10:50,485 --> 01:10:56,885
+It's not like before where routers 1, 2, 3, and 4 work together to give you the reservation.
+
+1525
+01:10:56,885 --> 01:10:58,775
+Each router is thinking separately.
+
+1526
+01:10:58,775 --> 01:11:00,585
+So router 1 sees the packet.
+
+1527
+01:11:00,585 --> 01:11:01,965
+If they can handle it great.
+
+1528
+01:11:01,965 --> 01:11:03,220
+If they can't, sorry,
+
+1529
+01:11:03,220 --> 01:11:04,980
+router 2 then looks at the packet.
+
+1530
+01:11:04,980 --> 01:11:06,390
+If router 2 can handle it great,
+
+1531
+01:11:06,390 --> 01:11:07,775
+if not, oh well.
+
+1532
+01:11:07,775 --> 01:11:10,530
+So everyone looks at the packet separately.
+
+1533
+01:11:10,530 --> 01:11:14,130
+And likewise, on another dimension, each packet is separate.
+
+1534
+01:11:14,130 --> 01:11:17,055
+So if A sends 20 packets to B,
+
+1535
+01:11:17,055 --> 01:11:20,330
+each packet is processed or dropped separately.
+
+1536
+01:11:20,330 --> 01:11:22,170
+So everything is independent.
+
+1537
+01:11:22,170 --> 01:11:24,740
+The routers don't have to think about each other.
+
+1538
+01:11:24,740 --> 01:11:26,970
+And the packets don't have to think about each other.
+
+1539
+01:11:26,970 --> 01:11:28,330
+So everything is separate.
+
+1540
+01:11:28,330 --> 01:11:30,155
+And that's what best effort looks like.
+
+1541
+01:11:30,155 --> 01:11:31,665
+It's what we already saw.
+
+1542
+01:11:31,665 --> 01:11:33,030
+Bit of a spoiler.
+
+1543
+01:11:33,030 --> 01:11:34,520
+This is what the network uses.
+
+1544
+01:11:34,520 --> 01:11:39,390
+But today we're going to argue why the network uses this as opposed to the reservation's approach.
+
+1545
+01:11:41,510 --> 01:11:43,375
+Okay, and as a reminder,
+
+1546
+01:11:43,375 --> 01:11:47,365
+both of these fall under the umbrella of statistical multiplexing.
+
+1547
+01:11:47,365 --> 01:11:53,840
+They are both ways to dynamically allocate resources to users as they request them.
+
+1548
+01:11:53,840 --> 01:11:57,045
+So neither of these fall under the static allocation category.
+
+1549
+01:11:57,045 --> 01:12:00,420
+That would be like the restaurant giving you a seat 24-7.
+
+1550
+01:12:00,420 --> 01:12:01,560
+Nobody does that.
+
+1551
+01:12:01,560 --> 01:12:04,930
+These are both approaches for dynamically allocating resources.
+
+1552
+01:12:04,930 --> 01:12:09,375
+So just remember that in kind of the map of approaches to resource sharing,
+
+1553
+01:12:09,375 --> 01:12:14,750
+both of them fall under statistical multiplexing, which means dynamic allocation.
+
+1554
+01:12:19,400 --> 01:12:20,865
+Okay, great.
+
+1555
+01:12:20,865 --> 01:12:23,110
+So one question you might have now is,
+
+1556
+01:12:23,110 --> 01:12:24,320
+which of these is better?
+
+1557
+01:12:24,320 --> 01:12:26,455
+We've presented two different approaches.
+
+1558
+01:12:26,455 --> 01:12:28,595
+Which do we prefer?
+
+1559
+01:12:28,595 --> 01:12:33,300
+And why did packet switching win the debate between these two?
+
+1560
+01:12:33,300 --> 01:12:35,265
+So when we say which is better,
+
+1561
+01:12:35,265 --> 01:12:37,225
+we kind of have to qualify that and say,
+
+1562
+01:12:37,225 --> 01:12:38,580
+better in what sense?
+
+1563
+01:12:38,580 --> 01:12:40,245
+What does it mean to be better?
+
+1564
+01:12:40,245 --> 01:12:43,535
+And here are four ways that I can think of things,
+
+1565
+01:12:43,535 --> 01:12:47,570
+four ways that I can think of for something to be better than the other.
+
+1566
+01:12:47,570 --> 01:12:49,140
+So one question we might ask is,
+
+1567
+01:12:49,140 --> 01:12:51,120
+which of these is better for applications?
+
+1568
+01:12:51,120 --> 01:12:55,340
+If you're someone writing a program that has to be connected to the internet,
+
+1569
+01:12:55,340 --> 01:12:56,980
+which of these two do you prefer?
+
+1570
+01:12:56,980 --> 01:12:58,305
+Do you want reservations?
+
+1571
+01:12:58,305 --> 01:12:59,955
+You want first come first serve?
+
+1572
+01:12:59,955 --> 01:13:01,270
+What do you prefer?
+
+1573
+01:13:01,270 --> 01:13:03,060
+Another question might be,
+
+1574
+01:13:03,060 --> 01:13:05,510
+which of these is more efficient at scale?
+
+1575
+01:13:05,510 --> 01:13:10,105
+Which of these is better at scaling up to the trillions of users on the internet?
+
+1576
+01:13:10,105 --> 01:13:11,655
+Billions of users?
+
+1577
+01:13:11,655 --> 01:13:12,970
+Another question might be,
+
+1578
+01:13:12,970 --> 01:13:15,075
+which of these is better at handling failures?
+
+1579
+01:13:15,075 --> 01:13:20,400
+If things go wrong, which of these is going to support the failure better and more gracefully?
+
+1580
+01:13:20,400 --> 01:13:22,165
+And the final question might be,
+
+1581
+01:13:22,165 --> 01:13:23,875
+which of these is easier to implement?
+
+1582
+01:13:23,875 --> 01:13:28,865
+When I write code to actually implement reservations or first come first serve,
+
+1583
+01:13:28,865 --> 01:13:30,795
+which one is easier to code up?
+
+1584
+01:13:30,795 --> 01:13:34,580
+So we're going to look at these four and try to make an argument for why the internet
+
+1585
+01:13:34,580 --> 01:13:37,120
+chose one over the other.
+
+1586
+01:13:37,120 --> 01:13:38,430
+So here we go.
+
+1587
+01:13:38,430 --> 01:13:42,345
+First one, which offers a better abstraction to applications?
+
+1588
+01:13:42,345 --> 01:13:44,010
+If you're writing a program,
+
+1589
+01:13:44,010 --> 01:13:47,080
+Do you want reservations, or do you want first come, first served?
+
+1590
+01:13:47,080 --> 01:13:50,740
+So none of these are answers that have to be true,
+
+1591
+01:13:50,740 --> 01:13:52,200
+but they're kind of what we came up with.
+
+1592
+01:13:52,200 --> 01:13:54,185
+They are certainly up for debate.
+
+1593
+01:13:54,185 --> 01:13:56,445
+But I would say if I was writing a program,
+
+1594
+01:13:56,445 --> 01:13:57,730
+I want circuit switching,
+
+1595
+01:13:57,730 --> 01:14:02,895
+I want reservations, because I can reserve something and guarantee that I have that.
+
+1596
+01:14:02,895 --> 01:14:04,915
+Whereas if I do first come first serve,
+
+1597
+01:14:04,915 --> 01:14:06,900
+who knows if my packets are going to get there?
+
+1598
+01:14:06,900 --> 01:14:07,940
+That's not so great.
+
+1599
+01:14:07,940 --> 01:14:09,570
+So by using circuit switching,
+
+1600
+01:14:09,570 --> 01:14:14,980
+I guarantee myself that I get some level of reserved resources that are just for me.
+
+1601
+01:14:14,980 --> 01:14:17,080
+Things are going to be more predictable.
+
+1602
+01:14:17,080 --> 01:14:18,695
+If I have these resources,
+
+1603
+01:14:18,695 --> 01:14:19,840
+I know I can use them.
+
+1604
+01:14:19,840 --> 01:14:21,320
+Whereas if I first come first serve,
+
+1605
+01:14:21,320 --> 01:14:23,010
+I don't know what I'm going to get.
+
+1606
+01:14:23,010 --> 01:14:24,360
+Like when I open a video,
+
+1607
+01:14:24,360 --> 01:14:27,510
+or when my users run my program and watch a video,
+
+1608
+01:14:27,510 --> 01:14:31,220
+I don't know if they're going to get high quality video or low quality video.
+
+1609
+01:14:31,220 --> 01:14:34,025
+I have no idea in packet switching.
+
+1610
+01:14:34,025 --> 01:14:37,225
+In contrast, if I wrote the program with circuit switching,
+
+1611
+01:14:37,225 --> 01:14:40,230
+I can guarantee, when you run my video program,
+
+1612
+01:14:40,230 --> 01:14:42,530
+you are going to get high quality video,
+
+1613
+01:14:42,530 --> 01:14:44,850
+because I'm going to reserve resources for you.
+
+1614
+01:14:44,850 --> 01:14:47,145
+So as an application developer,
+
+1615
+01:14:47,145 --> 01:14:50,045
+it makes sense that I want to give my users some guarantee,
+
+1616
+01:14:50,045 --> 01:14:52,380
+give my users predictable behavior,
+
+1617
+01:14:52,380 --> 01:14:55,120
+and circuit switching is a more natural model for that.
+
+1618
+01:14:55,120 --> 01:14:58,150
+It's also more natural for internet service providers,
+
+1619
+01:14:58,150 --> 01:15:00,420
+because they can charge you based on what you reserve.
+
+1620
+01:15:00,420 --> 01:15:04,005
+So if I reserved 10 megabits per second,
+
+1621
+01:15:04,005 --> 01:15:05,580
+then I got to pay 10 bucks.
+
+1622
+01:15:05,580 --> 01:15:07,745
+And if I reserve 20 megabits per second,
+
+1623
+01:15:07,745 --> 01:15:09,180
+I got to pay 20 bucks.
+
+1624
+01:15:09,180 --> 01:15:12,095
+So it makes a lot of sense for businesses as well.
+
+1625
+01:15:12,095 --> 01:15:14,160
+They can charge you based on what you reserve.
+
+1626
+01:15:14,160 --> 01:15:16,310
+So as people writing programs,
+
+1627
+01:15:16,310 --> 01:15:17,960
+I think circuit switching wins.
+
+1628
+01:15:19,660 --> 01:15:22,870
+Okay, number two, which one is more efficient?
+
+1629
+01:15:22,870 --> 01:15:25,580
+So here I think packet switching actually wins.
+
+1630
+01:15:25,580 --> 01:15:27,195
+Here are some arguments for why.
+
+1631
+01:15:27,195 --> 01:15:29,800
+One of them is circuit switching takes time,
+
+1632
+01:15:29,800 --> 01:15:32,200
+because I have to send a set up message,
+
+1633
+01:15:32,200 --> 01:15:34,420
+and I have to send a tear down message.
+
+1634
+01:15:34,420 --> 01:15:37,165
+Imagine if you only had to send one packet.
+
+1635
+01:15:37,165 --> 01:15:38,935
+Well, then to send the one packet,
+
+1636
+01:15:38,935 --> 01:15:40,060
+I have to do set up.
+
+1637
+01:15:40,060 --> 01:15:42,130
+Okay, good, wait for the set up to work out.
+
+1638
+01:15:42,130 --> 01:15:43,715
+Then I send the one packet,
+
+1639
+01:15:43,715 --> 01:15:45,420
+and then I have to do a bunch of tear down.
+
+1640
+01:15:45,420 --> 01:15:48,940
+That's a lot of extra work for sending a single packet.
+
+1641
+01:15:48,940 --> 01:15:51,595
+I had to send three messages instead of one,
+
+1642
+01:15:51,595 --> 01:15:53,365
+because I only had one packet to send,
+
+1643
+01:15:53,365 --> 01:15:55,785
+but I had to set up and tear down.
+
+1644
+01:15:55,785 --> 01:15:57,185
+That's not so great.
+
+1645
+01:15:57,185 --> 01:16:02,390
+And another reason why circuit switching isn't too efficient is it wastes resources.
+
+1646
+01:16:02,390 --> 01:16:03,835
+So if you reserve five,
+
+1647
+01:16:03,835 --> 01:16:05,920
+you might not need five the whole time.
+
+1648
+01:16:05,920 --> 01:16:08,330
+Other people could have been using the five.
+
+1649
+01:16:08,330 --> 01:16:09,420
+So that's not so great.
+
+1650
+01:16:09,420 --> 01:16:14,720
+So another way that circuit switching is less efficient is you might not be using all of
+
+1651
+01:16:14,720 --> 01:16:15,500
+the reservation.
+
+1652
+01:16:15,500 --> 01:16:16,630
+When you ask for five,
+
+1653
+01:16:16,630 --> 01:16:18,725
+you might not be using the whole five.
+
+1654
+01:16:18,725 --> 01:16:21,200
+And how bad is this problem?
+
+1655
+01:16:21,200 --> 01:16:23,695
+Well, that kind of depends on something called burstiness.
+
+1656
+01:16:23,695 --> 01:16:24,775
+So we'll take a bit of a detour,
+
+1657
+01:16:24,775 --> 01:16:27,330
+and then come back, but the detour is going to talk about,
+
+1658
+01:16:27,330 --> 01:16:30,110
+what does this word burstiness actually mean?
+
+1659
+01:16:30,110 --> 01:16:31,730
+So here's burstiness.
+
+1660
+01:16:31,730 --> 01:16:33,660
+Burstiness basically says,
+
+1661
+01:16:33,660 --> 01:16:37,205
+well, I have a spike in demand,
+
+1662
+01:16:37,205 --> 01:16:39,660
+and all the other times there's not a lot of demand.
+
+1663
+01:16:39,660 --> 01:16:41,945
+So I have this burst of demand at one time,
+
+1664
+01:16:41,945 --> 01:16:43,280
+and at all the other times,
+
+1665
+01:16:43,280 --> 01:16:45,145
+I don't have a lot of demand.
+
+1666
+01:16:45,145 --> 01:16:46,200
+That's roughly speaking,
+
+1667
+01:16:46,200 --> 01:16:47,560
+what burstiness means.
+
+1668
+01:16:47,560 --> 01:16:48,890
+So here's A, B, and C.
+
+1669
+01:16:48,890 --> 01:16:49,980
+They're all very bursty.
+
+1670
+01:16:49,980 --> 01:16:51,525
+They have one burst of demand,
+
+1671
+01:16:51,525 --> 01:16:53,045
+and then at all other times,
+
+1672
+01:16:53,045 --> 01:16:54,580
+they don't really need all that much.
+
+1673
+01:16:54,580 --> 01:16:56,995
+So if we were doing reservations,
+
+1674
+01:16:56,995 --> 01:16:58,960
+what would A, B, and C encounter?
+
+1675
+01:16:58,960 --> 01:17:00,960
+A would say, I want 13,
+
+1676
+01:17:00,960 --> 01:17:03,440
+and the network looks and it says,
+
+1677
+01:17:03,440 --> 01:17:05,125
+I have 30, I can give you 13,
+
+1678
+01:17:05,125 --> 01:17:05,935
+no problem.
+
+1679
+01:17:05,935 --> 01:17:07,320
+And then B comes along.
+
+1680
+01:17:07,320 --> 01:17:10,415
+It says, I want 11, because my peak is going to be 11,
+
+1681
+01:17:10,415 --> 01:17:14,220
+so I'll ask for 11, and I give B 11,
+
+1682
+01:17:14,220 --> 01:17:14,700
+it's great.
+
+1683
+01:17:14,700 --> 01:17:16,835
+And then C comes along and says,
+
+1684
+01:17:16,835 --> 01:17:18,910
+I need 12, my peak is 12.
+
+1685
+01:17:18,910 --> 01:17:20,400
+Now we have a problem,
+
+1686
+01:17:20,400 --> 01:17:23,700
+because A used 13, B reserved 11.
+
+1687
+01:17:23,700 --> 01:17:26,120
+That's 24 used so far.
+
+1688
+01:17:26,120 --> 01:17:27,955
+That means there's only 6 left.
+
+1689
+01:17:27,955 --> 01:17:29,425
+But C wants 12?
+
+1690
+01:17:29,425 --> 01:17:30,685
+Nope, no good.
+
+1691
+01:17:30,685 --> 01:17:32,630
+So C actually gets rejected.
+
+1692
+01:17:32,630 --> 01:17:34,780
+Its reservation does not succeed,
+
+1693
+01:17:34,780 --> 01:17:37,410
+because A and B just reserve too much.
+
+1694
+01:17:37,410 --> 01:17:39,035
+They reserve for the burst,
+
+1695
+01:17:39,035 --> 01:17:41,650
+and most of this actually went unused.
+
+1696
+01:17:41,650 --> 01:17:44,615
+By contrast, if we used packet switching,
+
+1697
+01:17:44,615 --> 01:17:48,450
+everyone just sends whatever they want based on their current demand.
+
+1698
+01:17:48,450 --> 01:17:50,445
+There is no reservations.
+
+1699
+01:17:50,445 --> 01:17:53,215
+So in this case, all the demands get satisfied.
+
+1700
+01:17:53,215 --> 01:17:54,325
+Yeah, there are some bursts,
+
+1701
+01:17:54,325 --> 01:17:55,845
+but we handle the burst just fine,
+
+1702
+01:17:55,845 --> 01:17:58,820
+and everything fits in capacity 30.
+
+1703
+01:17:58,820 --> 01:18:05,420
+So that's the argument for why burstiness can make circuit switching less efficient,
+
+1704
+01:18:05,420 --> 01:18:08,360
+because it causes all this wasted capacity.
+
+1705
+01:18:08,360 --> 01:18:09,160
+That's not so good.
+
+1706
+01:18:09,160 --> 01:18:11,445
+It's still dynamic allocation,
+
+1707
+01:18:11,445 --> 01:18:14,130
+because we're allocating 13 based on their demand,
+
+1708
+01:18:14,130 --> 01:18:15,795
+but it's worse.
+
+1709
+01:18:15,795 --> 01:18:21,555
+So burstiness causes circuit switching to really do worse.
+
+1710
+01:18:21,555 --> 01:18:25,115
+By contrast, here are some demands that are not bursting.
+
+1711
+01:18:25,115 --> 01:18:26,290
+It's very smooth.
+
+1712
+01:18:26,290 --> 01:18:27,805
+There's no burst anywhere.
+
+1713
+01:18:27,805 --> 01:18:31,840
+And in this case, both circuit switching and packet switching would do the job.
+
+1714
+01:18:31,840 --> 01:18:34,380
+They both successfully give everyone what they want.
+
+1715
+01:18:34,380 --> 01:18:36,320
+So in the circuit switching case,
+
+1716
+01:18:36,320 --> 01:18:37,310
+everyone reserves 10.
+
+1717
+01:18:37,310 --> 01:18:38,025
+They all get 10.
+
+1718
+01:18:38,025 --> 01:18:38,475
+Great.
+
+1719
+01:18:38,475 --> 01:18:40,230
+In packet switching, everyone needs 10.
+
+1720
+01:18:40,230 --> 01:18:40,880
+They get 10.
+
+1721
+01:18:40,880 --> 01:18:42,090
+All is good.
+
+1722
+01:18:42,090 --> 01:18:43,400
+So in the bursty approach,
+
+1723
+01:18:43,400 --> 01:18:44,715
+circuit switching choked.
+
+1724
+01:18:44,715 --> 01:18:46,445
+But in the smooth approach,
+
+1725
+01:18:46,445 --> 01:18:48,120
+or when the demands were smooth,
+
+1726
+01:18:48,120 --> 01:18:49,430
+everyone got what they wanted,
+
+1727
+01:18:49,430 --> 01:18:50,120
+and life was good.
+
+1728
+01:18:51,540 --> 01:18:55,170
+So to really formally define what bursty means,
+
+1729
+01:18:55,170 --> 01:18:58,295
+it's a ratio between the peak demand and the average demand.
+
+1730
+01:18:58,295 --> 01:19:01,325
+So in this case, the burstiness is what?
+
+1731
+01:19:01,325 --> 01:19:03,300
+The peak demand and the average demand is the same.
+
+1732
+01:19:03,300 --> 01:19:05,800
+In this case, the ratio is a lot higher,
+
+1733
+01:19:05,800 --> 01:19:08,900
+because the peak demand is a lot higher than the average demand.
+
+1734
+01:19:08,900 --> 01:19:11,000
+So some applications are smooth,
+
+1735
+01:19:11,000 --> 01:19:12,725
+some applications are bursty.
+
+1736
+01:19:12,725 --> 01:19:16,435
+In fact, here are some examples of different applications.
+
+1737
+01:19:16,435 --> 01:19:18,410
+Voice, like talking over the phone,
+
+1738
+01:19:18,410 --> 01:19:20,170
+is actually relatively smooth,
+
+1739
+01:19:20,170 --> 01:19:21,815
+because you're talking all the time.
+
+1740
+01:19:21,815 --> 01:19:23,980
+And there's noise going through the speaker.
+
+1741
+01:19:23,980 --> 01:19:26,210
+So voice is pretty smooth.
+
+1742
+01:19:26,210 --> 01:19:27,640
+It's not that bursty at all.
+
+1743
+01:19:27,640 --> 01:19:29,635
+And this is actually why the phone network,
+
+1744
+01:19:29,635 --> 01:19:34,225
+which is a totally different type of network that people designed, uses reservations.
+
+1745
+01:19:34,225 --> 01:19:37,965
+It's because phone connections are quite smooth.
+
+1746
+01:19:37,965 --> 01:19:40,415
+So in general, when you're talking over the phone,
+
+1747
+01:19:40,415 --> 01:19:41,420
+it looks like this.
+
+1748
+01:19:41,420 --> 01:19:43,555
+You reserve a bunch of audio,
+
+1749
+01:19:43,555 --> 01:19:46,565
+bandwidth, space, and you use most of it the whole time.
+
+1750
+01:19:46,565 --> 01:19:47,850
+And that's pretty smooth.
+
+1751
+01:19:47,850 --> 01:19:51,530
+By contrast, a lot of web applications are really bursty.
+
+1752
+01:19:51,530 --> 01:19:53,220
+Think about how you access the web.
+
+1753
+01:19:53,220 --> 01:19:53,895
+What do you do?
+
+1754
+01:19:53,895 --> 01:19:57,260
+You load a web page, and then you spend like 10 minutes reading it.
+
+1755
+01:19:57,260 --> 01:19:58,830
+And then you load a web page,
+
+1756
+01:19:58,830 --> 01:20:00,295
+and then you spend 10 minutes reading it.
+
+1757
+01:20:00,295 --> 01:20:01,620
+So it's very bursty.
+
+1758
+01:20:01,620 --> 01:20:05,420
+You have this one bursty moment where you download all of the web page,
+
+1759
+01:20:05,420 --> 01:20:07,090
+and then you spend all this time reading it,
+
+1760
+01:20:07,090 --> 01:20:08,510
+and there's not a lot of demands.
+
+1761
+01:20:08,510 --> 01:20:14,465
+So data applications, like web browsing, they can be really bursty, like ratios of 100 to 1.
+
+1762
+01:20:14,465 --> 01:20:17,820
+There's one burst, and then the rest of the time, not a lot of demand.
+
+1763
+01:20:17,820 --> 01:20:22,540
+So this is another argument for why packet switching is better,
+
+1764
+01:20:22,540 --> 01:20:26,710
+because internet applications actually do tend to be quite bursty.
+
+1765
+01:20:26,710 --> 01:20:30,815
+But hypothetically, if the internet were used to, I don't know, make phone calls all the time,
+
+1766
+01:20:30,815 --> 01:20:33,090
+maybe packets would seem to be okay,
+
+1767
+01:20:33,090 --> 01:20:39,220
+but that's the case where I think circuit switching is worse.
+
+1768
+01:20:40,400 --> 01:20:42,575
+Okay, I will quickly speed around these last two.
+
+1769
+01:20:42,575 --> 01:20:44,175
+Sorry for going a little bit over.
+
+1770
+01:20:44,175 --> 01:20:46,895
+So how do you handle failure, which is better?
+
+1771
+01:20:46,895 --> 01:20:48,400
+Packet switching is better.
+
+1772
+01:20:49,680 --> 01:20:50,540
+Actually, you know what?
+
+1773
+01:20:51,680 --> 01:20:53,240
+Should we just go home and finish this next time?
+
+1774
+01:20:54,960 --> 01:20:56,355
+Okay, we'll go home and finish this next time.
+
+1775
+01:20:56,355 --> 01:20:56,945
+Sorry.
+
+1776
+01:20:56,945 --> 01:20:58,855
+So come back next time,
+
+1777
+01:20:58,855 --> 01:21:00,540
+and we'll finish talking about which of these two is better.
+
+1778
+01:21:01,980 --> 01:21:03,465
+Sorry, would have finished on time,
+
+1779
+01:21:03,465 --> 01:21:05,420
+but we had a battery issue, the lecture is over.
+
+1780
+01:21:09,220 --> 01:21:09,940
+Okay.
+
+1781
+01:21:09,940 --> 01:21:09,940
+So next time to come back,
+
+1782
+01:21:09,940 --> 01:21:09,940
+and we'll finish talking about which of these two is better.

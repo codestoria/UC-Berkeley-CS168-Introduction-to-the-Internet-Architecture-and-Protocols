@@ -1,0 +1,6335 @@
+1
+00:00:08,240 --> 00:00:09,800
+Okay, hello there.
+
+2
+00:00:09,800 --> 00:00:11,650
+Judging by the fact that no one is here,
+
+3
+00:00:11,650 --> 00:00:14,060
+I assume you all know there is a midterm tomorrow.
+
+4
+00:00:14,060 --> 00:00:16,160
+If you want to leave the study for the midterm,
+
+5
+00:00:16,160 --> 00:00:18,000
+I take no offense at all.
+
+6
+00:00:18,000 --> 00:00:20,270
+You're welcome to go do that.
+
+7
+00:00:20,270 --> 00:00:24,480
+But if you're here, we'll talk all about the implementation of TCP.
+
+8
+00:00:24,480 --> 00:00:28,570
+By the way, we're one lecture behind because I missed last Wednesday,
+
+9
+00:00:28,570 --> 00:00:33,010
+so I'll just do this one and we'll figure out what to do after the midterm.
+
+10
+00:00:33,010 --> 00:00:35,900
+There will probably be another video lecture afterwards to fix it.
+
+11
+00:00:37,620 --> 00:00:39,220
+After the midterm, we'll think about it then.
+
+12
+00:00:40,640 --> 00:00:44,730
+Okay, so today is the second half of the TCP implementation lecture.
+
+13
+00:00:44,730 --> 00:00:47,130
+And we're going to take what we saw last time.
+
+14
+00:00:47,130 --> 00:00:50,200
+The ideas that we use to design reliability.
+
+15
+00:00:50,200 --> 00:00:55,700
+And we're going to formalize them into an actual protocol that computers can run.
+
+16
+00:00:57,140 --> 00:00:58,930
+That was not intentional.
+
+17
+00:00:58,930 --> 00:00:59,280
+Okay.
+
+18
+00:01:00,880 --> 00:01:04,480
+So all of today is about implementing TCP.
+
+19
+00:01:04,480 --> 00:01:11,560
+And the first thing we'll do is we'll take the packet view of TCP and change it to a byte view of TCP.
+
+20
+00:01:13,340 --> 00:01:14,170
+Okay.
+
+21
+00:01:14,170 --> 00:01:16,780
+So far, when we talked about TCP,
+
+22
+00:01:16,780 --> 00:01:20,350
+we've been thinking about packets as the unit of data.
+
+23
+00:01:20,350 --> 00:01:23,060
+So for example, when we talked about sequence numbers,
+
+24
+00:01:23,060 --> 00:01:28,300
+we said that every packet has a number packet number one packet number two.
+
+25
+00:01:28,300 --> 00:01:29,690
+And so forth.
+
+26
+00:01:29,690 --> 00:01:32,110
+We also said that when you ACK something,
+
+27
+00:01:32,110 --> 00:01:34,550
+the ACK is in reference to a packet number.
+
+28
+00:01:34,550 --> 00:01:36,500
+So for example, we would say,
+
+29
+00:01:36,500 --> 00:01:41,140
+I have received everything up to an including packet number 12.
+
+30
+00:01:41,140 --> 00:01:43,130
+That would be an ACK message.
+
+31
+00:01:43,130 --> 00:01:46,800
+And when we thought about the window size increasing and decreasing,
+
+32
+00:01:46,800 --> 00:01:49,600
+we also thought about that in terms of packets.
+
+33
+00:01:49,600 --> 00:01:54,060
+We said, there can only be six packets in flight at any given time.
+
+34
+00:01:54,060 --> 00:01:56,670
+However, in real life,
+
+35
+00:01:56,670 --> 00:01:59,780
+packets are not necessarily all the same size.
+
+36
+00:01:59,780 --> 00:02:03,420
+So we can't use packets as our unit of data.
+
+37
+00:02:03,420 --> 00:02:07,690
+And instead TCP is implemented by counting in bytes.
+
+38
+00:02:07,690 --> 00:02:12,250
+So what will happen is each of the byte streams will be numbered.
+
+39
+00:02:12,250 --> 00:02:17,670
+And we'll say this is byte number one and byte number two and byte number three and so forth.
+
+40
+00:02:17,670 --> 00:02:19,290
+And when you have a packet,
+
+41
+00:02:19,290 --> 00:02:23,340
+you define it using the number of the very first byte in the packet.
+
+42
+00:02:23,340 --> 00:02:27,660
+So if I have a packet that spans bytes 50 through 100,
+
+43
+00:02:27,660 --> 00:02:30,400
+I say that this packet is numbered 50.
+
+44
+00:02:30,400 --> 00:02:34,340
+And the next packet might be numbered 101, for example.
+
+45
+00:02:34,340 --> 00:02:37,690
+So we will also change ACKs to reflect this fact.
+
+46
+00:02:37,690 --> 00:02:41,490
+And we'll also change the window size to reflect this fact.
+
+47
+00:02:41,490 --> 00:02:45,940
+That being said, it is still sometimes useful to think in terms of packets,
+
+48
+00:02:45,940 --> 00:02:47,380
+for example, last time,
+
+49
+00:02:47,380 --> 00:02:49,880
+thinking in terms of packets was very useful.
+
+50
+00:02:49,880 --> 00:02:52,940
+And when we talk about congestion control next time,
+
+51
+00:02:52,940 --> 00:02:58,090
+it will also be helpful to think about packets first before thinking about bytes,
+
+52
+00:02:58,090 --> 00:02:59,700
+which are a little bit more complicated.
+
+53
+00:02:59,700 --> 00:03:02,130
+So just because we're switching to bytes,
+
+54
+00:03:02,130 --> 00:03:05,150
+it doesn't mean we're abandoning the packet view forever.
+
+55
+00:03:05,150 --> 00:03:07,090
+It's still useful for intuition.
+
+56
+00:03:07,090 --> 00:03:10,780
+And you could even build a packet-based TCP if you wanted to,
+
+57
+00:03:10,780 --> 00:03:15,090
+but we're going to use bytes because that's what TCP actually uses.
+
+58
+00:03:15,090 --> 00:03:18,130
+But be prepared to reason in terms of either one,
+
+59
+00:03:18,130 --> 00:03:20,120
+since both are pretty useful.
+
+60
+00:03:21,320 --> 00:03:25,220
+So this is the picture of TCP, but in bytes.
+
+61
+00:03:25,220 --> 00:03:26,760
+You've already seen this picture.
+
+62
+00:03:26,760 --> 00:03:29,490
+This is the byte stream that we talked about.
+
+63
+00:03:29,490 --> 00:03:34,860
+And remember, the byte stream is a sequence of bytes in order infinite length.
+
+64
+00:03:34,860 --> 00:03:36,380
+The sender has a byte stream.
+
+65
+00:03:36,380 --> 00:03:37,980
+We feed it into a pipe.
+
+66
+00:03:37,980 --> 00:03:43,120
+And then the recipient receives those exact same bytes in the same order reliably.
+
+67
+00:03:43,120 --> 00:03:48,840
+Now, the only difference between this picture and the ones you've previously seen is that
+
+68
+00:03:48,840 --> 00:03:52,910
+I have stamped numbers on every single byte.
+
+69
+00:03:52,910 --> 00:03:57,680
+So now we have to connect this picture with the packet picture from last time.
+
+70
+00:03:57,680 --> 00:04:01,130
+And this is how we'll square the two pictures together.
+
+71
+00:04:01,130 --> 00:04:03,320
+So the way that you build a packet.
+
+72
+00:04:03,320 --> 00:04:06,010
+As bytes come in, and remember,
+
+73
+00:04:06,010 --> 00:04:11,100
+the sender application doesn't have to give you the entire infinite length byte stream at once.
+
+74
+00:04:11,100 --> 00:04:13,340
+It could feed you the bytes one by one.
+
+75
+00:04:13,340 --> 00:04:15,660
+For example, if it's computing data,
+
+76
+00:04:15,660 --> 00:04:18,360
+and it's sending out any results that it computes,
+
+77
+00:04:18,360 --> 00:04:21,900
+this data could be streaming in in real time.
+
+78
+00:04:21,900 --> 00:04:26,060
+And what your operating system does when it's running TCP,
+
+79
+00:04:26,060 --> 00:04:29,460
+is it collects all of the bytes that are streaming in.
+
+80
+00:04:29,460 --> 00:04:33,360
+And as soon as we've collected enough bytes to form a packet,
+
+81
+00:04:33,360 --> 00:04:35,860
+then what we'll do is we'll form the packet,
+
+82
+00:04:35,860 --> 00:04:37,960
+we'll stick a TCP header on top,
+
+83
+00:04:37,960 --> 00:04:40,690
+and then we'll send that packet to the recipient.
+
+84
+00:04:40,690 --> 00:04:41,930
+And then the recipient,
+
+85
+00:04:41,930 --> 00:04:44,840
+when it receives the packet and processes it,
+
+86
+00:04:44,840 --> 00:04:49,600
+we'll put those corresponding bytes in the recipients' byte stream.
+
+87
+00:04:49,600 --> 00:04:54,880
+So this is how building packets from the byte stream is achieved.
+
+88
+00:04:54,880 --> 00:04:59,040
+Now, how do you know when it's time to stop collecting bytes and build a packet?
+
+89
+00:04:59,040 --> 00:05:00,390
+Two things can happen.
+
+90
+00:05:00,390 --> 00:05:05,020
+One is, you've received enough data to build a full-size packet,
+
+91
+00:05:05,020 --> 00:05:09,440
+and remember, there's a maximum segment size that you can specify.
+
+92
+00:05:09,440 --> 00:05:11,370
+That tells you how big a packet can be,
+
+93
+00:05:11,370 --> 00:05:12,700
+and we'll see that in one slide.
+
+94
+00:05:12,700 --> 00:05:14,930
+But either you hit some limit that says,
+
+95
+00:05:14,930 --> 00:05:16,530
+this is a full-size packet,
+
+96
+00:05:16,530 --> 00:05:18,380
+we are good, we can send it off,
+
+97
+00:05:18,380 --> 00:05:20,760
+this packet wouldn't fit anymore,
+
+98
+00:05:20,760 --> 00:05:23,790
+or maybe the segment isn't full,
+
+99
+00:05:23,790 --> 00:05:25,850
+but you time out waiting for more data.
+
+100
+00:05:25,850 --> 00:05:28,100
+Maybe there just isn't more data coming.
+
+101
+00:05:28,100 --> 00:05:29,330
+So you time out and say,
+
+102
+00:05:29,330 --> 00:05:32,750
+I think I'm done, there doesn't seem like there's more data coming.
+
+103
+00:05:32,750 --> 00:05:34,760
+So let me just send this off for now.
+
+104
+00:05:34,760 --> 00:05:36,740
+And if more data comes later,
+
+105
+00:05:36,740 --> 00:05:39,660
+I can always form and send more packets.
+
+106
+00:05:39,660 --> 00:05:45,200
+So this is how you take a byte stream and split it up into individual packets.
+
+107
+00:05:45,200 --> 00:05:51,200
+And something we'll have to do is add the header on every packet and stamp it with a sequence number.
+
+108
+00:05:54,070 --> 00:05:56,060
+So where does that limit come from?
+
+109
+00:05:56,060 --> 00:06:01,110
+What does it mean to have a full-size packet to figure out what the full size is?
+
+110
+00:06:01,110 --> 00:06:02,920
+We have to do a little bit of math,
+
+111
+00:06:02,920 --> 00:06:08,680
+and the math comes from the fact that a TCP packet ultimately runs over IP.
+
+112
+00:06:08,680 --> 00:06:10,210
+Remember the layers?
+
+113
+00:06:10,210 --> 00:06:12,860
+TCP is at Layer 4,
+
+114
+00:06:12,860 --> 00:06:16,550
+IP is at Layer 3; everyone uses IP at Layer 3.
+
+115
+00:06:16,550 --> 00:06:20,100
+So what happens is when you send a TCP packet,
+
+116
+00:06:20,100 --> 00:06:22,620
+we wrap the IP header around it,
+
+117
+00:06:22,620 --> 00:06:24,630
+and we send this packet along the link.
+
+118
+00:06:24,630 --> 00:06:27,380
+But also, if you remember,
+
+119
+00:06:27,380 --> 00:06:29,700
+I actually don't know if I covered this earlier,
+
+120
+00:06:29,700 --> 00:06:33,830
+but do remember that there's something called the Maximum Transmission Unit.
+
+121
+00:06:33,830 --> 00:06:38,190
+That is the maximum size of a packet that you can put on a link.
+
+122
+00:06:38,190 --> 00:06:41,630
+Links only support packets up to MTU bytes.
+
+123
+00:06:41,630 --> 00:06:45,080
+Anything larger will get dropped or fragmented.
+
+124
+00:06:45,080 --> 00:06:47,570
+I did talk about it when I talked about fragmenting.
+
+125
+00:06:47,570 --> 00:06:51,210
+So packets larger than the MTU will get fragmented,
+
+126
+00:06:51,210 --> 00:06:52,650
+and we don't want that.
+
+127
+00:06:52,650 --> 00:06:57,130
+So we will say the IP packet is limited to MTU bytes.
+
+128
+00:06:57,130 --> 00:07:00,710
+And to figure out how big one of the segments can be,
+
+129
+00:07:00,710 --> 00:07:02,410
+we just have to do some math.
+
+130
+00:07:02,410 --> 00:07:05,190
+This whole thing can be up to MTU bytes.
+
+131
+00:07:05,190 --> 00:07:07,210
+That's a limit that's set on the internet.
+
+132
+00:07:07,210 --> 00:07:08,810
+It's 1500 in real life.
+
+133
+00:07:08,810 --> 00:07:11,830
+But some of it's being used for the IP header,
+
+134
+00:07:11,830 --> 00:07:13,480
+so we have to subtract that off.
+
+135
+00:07:13,480 --> 00:07:16,000
+And some of it's being used for the TCP header,
+
+136
+00:07:16,000 --> 00:07:17,570
+so we subtract that off.
+
+137
+00:07:17,570 --> 00:07:19,060
+And whatever is left,
+
+138
+00:07:19,060 --> 00:07:21,570
+that number is MSS.
+
+139
+00:07:21,570 --> 00:07:26,570
+That tells us how many bytes you can put in a single TCP payload.
+
+140
+00:07:26,570 --> 00:07:28,200
+If you have that many bytes,
+
+141
+00:07:28,200 --> 00:07:29,880
+you've got a full-size packet.
+
+142
+00:07:29,880 --> 00:07:31,320
+You can send it off.
+
+143
+00:07:31,320 --> 00:07:33,440
+And if you have fewer than this many bytes,
+
+144
+00:07:33,440 --> 00:07:34,540
+you can still send it off.
+
+145
+00:07:34,540 --> 00:07:35,420
+It's no problem.
+
+146
+00:07:35,420 --> 00:07:38,120
+But you cannot have more than MSS bytes.
+
+147
+00:07:38,120 --> 00:07:40,730
+That's too big for a single packet.
+
+148
+00:07:40,730 --> 00:07:41,900
+So there's a little bit of math,
+
+149
+00:07:41,900 --> 00:07:46,210
+but that's how you compute how many bytes you can put in a TCP payload.
+
+150
+00:07:49,680 --> 00:07:50,820
+Sequence numbers.
+
+151
+00:07:50,820 --> 00:07:55,160
+There's one thing we haven't talked about that is important for security,
+
+152
+00:07:55,160 --> 00:07:59,080
+and that is the fact that sequence numbers actually shouldn't start at zero.
+
+153
+00:07:59,080 --> 00:08:04,460
+If you want to know why, the security course CS 161 goes into a lot more detail about why
+
+154
+00:08:04,460 --> 00:08:09,160
+this is the case. But just know for this class that there is a very important security
+
+155
+00:08:09,160 --> 00:08:11,240
+reason, and for that reason,
+
+156
+00:08:11,240 --> 00:08:13,660
+we cannot start the counting at zero.
+
+157
+00:08:13,660 --> 00:08:16,630
+Instead, we have to pick some random number,
+
+158
+00:08:16,630 --> 00:08:18,760
+and here we'll call it ISN,
+
+159
+00:08:18,760 --> 00:08:20,040
+initial sequence number,
+
+160
+00:08:20,040 --> 00:08:22,790
+and then just start at that number and start counting up.
+
+161
+00:08:22,790 --> 00:08:24,690
+So if that number is 120,
+
+162
+00:08:24,690 --> 00:08:25,480
+okay, great.
+
+163
+00:08:25,480 --> 00:08:27,400
+Then the first byte is 121,
+
+164
+00:08:27,400 --> 00:08:30,380
+and then 122, and then 123,
+
+165
+00:08:30,380 --> 00:08:32,760
+and then 124, and so on.
+
+166
+00:08:32,760 --> 00:08:36,290
+This doesn't really change anything we've talked about so far.
+
+167
+00:08:36,290 --> 00:08:37,750
+It's still a byte stream,
+
+168
+00:08:37,750 --> 00:08:40,180
+and you're still counting the bytes all the way up.
+
+169
+00:08:40,180 --> 00:08:43,240
+The only difference is don't start counting from zero.
+
+170
+00:08:43,240 --> 00:08:44,820
+That's the only difference,
+
+171
+00:08:44,820 --> 00:08:49,180
+and it doesn't change any of the other implementation details.
+
+172
+00:08:49,180 --> 00:08:51,220
+But there is an important security reason.
+
+173
+00:08:51,220 --> 00:08:52,770
+You don't have to know it for this class,
+
+174
+00:08:52,770 --> 00:08:58,240
+but in one line, making this random makes it harder for attackers to inject data,
+
+175
+00:08:58,240 --> 00:09:00,060
+because they don't know your sequence number.
+
+176
+00:09:00,060 --> 00:09:01,620
+If that didn't make sense,
+
+177
+00:09:01,620 --> 00:09:02,200
+it's okay.
+
+178
+00:09:03,460 --> 00:09:04,530
+Do you have a question?
+
+179
+00:09:04,530 --> 00:09:04,620
+Yeah.
+
+180
+00:09:07,740 --> 00:09:11,380
+Okay, I'll do a quick detour on why this has to be random.
+
+181
+00:09:11,380 --> 00:09:17,020
+If an attacker is not able to view the TCP connection that you're sending,
+
+182
+00:09:17,020 --> 00:09:18,610
+they don't know what packets you're sending,
+
+183
+00:09:18,610 --> 00:09:20,630
+but they want to inject data.
+
+184
+00:09:20,630 --> 00:09:23,630
+They would be able to do so if they could guess your sequence number,
+
+185
+00:09:23,630 --> 00:09:25,350
+but if they can't guess this number,
+
+186
+00:09:25,350 --> 00:09:29,840
+they don't know how to inject data by making a fake packet, a spoofed packet.
+
+187
+00:09:29,840 --> 00:09:31,680
+And what would happen is that the packet would be rejected.
+
+188
+00:09:35,770 --> 00:09:39,910
+So the attack is that the attacker sends a packet pretending that it's from you,
+
+189
+00:09:39,910 --> 00:09:42,560
+and if they can guess the sequence number correctly,
+
+190
+00:09:42,560 --> 00:09:43,750
+it looks like it's from the attacker.
+
+191
+00:09:45,330 --> 00:09:47,270
+It's okay if that didn't make sense.
+
+192
+00:09:47,270 --> 00:09:49,680
+161 has a longer video on why that's true.
+
+193
+00:09:49,680 --> 00:09:49,790
+Yeah.
+
+194
+00:09:49,790 --> 00:09:57,470
+Why would there be a level 2 playing the player over level 3 and then again,
+
+195
+00:09:57,470 --> 00:10:01,210
+for example, because we have not the same order, it's bad.
+
+196
+00:10:01,210 --> 00:10:02,920
+I think I have the same player,
+
+197
+00:10:02,920 --> 00:10:06,900
+or I would be kind of 4, 7, 7, 7, 7, 7, 7, 7, and the RMSP injected.
+
+198
+00:10:06,900 --> 00:10:10,040
+So is there any way to prevent the injections at a lower layer?
+
+199
+00:10:10,040 --> 00:10:12,750
+It's possible, but we're thinking at Layer 4 now,
+
+200
+00:10:12,750 --> 00:10:17,570
+and it's not something we can rely on lower layers for for various reasons.
+
+201
+00:10:17,570 --> 00:10:19,610
+We can talk more about it afterwards if you want,
+
+202
+00:10:19,610 --> 00:10:21,590
+but this is a Layer 4 problem,
+
+203
+00:10:21,590 --> 00:10:24,450
+so we solve it at Layer 4 with ISNs.
+
+204
+00:10:24,450 --> 00:10:24,810
+Okay.
+
+205
+00:10:27,450 --> 00:10:29,420
+So back to sequence numbers.
+
+206
+00:10:29,420 --> 00:10:33,220
+We said earlier that if you have a packet with a lot of bytes in it,
+
+207
+00:10:33,220 --> 00:10:38,080
+you tag it with the sequence number corresponding to the first byte in that packet.
+
+208
+00:10:38,080 --> 00:10:42,770
+So for example, this packet has all the bytes from ISN plus 140,
+
+209
+00:10:42,770 --> 00:10:44,830
+all the way up to ISN plus 219.
+
+210
+00:10:44,830 --> 00:10:48,830
+So we tag it with the number ISN plus 140,
+
+211
+00:10:48,830 --> 00:10:50,570
+kind of like what you'd expect.
+
+212
+00:10:50,570 --> 00:10:53,200
+And something I don't think I explicitly mentioned,
+
+213
+00:10:53,200 --> 00:10:54,490
+but I should mention now.
+
+214
+00:10:54,490 --> 00:10:57,180
+Segment is just another fancy word for packet.
+
+215
+00:10:57,180 --> 00:11:01,620
+And in fact, I think people sometimes use them interchangeably, myself included.
+
+216
+00:11:01,620 --> 00:11:06,650
+But segment is the term that people use to refer to a TCP packet in particular.
+
+217
+00:11:06,650 --> 00:11:08,150
+So all of these bytes here,
+
+218
+00:11:08,150 --> 00:11:09,990
+we can say that they form a segment.
+
+219
+00:11:09,990 --> 00:11:12,580
+So that's something that people sometimes say.
+
+220
+00:11:12,580 --> 00:11:14,870
+I will sometimes mess up and call the packets.
+
+221
+00:11:14,870 --> 00:11:15,330
+That's fine.
+
+222
+00:11:17,750 --> 00:11:18,430
+Okay.
+
+223
+00:11:18,430 --> 00:11:19,280
+ACK numbers.
+
+224
+00:11:19,280 --> 00:11:22,990
+ACK numbers work a little bit differently from sequence numbers.
+
+225
+00:11:22,990 --> 00:11:28,110
+And again, the reason here is because we're switching from packet to byte view.
+
+226
+00:11:28,110 --> 00:11:30,240
+When you ACK a packet,
+
+227
+00:11:30,240 --> 00:11:34,150
+the way that you ACK it is you write the next expected byte.
+
+228
+00:11:34,150 --> 00:11:37,630
+So remember that in the packet version of TCP,
+
+229
+00:11:37,630 --> 00:11:39,980
+we said that the ACK number says,
+
+230
+00:11:39,980 --> 00:11:45,070
+I have received all packets up to an including packet number 20.
+
+231
+00:11:45,070 --> 00:11:48,480
+So I expect packet number 21 next.
+
+232
+00:11:48,480 --> 00:11:49,950
+Now here is the same thing.
+
+233
+00:11:49,950 --> 00:11:52,050
+We just swapped the word packet for byte.
+
+234
+00:11:52,050 --> 00:11:59,690
+So we would say all of the bytes up to and including ISN plus 219 have been received.
+
+235
+00:11:59,690 --> 00:12:05,020
+Therefore, the ACK number that I send is ISN plus 220.
+
+236
+00:12:05,020 --> 00:12:08,210
+That's the next thing that I expect to receive.
+
+237
+00:12:08,210 --> 00:12:13,920
+There is a kind of nasty off by one here and it trips people up and it may trip you up in the project.
+
+238
+00:12:13,920 --> 00:12:19,720
+But remember that the ACK number is one more than the last byte that you received.
+
+239
+00:12:19,720 --> 00:12:22,420
+It's telling you what byte you want next.
+
+240
+00:12:22,420 --> 00:12:24,000
+That's why this is 220.
+
+241
+00:12:24,000 --> 00:12:25,690
+It is not 219.
+
+242
+00:12:25,690 --> 00:12:28,620
+And that off by one error is kind of annoying,
+
+243
+00:12:28,620 --> 00:12:30,420
+but that's what TCP does.
+
+244
+00:12:30,420 --> 00:12:33,720
+So I think of it as the next unreceived byte,
+
+245
+00:12:33,720 --> 00:12:35,100
+the thing I want next.
+
+246
+00:12:35,100 --> 00:12:38,850
+That's how I think of ACK numbers to help me avoid this tricky bug.
+
+247
+00:12:40,250 --> 00:12:41,530
+Did you have a question or are you good?
+
+248
+00:12:52,190 --> 00:12:54,190
+Yeah, why is this made of packets?
+
+249
+00:12:54,190 --> 00:12:55,460
+I guess it's the question.
+
+250
+00:12:55,460 --> 00:12:58,130
+Ultimately, when you're sending data over the network,
+
+251
+00:12:58,130 --> 00:12:59,820
+it's at Layer 3.
+
+252
+00:12:59,820 --> 00:13:01,860
+So we still have to send packets.
+
+253
+00:13:01,860 --> 00:13:05,670
+So this is how we're bridging the abstraction between the sender thinking in terms of a
+
+254
+00:13:05,670 --> 00:13:08,750
+big byte stream and actual packets to send.
+
+255
+00:13:08,750 --> 00:13:11,510
+There's no way to just send one byte over the internet.
+
+256
+00:13:11,510 --> 00:13:16,040
+We still need headers and packets and all that stuff at Layer 3.
+
+257
+00:13:16,040 --> 00:13:17,690
+That's why we're bridging this gap.
+
+258
+00:13:21,630 --> 00:13:23,240
+The narrow rectangle,
+
+259
+00:13:23,240 --> 00:13:23,670
+what is that?
+
+260
+00:13:23,670 --> 00:13:24,180
+That's the question.
+
+261
+00:13:24,180 --> 00:13:24,910
+That's a byte.
+
+262
+00:13:24,910 --> 00:13:27,510
+And then this is the packet containing a bunch of bytes.
+
+263
+00:13:31,390 --> 00:13:35,010
+So to summarize TCP sequence and ACK numbers,
+
+264
+00:13:35,010 --> 00:13:36,610
+when you have a segment,
+
+265
+00:13:36,610 --> 00:13:38,690
+the sequence number is the first byte.
+
+266
+00:13:38,690 --> 00:13:41,800
+And that's something you can do.
+
+267
+00:13:41,800 --> 00:13:44,250
+And when the recipient sends an ACK,
+
+268
+00:13:44,250 --> 00:13:48,000
+the ACK number is the highest byte received plus one.
+
+269
+00:13:48,000 --> 00:13:49,650
+There's that really annoying plus one.
+
+270
+00:13:49,650 --> 00:13:54,850
+Sometimes I think of it as the next expected byte or the first unreceived byte.
+
+271
+00:13:54,850 --> 00:13:59,380
+So that's how you would number TCP packets.
+
+272
+00:13:59,380 --> 00:14:00,720
+So just as an example,
+
+273
+00:14:00,720 --> 00:14:04,040
+if I had a packet with sequence number j,
+
+274
+00:14:04,040 --> 00:14:09,770
+then that packet could contain the bytes j and j plus one and j plus two and j plus three
+
+275
+00:14:09,770 --> 00:14:14,050
+as far up as you need to go within the limit of a packet size.
+
+276
+00:14:14,050 --> 00:14:16,730
+And if this is the size of the packet,
+
+277
+00:14:16,730 --> 00:14:20,780
+and it goes all the way up to byte j plus b minus one,
+
+278
+00:14:20,780 --> 00:14:23,890
+then the ACK number would be that plus one,
+
+279
+00:14:23,890 --> 00:14:25,880
+which is j plus b.
+
+280
+00:14:25,880 --> 00:14:29,630
+Also, something to note is that if any bytes are missing,
+
+281
+00:14:29,630 --> 00:14:30,870
+the ACK number is lower,
+
+282
+00:14:30,870 --> 00:14:33,200
+just like we saw with cumulative ACKs.
+
+283
+00:14:33,200 --> 00:14:37,030
+You have to say, I have received everything up to when including this,
+
+284
+00:14:37,030 --> 00:14:39,640
+and this is the next byte I expect to receive.
+
+285
+00:14:39,640 --> 00:14:40,770
+So if there are holes,
+
+286
+00:14:40,770 --> 00:14:42,390
+like we saw last time,
+
+287
+00:14:42,390 --> 00:14:44,260
+the ACK number would be lower.
+
+288
+00:14:44,260 --> 00:14:45,470
+Works kind of like you'd expect.
+
+289
+00:14:48,670 --> 00:14:50,560
+Okay, so here's another example,
+
+290
+00:14:50,560 --> 00:14:54,470
+a picture, I guess, of what TCP sequence and ACK numbers look like.
+
+291
+00:14:54,470 --> 00:14:58,160
+So here, I am showing a sender and a recipient,
+
+292
+00:14:58,160 --> 00:15:01,430
+and I'm showing a bunch of packets of length b.
+
+293
+00:15:01,430 --> 00:15:03,730
+Now, technically, I'm not showing the window.
+
+294
+00:15:03,730 --> 00:15:06,180
+So I'm showing one with the window size equals one,
+
+295
+00:15:06,180 --> 00:15:08,040
+where I send one packet at a time.
+
+296
+00:15:08,040 --> 00:15:11,050
+But here, I'm just trying to illustrate the sequence and ACK numbers.
+
+297
+00:15:11,050 --> 00:15:14,000
+So bit of a simplification.
+
+298
+00:15:14,000 --> 00:15:17,360
+But basically, I would send sequence number j,
+
+299
+00:15:17,360 --> 00:15:18,810
+and then the ACK would say,
+
+300
+00:15:18,810 --> 00:15:23,170
+I've received everything from j to j plus b minus one.
+
+301
+00:15:23,170 --> 00:15:25,240
+So the next thing is j plus b.
+
+302
+00:15:25,240 --> 00:15:27,080
+And then this sequence number,
+
+303
+00:15:27,080 --> 00:15:28,790
+the same as the ACK number.
+
+304
+00:15:28,790 --> 00:15:31,690
+So something else that's kind of useful when I stare at these diagrams.
+
+305
+00:15:31,690 --> 00:15:36,270
+The ACK says, I want byte j plus b next.
+
+306
+00:15:36,270 --> 00:15:37,740
+So what's the next packet?
+
+307
+00:15:37,740 --> 00:15:41,180
+It's j plus b, just like the ACK requested.
+
+308
+00:15:41,180 --> 00:15:42,640
+And then this ACK says,
+
+309
+00:15:42,640 --> 00:15:46,120
+I expect byte number j plus 2 b next.
+
+310
+00:15:46,120 --> 00:15:48,360
+So the next thing that the sender sends,
+
+311
+00:15:48,360 --> 00:15:50,340
+well, it's j plus 2 b,
+
+312
+00:15:50,340 --> 00:15:52,250
+just like the ACK requested.
+
+313
+00:15:52,250 --> 00:15:55,500
+So it's kind of nice that this number matches this number.
+
+314
+00:15:55,500 --> 00:16:00,290
+That's another way you can think of ACKs to help you avoid that pesky off by one error.
+
+315
+00:16:01,290 --> 00:16:01,810
+Yeah.
+
+316
+00:16:10,530 --> 00:16:14,550
+The question was, why is this not j plus b minus one?
+
+317
+00:16:14,550 --> 00:16:16,630
+So we're assuming that the packet is length b.
+
+318
+00:16:16,630 --> 00:16:23,500
+So this packet here encodes everything from j to j plus b minus one inclusive.
+
+319
+00:16:23,500 --> 00:16:25,960
+You don't have to send j plus b minus one again.
+
+320
+00:16:25,960 --> 00:16:27,830
+The next byte is j plus b.
+
+321
+00:16:30,150 --> 00:16:31,930
+Inclusive is where the plus one is coming from.
+
+322
+00:16:34,370 --> 00:16:38,650
+The exact boundaries are a little bit tricky and not the most important part of TCP.
+
+323
+00:16:38,650 --> 00:16:41,950
+It's just something we have to do to get this thing implemented in code.
+
+324
+00:16:46,280 --> 00:16:52,520
+Okay, the next implementation detail is something called full duplex.
+
+325
+00:16:52,520 --> 00:16:54,240
+It's a very fancy word,
+
+326
+00:16:54,240 --> 00:16:56,100
+but it's not as scary as it sounds.
+
+327
+00:16:56,100 --> 00:17:01,830
+So something we should first talk about is the fact that the end hosts in TCP,
+
+328
+00:17:01,830 --> 00:17:03,500
+the sender and the receiver,
+
+329
+00:17:03,500 --> 00:17:05,760
+they both have to maintain state.
+
+330
+00:17:05,760 --> 00:17:11,160
+In other words, your computer has to keep track of certain variables for this TCP
+
+331
+00:17:11,160 --> 00:17:15,420
+connection in order to remember what is going on with the connection.
+
+332
+00:17:15,420 --> 00:17:19,680
+So for example, one thing we have to remember if we're the sender,
+
+333
+00:17:19,680 --> 00:17:21,460
+which packets have been sent?
+
+334
+00:17:21,460 --> 00:17:23,580
+Which packets have not been sent?
+
+335
+00:17:23,580 --> 00:17:25,300
+That's something I have to remember.
+
+336
+00:17:25,300 --> 00:17:27,230
+Which packets have been acknowledged?
+
+337
+00:17:27,230 --> 00:17:29,280
+Which packets have not been acknowledged?
+
+338
+00:17:29,280 --> 00:17:30,840
+That's something I have to remember.
+
+339
+00:17:30,840 --> 00:17:33,820
+And I have to remember all the different combinations of that.
+
+340
+00:17:33,820 --> 00:17:36,300
+For example, this one has been sent,
+
+341
+00:17:36,300 --> 00:17:38,320
+but I haven't gotten an ACK yet.
+
+342
+00:17:38,320 --> 00:17:41,300
+And this one hasn't been sent yet and I haven't gotten an ACK.
+
+343
+00:17:41,300 --> 00:17:44,600
+And this one has been sent and I have gotten an ACK.
+
+344
+00:17:44,600 --> 00:17:48,290
+There's all these different combinations that I have to keep track of.
+
+345
+00:17:48,290 --> 00:17:51,150
+And something else I have to keep track of is also the timer.
+
+346
+00:17:51,150 --> 00:17:53,380
+Remember we said that there is a timer.
+
+347
+00:17:53,380 --> 00:17:56,390
+And if it expires, you re-send the packet.
+
+348
+00:17:56,390 --> 00:18:02,310
+So we also have to keep track of when that timer expires and when I re-send the packet.
+
+349
+00:18:02,310 --> 00:18:04,570
+And the receiver, on the other hand,
+
+350
+00:18:04,570 --> 00:18:07,280
+has to keep track of all the packets that are out of order.
+
+351
+00:18:07,280 --> 00:18:08,890
+So remember from last time,
+
+352
+00:18:08,890 --> 00:18:11,060
+if you receive a packet that's out of order,
+
+353
+00:18:11,060 --> 00:18:13,830
+you have to buffer it and hold on to it.
+
+354
+00:18:13,830 --> 00:18:16,350
+Don't pass it up to Layer 7 yet.
+
+355
+00:18:16,350 --> 00:18:17,460
+You hold on to it.
+
+356
+00:18:17,460 --> 00:18:24,420
+Wait for the remaining missing packets to arrive so that you can deliver data in order to Layer 7.
+
+357
+00:18:24,420 --> 00:18:29,960
+So the receiver has to store whatever packets are out of order in its TCP code.
+
+358
+00:18:29,960 --> 00:18:33,030
+And all of this is happening at the end hosts.
+
+359
+00:18:33,030 --> 00:18:36,530
+The intermediate routers do not have to remember this stuff.
+
+360
+00:18:36,530 --> 00:18:40,430
+TCP is a protocol that's implemented at the end hosts.
+
+361
+00:18:40,430 --> 00:18:44,190
+So the internal network or the network routers in between,
+
+362
+00:18:44,190 --> 00:18:46,800
+don't have to keep track of all the state.
+
+363
+00:18:46,800 --> 00:18:48,730
+And remember this is per connection.
+
+364
+00:18:48,730 --> 00:18:54,560
+So I have to have one of these sets of variables for one connection and another one for a different connection.
+
+365
+00:18:54,560 --> 00:18:58,120
+They might have different byte streams that I have to keep track of.
+
+366
+00:19:04,840 --> 00:19:06,590
+The question was about features.
+
+367
+00:19:06,590 --> 00:19:08,240
+We can talk about that later.
+
+368
+00:19:08,240 --> 00:19:09,350
+I think the answer is yes,
+
+369
+00:19:09,350 --> 00:19:11,220
+but I want to focus on this for now.
+
+370
+00:19:15,480 --> 00:19:18,460
+One thing that is very useful in practice,
+
+371
+00:19:18,460 --> 00:19:21,380
+and it makes the protocol a little bit more complicated,
+
+372
+00:19:21,380 --> 00:19:23,480
+but it is something we should do,
+
+373
+00:19:23,480 --> 00:19:26,760
+is the fact that TCP connections are full duplex.
+
+374
+00:19:26,760 --> 00:19:28,570
+And what that means is,
+
+375
+00:19:28,570 --> 00:19:30,830
+instead of saying you are the sender,
+
+376
+00:19:30,830 --> 00:19:32,190
+you are the receiver,
+
+377
+00:19:32,190 --> 00:19:36,030
+and only having packets sent in one direction in the connection,
+
+378
+00:19:36,030 --> 00:19:37,750
+we're going to instead say,
+
+379
+00:19:37,750 --> 00:19:39,880
+you are both senders,
+
+380
+00:19:39,880 --> 00:19:42,350
+and you are both receivers,
+
+381
+00:19:42,350 --> 00:19:47,250
+and you can actually exchange data back and forth in the same connection.
+
+382
+00:19:47,250 --> 00:19:49,670
+So you don't have to form two separate connections.
+
+383
+00:19:49,670 --> 00:19:51,480
+You can have a single connection,
+
+384
+00:19:51,480 --> 00:19:53,060
+and it's bi-directional.
+
+385
+00:19:53,060 --> 00:19:56,040
+packets can get sent in both directions.
+
+386
+00:19:56,040 --> 00:20:02,400
+Now, a consequence of TCP being bi-directional is that there are now two sets of sequence
+
+387
+00:20:02,400 --> 00:20:05,180
+numbers, because there are two byte streams.
+
+388
+00:20:05,180 --> 00:20:08,650
+There is one stream of bytes being created by A,
+
+389
+00:20:08,650 --> 00:20:15,370
+and delivered to B, and another sequence of bytes being delivered by B to A.
+
+390
+00:20:15,370 --> 00:20:18,660
+So we have to keep track of two sets of sequence numbers.
+
+391
+00:20:18,660 --> 00:20:20,140
+They might start at different points.
+
+392
+00:20:20,140 --> 00:20:22,840
+So for example, this sequence would be 15,
+
+393
+00:20:22,840 --> 00:20:27,530
+16, 17, 18, and then the other direction would have 77,
+
+394
+00:20:27,530 --> 00:20:30,940
+78, 79, and so on and so forth.
+
+395
+00:20:30,940 --> 00:20:37,560
+Another consequence of TCP being bi-directional is that both sides have to be sending ACKs.
+
+396
+00:20:37,560 --> 00:20:40,920
+So far, we've only assumed that there is one recipient.
+
+397
+00:20:40,920 --> 00:20:44,270
+So the recipient is the one sending all the ACKs,
+
+398
+00:20:44,270 --> 00:20:49,800
+but now both sides have to ACK because both sides can send and receive data.
+
+399
+00:20:49,800 --> 00:20:52,540
+So what this means is that when you're sending data,
+
+400
+00:20:52,540 --> 00:20:55,710
+you can also ACK data that you have received.
+
+401
+00:20:55,710 --> 00:21:01,380
+So it's basically like running two TCP connections in parallel at the same time.
+
+402
+00:21:01,380 --> 00:21:03,350
+So for example, you can say,
+
+403
+00:21:03,350 --> 00:21:05,420
+well, for bytes from me to you,
+
+404
+00:21:05,420 --> 00:21:07,840
+I'm going to send you a bunch of bytes starting at 15.
+
+405
+00:21:07,840 --> 00:21:11,900
+And by the way, I've received everything up to and including 83,
+
+406
+00:21:11,900 --> 00:21:16,810
+so I will ACK and say I want 84 from you next.
+
+407
+00:21:16,810 --> 00:21:23,480
+So I'm sending data, and I'm also receiving data and acknowledging the data that I have received.
+
+408
+00:21:23,480 --> 00:21:25,140
+It's a little bit tricky to think about,
+
+409
+00:21:25,140 --> 00:21:31,240
+but just think of it as two TCP connections operating in both directions and they have a
+
+410
+00:21:31,240 --> 00:21:33,950
+separate sequence number sequence,
+
+411
+00:21:33,950 --> 00:21:37,080
+and they can both ACK data as it's being received.
+
+412
+00:21:38,120 --> 00:21:38,610
+Yep.
+
+413
+00:21:38,610 --> 00:21:41,200
+I think there is five boxes.
+
+414
+00:21:57,500 --> 00:22:00,490
+So the question is, what order the packets are sent in?
+
+415
+00:22:00,490 --> 00:22:03,030
+So what you'll see is because of the window size,
+
+416
+00:22:03,030 --> 00:22:05,620
+packets can be in flight simultaneously.
+
+417
+00:22:05,620 --> 00:22:09,200
+So it is just two separate TCP connections in one if that helps at all.
+
+418
+00:22:09,200 --> 00:22:11,550
+But because of the window size not being one,
+
+419
+00:22:11,550 --> 00:22:14,020
+you don't have to wait for someone else to send packets.
+
+420
+00:22:14,020 --> 00:22:16,260
+You can send as many as your window allows.
+
+421
+00:22:21,560 --> 00:22:26,660
+So one thing we haven't talked about but is fairly important is how you start a connection
+
+422
+00:22:26,660 --> 00:22:27,840
+in the first place.
+
+423
+00:22:27,840 --> 00:22:31,970
+In particular, today we introduced the notion of an ISN,
+
+424
+00:22:31,970 --> 00:22:33,440
+the initial sequence number,
+
+425
+00:22:33,440 --> 00:22:37,000
+and remember that is where the numbering starts.
+
+426
+00:22:37,000 --> 00:22:44,740
+And something important is we need to tell the other side what ISN we're choosing to use.
+
+427
+00:22:44,740 --> 00:22:47,950
+So because we've said that you no longer start counting at zero,
+
+428
+00:22:47,950 --> 00:22:52,310
+both sides need to exchange what number they're starting to count at.
+
+429
+00:22:52,310 --> 00:22:56,380
+And the way that they're going to do that is they'll just send that number back and forth.
+
+430
+00:22:56,380 --> 00:22:58,260
+So it's kind of like what you'd expect.
+
+431
+00:22:58,260 --> 00:23:00,640
+The client will send a packet and say,
+
+432
+00:23:00,640 --> 00:23:03,790
+I'm going to start counting at 15.
+
+433
+00:23:03,790 --> 00:23:04,870
+Great.
+
+434
+00:23:04,870 --> 00:23:08,160
+And then this computer in red will send a packet back and say,
+
+435
+00:23:08,160 --> 00:23:10,360
+I am going to start counting at 77.
+
+436
+00:23:11,600 --> 00:23:14,810
+So they've exchanged the numbers that they're going to start at.
+
+437
+00:23:14,810 --> 00:23:20,230
+But remember, TCP has to provide reliability and everything has to be acknowledged.
+
+438
+00:23:20,230 --> 00:23:23,090
+That includes these initial sequence numbers.
+
+439
+00:23:23,090 --> 00:23:25,860
+We'd have to resend these if they weren't received.
+
+440
+00:23:25,860 --> 00:23:27,930
+So first the client says,
+
+441
+00:23:27,930 --> 00:23:29,590
+I'm going to start at 15.
+
+442
+00:23:29,590 --> 00:23:30,950
+Then the server says,
+
+443
+00:23:30,950 --> 00:23:32,520
+I'm going to start at 77.
+
+444
+00:23:32,520 --> 00:23:36,640
+And by the way, I received your initial number of 15.
+
+445
+00:23:36,640 --> 00:23:38,730
+That's what this ACK says.
+
+446
+00:23:38,730 --> 00:23:40,900
+I received your initial number of 15.
+
+447
+00:23:40,900 --> 00:23:43,710
+So I'm confirming that it was received.
+
+448
+00:23:43,710 --> 00:23:46,320
+And then the client will finally reply and say,
+
+449
+00:23:46,320 --> 00:23:50,400
+I received the number 77 that the server started at.
+
+450
+00:23:50,400 --> 00:23:51,680
+After this handshake,
+
+451
+00:23:51,680 --> 00:23:53,370
+both sides know the ISN.
+
+452
+00:23:53,370 --> 00:23:57,560
+They both know that the initial sequence numbers have been received.
+
+453
+00:23:57,560 --> 00:24:01,070
+And they can start sending data in both directions.
+
+454
+00:24:01,070 --> 00:24:05,600
+So all TCP connections in the world start with this three-way handshake.
+
+455
+00:24:05,600 --> 00:24:11,110
+And one little note is that client and server here are just words that I made up.
+
+456
+00:24:11,110 --> 00:24:12,210
+They're both senders.
+
+457
+00:24:12,210 --> 00:24:13,400
+They're both receivers.
+
+458
+00:24:13,400 --> 00:24:16,380
+These are just words that you often see at Layer 7,
+
+459
+00:24:16,380 --> 00:24:18,020
+which we'll talk about later.
+
+460
+00:24:18,020 --> 00:24:21,040
+But for now, you can just think of it as some machine of blue,
+
+461
+00:24:21,040 --> 00:24:25,800
+some machine in red, and they're both sending and receiving data in this connection.
+
+462
+00:24:28,180 --> 00:24:31,880
+So to be a little bit more precise about what this handshake looks like,
+
+463
+00:24:31,880 --> 00:24:33,910
+the way that you'll send that data,
+
+464
+00:24:33,910 --> 00:24:35,820
+because you can't send English and say,
+
+465
+00:24:35,820 --> 00:24:37,810
+hi, my ISN is 12.
+
+466
+00:24:37,810 --> 00:24:43,620
+The way that you're actually going to encode that ISN is to stick it in the sequence number.
+
+467
+00:24:43,620 --> 00:24:48,310
+So remember the sequence number says what bytes, or bytes you were sending.
+
+468
+00:24:48,310 --> 00:24:49,780
+Well, for the handshake,
+
+469
+00:24:49,780 --> 00:24:51,500
+we'll just stick the initial number there.
+
+470
+00:24:51,500 --> 00:24:53,190
+So you'll send a packet,
+
+471
+00:24:53,190 --> 00:24:54,720
+and the initial sequence number,
+
+472
+00:24:54,720 --> 00:24:57,050
+you'll stick it as the sequence number.
+
+473
+00:24:57,050 --> 00:24:59,070
+And then the reply, again,
+
+474
+00:24:59,070 --> 00:25:01,150
+the server, this computer in red,
+
+475
+00:25:01,150 --> 00:25:04,920
+will stick its initial sequence number in the packet,
+
+476
+00:25:04,920 --> 00:25:07,550
+and the ACK, will say,
+
+477
+00:25:07,550 --> 00:25:11,140
+I expect to receive x plus 1 next.
+
+478
+00:25:11,140 --> 00:25:14,640
+That's how you say that you received the initial sequence number.
+
+479
+00:25:14,640 --> 00:25:16,940
+You say, I've received a thing with x.
+
+480
+00:25:16,940 --> 00:25:21,720
+So the next byte I expect to receive must be x plus 1.
+
+481
+00:25:21,720 --> 00:25:23,400
+And then this ACK does the same thing.
+
+482
+00:25:23,400 --> 00:25:25,580
+It says, I've received the number y,
+
+483
+00:25:25,580 --> 00:25:28,400
+so I'm expecting y plus 1 next.
+
+484
+00:25:28,400 --> 00:25:30,900
+So this is the same picture as this one.
+
+485
+00:25:30,900 --> 00:25:35,970
+I have just taken plain English and replaced it with actual sequence numbers.
+
+486
+00:25:35,970 --> 00:25:39,980
+This is how you would put these values into a TCP packet.
+
+487
+00:25:44,120 --> 00:25:44,440
+Yeah.
+
+488
+00:25:44,440 --> 00:25:45,800
+What is the y stand for?
+
+489
+00:25:45,800 --> 00:25:47,400
+It's just some number and same with x.
+
+490
+00:25:50,880 --> 00:25:51,920
+Oh, S Y N.
+
+491
+00:25:51,920 --> 00:25:53,320
+We'll talk about that a little bit later.
+
+492
+00:25:53,320 --> 00:25:57,920
+It's a flag that you can set to indicate that this is the first packet,
+
+493
+00:25:57,920 --> 00:25:59,360
+and it's an initial sequence number.
+
+494
+00:26:00,480 --> 00:26:01,460
+But yeah, that's a good point.
+
+495
+00:26:01,460 --> 00:26:03,080
+I'll bring it up very soon.
+
+496
+00:26:05,700 --> 00:26:07,910
+Now that we know how to start connections,
+
+497
+00:26:07,910 --> 00:26:09,740
+let's talk about how to finish them.
+
+498
+00:26:09,740 --> 00:26:11,840
+There's two ways to finish a connection.
+
+499
+00:26:11,840 --> 00:26:14,310
+There's a nice way, and there's a mean way.
+
+500
+00:26:14,310 --> 00:26:16,230
+So we'll do the nice one first.
+
+501
+00:26:16,230 --> 00:26:18,480
+In the nice connection teardown,
+
+502
+00:26:18,480 --> 00:26:20,320
+When you're done sending data,
+
+503
+00:26:20,320 --> 00:26:23,170
+When you are done sending data,
+
+504
+00:26:23,170 --> 00:26:26,290
+And I promise I'll tell you what these names mean in a little bit.
+
+505
+00:26:26,290 --> 00:26:29,560
+But for now, think of it like a special packet with a name on it.
+
+506
+00:26:29,560 --> 00:26:32,240
+And we'll send a packet called a FIN packet.
+
+507
+00:26:32,240 --> 00:26:34,660
+And the FIN packet encodes the statement.
+
+508
+00:26:34,660 --> 00:26:38,260
+I am done sending, but if you have more to say,
+
+509
+00:26:38,260 --> 00:26:40,410
+I'll stay here and keep listening to you.
+
+510
+00:26:40,410 --> 00:26:42,450
+That's what it means to send a FIN packet.
+
+511
+00:26:42,450 --> 00:26:45,520
+It's a promise that I am done sending data,
+
+512
+00:26:45,520 --> 00:26:48,870
+but I'll stay here to listen to more data.
+
+513
+00:26:48,870 --> 00:26:50,880
+And when the client is done,
+
+514
+00:26:50,880 --> 00:26:52,170
+it sends a FIN packet.
+
+515
+00:26:52,170 --> 00:26:53,620
+And when the server is done,
+
+516
+00:26:53,620 --> 00:26:55,440
+it also sends a FIN packet and says,
+
+517
+00:26:55,440 --> 00:26:56,070
+you know what?
+
+518
+00:26:56,070 --> 00:26:59,360
+I'm also done, but I'll stay here to listen in case you have more data.
+
+519
+00:26:59,360 --> 00:27:01,720
+And as with any other packet,
+
+520
+00:27:01,720 --> 00:27:03,110
+it needs to be acknowledged.
+
+521
+00:27:03,110 --> 00:27:04,760
+So when you send a FIN packet,
+
+522
+00:27:04,760 --> 00:27:05,990
+it must be acknowledged.
+
+523
+00:27:05,990 --> 00:27:07,700
+When the server sends a FIN packet,
+
+524
+00:27:07,700 --> 00:27:09,100
+it must be acknowledged.
+
+525
+00:27:09,100 --> 00:27:11,300
+And if both sides have sent a FIN,
+
+526
+00:27:11,300 --> 00:27:14,000
+then that means you're done sending.
+
+527
+00:27:14,000 --> 00:27:15,850
+And you are also done sending.
+
+528
+00:27:15,850 --> 00:27:18,510
+That means nobody else is going to send again.
+
+529
+00:27:18,510 --> 00:27:20,730
+So this connection is over.
+
+530
+00:27:20,730 --> 00:27:23,350
+No one is sending more data.
+
+531
+00:27:23,350 --> 00:27:27,210
+Sometimes a term that people use if only one side is done sending.
+
+532
+00:27:27,210 --> 00:27:29,440
+You say the connection is half closed.
+
+533
+00:27:29,440 --> 00:27:32,320
+More data might be sent in one direction,
+
+534
+00:27:32,320 --> 00:27:34,050
+but not the other.
+
+535
+00:27:34,050 --> 00:27:35,880
+So this is the nice way to finish,
+
+536
+00:27:35,880 --> 00:27:37,810
+because when you are done sending,
+
+537
+00:27:37,810 --> 00:27:41,780
+you agree to stay and keep listening until both sides are done.
+
+538
+00:27:41,780 --> 00:27:47,010
+Now, this is the mean way to finish a TCP connection.
+
+539
+00:27:47,010 --> 00:27:50,620
+This is most often used if there's an error.
+
+540
+00:27:50,620 --> 00:27:54,430
+For example, the computer's power supply is cut off,
+
+541
+00:27:54,430 --> 00:27:56,020
+and it just stops working.
+
+542
+00:27:56,020 --> 00:27:58,790
+Or the internet connection is broken or something.
+
+543
+00:27:58,790 --> 00:28:02,100
+This is something you can do to abruptly tear down a connection.
+
+544
+00:28:02,100 --> 00:28:05,580
+So if you want to stop a connection immediately,
+
+545
+00:28:05,580 --> 00:28:08,310
+you send a packet, named a reset packet,
+
+546
+00:28:08,310 --> 00:28:10,370
+and the reset packet basically says,
+
+547
+00:28:10,370 --> 00:28:12,180
+I will no longer send data.
+
+548
+00:28:12,180 --> 00:28:13,000
+But guess what?
+
+549
+00:28:13,000 --> 00:28:15,810
+I am not receiving data either.
+
+550
+00:28:15,810 --> 00:28:19,970
+So not only do I not have any more data to send,
+
+551
+00:28:19,970 --> 00:28:21,880
+but if you try to send me data,
+
+552
+00:28:21,880 --> 00:28:24,180
+I will simply not accept it.
+
+553
+00:28:24,180 --> 00:28:25,210
+It's over.
+
+554
+00:28:25,210 --> 00:28:26,410
+There's an error somewhere.
+
+555
+00:28:26,410 --> 00:28:27,880
+I don't know how to proceed.
+
+556
+00:28:27,880 --> 00:28:29,380
+So I'm sending this to say,
+
+557
+00:28:29,380 --> 00:28:30,750
+this connection is over,
+
+558
+00:28:30,750 --> 00:28:34,390
+and you, the server, do not get a say in it.
+
+559
+00:28:34,390 --> 00:28:35,150
+It's over.
+
+560
+00:28:35,150 --> 00:28:36,450
+If you send more data,
+
+561
+00:28:36,450 --> 00:28:37,780
+I don't accept.
+
+562
+00:28:37,780 --> 00:28:41,510
+Now, because this packet is ending the connection right away,
+
+563
+00:28:41,510 --> 00:28:42,880
+there's no need to ACK it.
+
+564
+00:28:42,880 --> 00:28:44,820
+If you send an ACK, it would not be accepted.
+
+565
+00:28:44,820 --> 00:28:45,820
+This connection is over.
+
+566
+00:28:45,820 --> 00:28:49,700
+And any data in flight would be lost.
+
+567
+00:28:49,700 --> 00:28:54,530
+Remember, there could be multiple bytes being sent at any given time.
+
+568
+00:28:54,530 --> 00:28:56,860
+All of those bytes at this point would just be lost.
+
+569
+00:28:56,860 --> 00:28:59,390
+The client doesn't guarantee receiving them.
+
+570
+00:28:59,390 --> 00:29:02,710
+And if more data is sent to the client,
+
+571
+00:29:02,710 --> 00:29:03,920
+the server is like, oh,
+
+572
+00:29:03,920 --> 00:29:05,410
+but I really want you to accept this.
+
+573
+00:29:05,410 --> 00:29:06,100
+The client would say,
+
+574
+00:29:06,100 --> 00:29:07,580
+nope, I don't want it.
+
+575
+00:29:07,580 --> 00:29:09,380
+I'm telling you is reset,
+
+576
+00:29:09,380 --> 00:29:12,040
+and it would send another reset packet to say,
+
+577
+00:29:12,040 --> 00:29:12,610
+it's over.
+
+578
+00:29:12,610 --> 00:29:14,420
+I'm not accepting any more data.
+
+579
+00:29:14,420 --> 00:29:16,780
+So this is an abrupt termination.
+
+580
+00:29:16,780 --> 00:29:20,540
+It's rude, but it's often used in cases of error.
+
+581
+00:29:22,340 --> 00:29:22,730
+Yeah.
+
+582
+00:29:22,730 --> 00:29:23,080
+Yeah.
+
+583
+00:29:26,580 --> 00:29:28,020
+How do you indicate RST?
+
+584
+00:29:28,020 --> 00:29:29,770
+There's a, there's a flag bit.
+
+585
+00:29:29,770 --> 00:29:31,180
+I'll show you in like one slide.
+
+586
+00:29:31,180 --> 00:29:33,100
+Maybe I should put that slide first.
+
+587
+00:29:33,100 --> 00:29:33,860
+It's a good point though.
+
+588
+00:29:35,180 --> 00:29:36,230
+Okay.
+
+589
+00:29:36,230 --> 00:29:41,120
+Something that you will see if you go study TCP a bit is that there's actually a fairly
+
+590
+00:29:41,120 --> 00:29:46,300
+complicated diagram that shows you the different states that a TCP connection can be in.
+
+591
+00:29:46,300 --> 00:29:47,980
+Now, most of this diagram,
+
+592
+00:29:47,980 --> 00:29:49,930
+you don't have to understand for this class,
+
+593
+00:29:49,930 --> 00:29:52,390
+but some of it you will see in the project.
+
+594
+00:29:52,390 --> 00:29:53,840
+So just to highlight a little bit,
+
+595
+00:29:53,840 --> 00:29:57,270
+the stuff up here has to do with starting a connection.
+
+596
+00:29:57,270 --> 00:30:00,770
+And we can see that because there's SYNs and SYN ACKs.
+
+597
+00:30:00,770 --> 00:30:03,280
+Those are packets that we used to start a connection.
+
+598
+00:30:03,280 --> 00:30:09,020
+And you enter and leave some of these states depending on the status of the handshake.
+
+599
+00:30:09,020 --> 00:30:10,540
+So maybe you've sent a SYN,
+
+600
+00:30:10,540 --> 00:30:12,160
+but you haven't received an ACK.
+
+601
+00:30:12,160 --> 00:30:13,820
+You might be in one of those states.
+
+602
+00:30:13,820 --> 00:30:17,390
+The stuff down here is all about finishing a connection.
+
+603
+00:30:17,390 --> 00:30:19,680
+And it handles a lot of different error cases.
+
+604
+00:30:19,680 --> 00:30:23,180
+Like, what if you send a SYN and it hasn't been acknowledged yet?
+
+605
+00:30:23,180 --> 00:30:24,000
+What state are you in?
+
+606
+00:30:24,000 --> 00:30:25,420
+That's one of these states.
+
+607
+00:30:25,420 --> 00:30:26,790
+What if you send a SYN?
+
+608
+00:30:26,790 --> 00:30:29,770
+It has been ACKed, but the other side is still sending data.
+
+609
+00:30:29,770 --> 00:30:31,860
+That's also another one of these states.
+
+610
+00:30:31,860 --> 00:30:36,950
+So this is handling all the possible different ways that a tear down can happen.
+
+611
+00:30:36,950 --> 00:30:42,100
+And then stuff up here is handling the cases where the connection open is happening.
+
+612
+00:30:42,100 --> 00:30:46,840
+And almost all of TCP happens here in this state over here.
+
+613
+00:30:46,840 --> 00:30:51,640
+That is where the data is sent and received because it's open in both directions.
+
+614
+00:30:51,640 --> 00:30:54,330
+So everything up here is about opening here.
+
+615
+00:30:54,330 --> 00:30:57,480
+You're sending and receiving data because the connection is open.
+
+616
+00:30:57,480 --> 00:31:00,910
+All the stuff down here has to do with tear down.
+
+617
+00:31:00,910 --> 00:31:02,460
+Let's see a little bit of this in the project,
+
+618
+00:31:02,460 --> 00:31:04,780
+but don't need you to memorize this.
+
+619
+00:31:04,780 --> 00:31:07,350
+Here's the more simplified version.
+
+620
+00:31:07,350 --> 00:31:09,920
+I don't want this D to wrap around.
+
+621
+00:31:09,920 --> 00:31:11,360
+So I'll slowly fix that.
+
+622
+00:31:12,620 --> 00:31:14,790
+Okay, so this is a more simplified version.
+
+623
+00:31:14,790 --> 00:31:17,300
+It doesn't cover all the different error cases.
+
+624
+00:31:17,300 --> 00:31:19,090
+As you saw previously,
+
+625
+00:31:19,090 --> 00:31:22,370
+the error cases are a good deal more complicated.
+
+626
+00:31:22,370 --> 00:31:27,850
+But most TCP connections will follow this if there are no weird errors that happen.
+
+627
+00:31:27,850 --> 00:31:32,720
+You send a SYN packet and your TCP connection transitions to this state.
+
+628
+00:31:32,720 --> 00:31:37,240
+So you have some variable indicating that I am currently in this state.
+
+629
+00:31:37,240 --> 00:31:39,640
+And then when you receive that SYN ACK,
+
+630
+00:31:39,640 --> 00:31:41,210
+the second part of the handshake,
+
+631
+00:31:41,210 --> 00:31:45,780
+you send the third part of the handshake and you move to the established state.
+
+632
+00:31:45,780 --> 00:31:48,290
+Now both of you can send and receive data.
+
+633
+00:31:48,290 --> 00:31:49,840
+And when you're done,
+
+634
+00:31:49,840 --> 00:31:52,040
+assuming that you're the first one to finish,
+
+635
+00:31:52,040 --> 00:31:53,610
+you send a FIN packet.
+
+636
+00:31:53,610 --> 00:31:55,380
+Now you're in this tear down phase.
+
+637
+00:31:55,380 --> 00:31:57,080
+You enter this state.
+
+638
+00:31:57,080 --> 00:31:58,480
+When you receive an ACK,
+
+639
+00:31:58,480 --> 00:31:59,790
+you enter this state.
+
+640
+00:31:59,790 --> 00:32:01,320
+When the other side is done,
+
+641
+00:32:01,320 --> 00:32:02,390
+they send you a FIN.
+
+642
+00:32:02,390 --> 00:32:05,380
+You send an ACK and you enter this state.
+
+643
+00:32:05,380 --> 00:32:07,720
+And you wait a little bit to see if there's any errors.
+
+644
+00:32:07,720 --> 00:32:09,140
+And once you finish waiting,
+
+645
+00:32:09,140 --> 00:32:11,980
+you're back to closed and the connection is over.
+
+646
+00:32:11,980 --> 00:32:14,710
+So you open it and you tear down.
+
+647
+00:32:14,710 --> 00:32:16,600
+Now different paths exist,
+
+648
+00:32:16,600 --> 00:32:19,940
+depending on the order in which the fins are sent and things like that.
+
+649
+00:32:19,940 --> 00:32:22,300
+That's why we have this more complicated diagram.
+
+650
+00:32:22,300 --> 00:32:28,170
+But this is at least one example of the order of operations that can happen in TCP.
+
+651
+00:32:28,170 --> 00:32:29,150
+Yeah.
+
+652
+00:32:29,150 --> 00:32:32,880
+I was wondering why we need FIN_WAIT states.
+
+653
+00:32:32,880 --> 00:32:35,880
+I think if we eliminate FIN_WAIT states too,
+
+654
+00:32:35,880 --> 00:32:38,770
+we will still receive that ACK from the partner.
+
+655
+00:32:38,770 --> 00:32:42,060
+And our partner will give us a FIN.
+
+656
+00:32:43,440 --> 00:32:47,440
+The question is, what is the difference between one and two here?
+
+657
+00:32:47,440 --> 00:32:49,900
+The reason why you need both is when you're in this state,
+
+658
+00:32:49,900 --> 00:32:51,220
+it means you've sent the FIN.
+
+659
+00:32:51,220 --> 00:32:53,630
+But you haven't received the ACK yet.
+
+660
+00:32:53,630 --> 00:32:54,900
+When you're in this state,
+
+661
+00:32:54,900 --> 00:32:57,960
+you have sent the FIN and you have also received the ACK.
+
+662
+00:32:57,960 --> 00:33:00,590
+So it's two different things that might be happening.
+
+663
+00:33:00,590 --> 00:33:03,480
+And depending on which state you are in,
+
+664
+00:33:03,480 --> 00:33:05,970
+different errors have to be processed differently.
+
+665
+00:33:05,970 --> 00:33:07,450
+So for example, in this state,
+
+666
+00:33:07,450 --> 00:33:08,780
+you're waiting for an ACK.
+
+667
+00:33:08,780 --> 00:33:11,200
+In this state, you're not really waiting for any ACK at all.
+
+668
+00:33:12,680 --> 00:33:14,490
+So when you do project three,
+
+669
+00:33:14,490 --> 00:33:16,060
+you'll have to implement some of these states.
+
+670
+00:33:16,060 --> 00:33:18,550
+And it will make hopefully a little bit more sense.
+
+671
+00:33:18,550 --> 00:33:19,160
+Okay.
+
+672
+00:33:19,160 --> 00:33:20,680
+I want this to go away.
+
+673
+00:33:20,680 --> 00:33:20,860
+Okay.
+
+674
+00:33:24,980 --> 00:33:27,610
+A little bit more TCP implementation.
+
+675
+00:33:27,610 --> 00:33:31,230
+At this point, we're just going through and kind of crossing the eyes,
+
+676
+00:33:31,230 --> 00:33:33,410
+dotting the eyes and crossing the teeth.
+
+677
+00:33:33,410 --> 00:33:36,280
+We're just making sure that everything works as intended.
+
+678
+00:33:36,280 --> 00:33:42,400
+So one little problem that we have to solve is what happens if we have a packet.
+
+679
+00:33:42,400 --> 00:33:44,700
+But we don't have data to send.
+
+680
+00:33:44,700 --> 00:33:48,150
+So remember, because TCP works in both directions,
+
+681
+00:33:48,150 --> 00:33:51,110
+what is supposed to happen is when you send data,
+
+682
+00:33:51,110 --> 00:33:54,260
+you also ACK the other side's data at the same time.
+
+683
+00:33:54,260 --> 00:33:56,920
+You say, here are some data that I want to give to you.
+
+684
+00:33:56,920 --> 00:34:02,110
+By the way, I received everything from you up until this byte number.
+
+685
+00:34:02,110 --> 00:34:05,910
+So you're supposed to be sending both data and ACK,
+
+686
+00:34:05,910 --> 00:34:08,830
+but sometimes you might have an ACK to send,
+
+687
+00:34:08,830 --> 00:34:10,320
+but you don't have data to send.
+
+688
+00:34:10,320 --> 00:34:12,800
+So there's two choices of what to do here.
+
+689
+00:34:12,800 --> 00:34:15,530
+One choice is you immediately send the ACK,
+
+690
+00:34:15,530 --> 00:34:18,270
+and it's just an empty packet with no data.
+
+691
+00:34:18,270 --> 00:34:19,390
+So you tell the other side,
+
+692
+00:34:19,390 --> 00:34:21,020
+yes, I got your packet.
+
+693
+00:34:21,020 --> 00:34:23,770
+I'm expecting number 85 next.
+
+694
+00:34:23,770 --> 00:34:25,920
+And I have no data for you right now.
+
+695
+00:34:25,920 --> 00:34:27,240
+So just take this ACK.
+
+696
+00:34:27,240 --> 00:34:28,620
+There's nothing for you.
+
+697
+00:34:28,620 --> 00:34:31,760
+The other option is actually to sit and wait and say,
+
+698
+00:34:31,760 --> 00:34:33,590
+I don't want to send an empty packet.
+
+699
+00:34:33,590 --> 00:34:35,020
+That seems like a waste of the packet.
+
+700
+00:34:35,020 --> 00:34:40,760
+So instead, I'm going to sit here and wait for some more data that the sender wants to
+
+701
+00:34:40,760 --> 00:34:43,570
+send, or at least this computer wants to send.
+
+702
+00:34:43,570 --> 00:34:46,410
+And then I will send the ACK along with the data.
+
+703
+00:34:46,410 --> 00:34:48,490
+That is sometimes called piggybacking,
+
+704
+00:34:48,490 --> 00:34:53,240
+because we sit here, and we wait for the data to piggyback on top of the packet.
+
+705
+00:34:53,240 --> 00:34:55,610
+This way we can send everything at once.
+
+706
+00:34:55,610 --> 00:34:58,740
+So that's another option if you so choose.
+
+707
+00:34:58,740 --> 00:35:05,410
+One slight tricky thing about piggybacking is that you don't really know when more data is coming.
+
+708
+00:35:05,410 --> 00:35:08,990
+The TCP is implemented in the operating system.
+
+709
+00:35:08,990 --> 00:35:12,050
+So it doesn't really know when more data is coming.
+
+710
+00:35:12,050 --> 00:35:14,690
+Maybe the program is going to send me more data now.
+
+711
+00:35:14,690 --> 00:35:17,150
+Maybe it never has more data to send me.
+
+712
+00:35:17,150 --> 00:35:21,800
+So it's not really immediately clear how long to wait for this data.
+
+713
+00:35:21,800 --> 00:35:24,510
+It's a little bit tricky if you're actually implementing it,
+
+714
+00:35:24,510 --> 00:35:27,960
+but that's something that you can do when you're implementing TCP.
+
+715
+00:35:29,180 --> 00:35:33,920
+Now, one exception to all this is that SYN ACKs are always piggybacked.
+
+716
+00:35:33,920 --> 00:35:37,400
+So for example, in the handshake, I go and find it.
+
+717
+00:35:37,400 --> 00:35:38,750
+Here you are.
+
+718
+00:35:38,750 --> 00:35:40,010
+When you send this SYN,
+
+719
+00:35:40,010 --> 00:35:43,560
+the second packet, it's always the ISN plus the ACK.
+
+720
+00:35:43,560 --> 00:35:46,570
+So because this is the very start of the connection,
+
+721
+00:35:46,570 --> 00:35:49,410
+and the things we're sending are just the ISNs.
+
+722
+00:35:49,410 --> 00:35:52,110
+This particular packet always piggybacked.
+
+723
+00:35:52,110 --> 00:35:56,500
+You always send the ISN with an acknowledgement of the other side's ISN.
+
+724
+00:35:56,500 --> 00:35:59,270
+There's no need to wait for any data here.
+
+725
+00:35:59,270 --> 00:36:00,900
+You just fired that thing off.
+
+726
+00:36:00,900 --> 00:36:04,760
+So sometimes we say that the SYN ACK is piggybacked.
+
+727
+00:36:26,580 --> 00:36:30,190
+The question is, is the initial sequence number data?
+
+728
+00:36:30,190 --> 00:36:32,820
+I mean, it's kind of arguable whether or not it is.
+
+729
+00:36:32,820 --> 00:36:35,680
+Piggy backing isn't like an officially defined term.
+
+730
+00:36:35,680 --> 00:36:39,180
+But yeah, I guess if you want to say the sequence number doesn't count as data, you could.
+
+731
+00:36:39,180 --> 00:36:44,260
+But I guess the reason here is we're assuming that the sequence number is something you
+
+732
+00:36:44,260 --> 00:36:45,730
+want to tell the other side.
+
+733
+00:36:45,730 --> 00:36:50,090
+Maybe another way of putting it is that the SYN is always sent right away.
+
+734
+00:36:50,090 --> 00:36:53,020
+You do not sit there and wait for data before sending a SYN.
+
+735
+00:36:53,020 --> 00:36:54,660
+You send out the SYN immediately.
+
+736
+00:36:55,680 --> 00:36:55,800
+Yeah.
+
+737
+00:37:04,720 --> 00:37:08,800
+Yeah, the question is why the separation is a problem.
+
+738
+00:37:08,800 --> 00:37:11,570
+It's because if you're running code in the operating system,
+
+739
+00:37:11,570 --> 00:37:13,720
+you don't really know what the user programs are doing.
+
+740
+00:37:13,720 --> 00:37:15,300
+They're separate.
+
+741
+00:37:15,300 --> 00:37:17,590
+So if my operating system is running TCP,
+
+742
+00:37:17,590 --> 00:37:22,110
+it doesn't know when my browser is going to have more data to send.
+
+743
+00:37:22,110 --> 00:37:27,780
+For example, the issue of question was,
+
+744
+00:37:27,780 --> 00:37:29,650
+what's the issue with these two being separate?
+
+745
+00:37:29,650 --> 00:37:31,860
+The problem is you don't really know how long to wait.
+
+746
+00:37:31,860 --> 00:37:35,570
+What is the optimal time to wait to maximize performance?
+
+747
+00:37:35,570 --> 00:37:36,700
+Because you don't know,
+
+748
+00:37:36,700 --> 00:37:38,380
+is more data coming now?
+
+749
+00:37:38,380 --> 00:37:42,440
+Is the case that I send it and then like immediately some more data came and I'm out of
+
+750
+00:37:42,440 --> 00:37:44,620
+luck and I have to send two packets instead of one.
+
+751
+00:37:44,620 --> 00:37:49,620
+So it's just hard to sync up exactly when you're sending packets and how long you wait
+
+752
+00:37:49,620 --> 00:37:54,900
+before sending out more packets or whether you ever want to send out actual data because
+
+753
+00:37:54,900 --> 00:38:01,680
+the operating system doesn't know when the application is going to be providing more data.
+
+754
+00:38:01,680 --> 00:38:02,920
+Yeah, that's a good question.
+
+755
+00:38:06,310 --> 00:38:09,570
+Okay, a couple more TCP implementation details.
+
+756
+00:38:09,570 --> 00:38:11,950
+It's kind of a very nitpicky lecture.
+
+757
+00:38:11,950 --> 00:38:13,860
+There's all these little things we have to get right,
+
+758
+00:38:13,860 --> 00:38:16,300
+but this is how the protocol works.
+
+759
+00:38:16,300 --> 00:38:20,570
+So something we should talk about is how the window changes when we change from a byte
+
+760
+00:38:20,570 --> 00:38:26,030
+level picture to a... from a packet level picture to a byte level picture.
+
+761
+00:38:26,030 --> 00:38:31,370
+So we thought about packets last time and we said you can have six packets in flight at
+
+762
+00:38:31,370 --> 00:38:34,110
+any given time if W is equal to six,
+
+763
+00:38:34,110 --> 00:38:38,200
+or you can have 12 packets in flight of W is equal to 12.
+
+764
+00:38:38,200 --> 00:38:40,090
+Now, when we measure in bytes,
+
+765
+00:38:40,090 --> 00:38:44,100
+it's a little bit trickier because... well, it's bytes.
+
+766
+00:38:44,100 --> 00:38:46,160
+So one tricky thing is,
+
+767
+00:38:46,160 --> 00:38:49,870
+what if some packets have been acknowledged or some bytes have been acknowledged,
+
+768
+00:38:49,870 --> 00:38:51,450
+but other ones haven't?
+
+769
+00:38:51,450 --> 00:38:55,970
+It's not really clear where packets start and end.
+
+770
+00:38:55,970 --> 00:38:58,310
+So it's hard to take the idea of... it's the limit,
+
+771
+00:38:58,310 --> 00:39:01,720
+it's six packets, and adapt that directly to bytes.
+
+772
+00:39:01,720 --> 00:39:04,910
+Because some bytes might be received,
+
+773
+00:39:04,910 --> 00:39:06,860
+some bytes might not be received.
+
+774
+00:39:06,860 --> 00:39:09,200
+If you try it, you'll see it's a little bit tricky.
+
+775
+00:39:09,200 --> 00:39:11,200
+So we'll add one extra condition,
+
+776
+00:39:11,200 --> 00:39:13,140
+just to make things a little bit easier.
+
+777
+00:39:13,140 --> 00:39:18,150
+And we'll say that W is the maximum number of continuous bytes in flight.
+
+778
+00:39:18,150 --> 00:39:21,550
+So you can't have gaps in the window.
+
+779
+00:39:21,550 --> 00:39:23,890
+So, for example, the window,
+
+780
+00:39:23,890 --> 00:39:27,620
+if it starts at 15, it extends all the way to 26,
+
+781
+00:39:27,620 --> 00:39:29,430
+and this is the entire window.
+
+782
+00:39:29,430 --> 00:39:31,910
+You can't have a window that's some bytes here,
+
+783
+00:39:31,910 --> 00:39:33,720
+and then also 37, 38,
+
+784
+00:39:33,720 --> 00:39:35,390
+39, that's not allowed.
+
+785
+00:39:35,390 --> 00:39:40,510
+The window is one rectangle corresponding to continuous bytes,
+
+786
+00:39:40,510 --> 00:39:44,390
+and you cannot add other bytes out here into the window.
+
+787
+00:39:44,390 --> 00:39:47,010
+And as a result of this property,
+
+788
+00:39:47,010 --> 00:39:53,250
+what happens is that this window will start to slide to the right as more bytes are received.
+
+789
+00:39:53,250 --> 00:39:55,130
+So for example, right now,
+
+790
+00:39:55,130 --> 00:39:59,210
+if we say that the window is everything from 15 to 26,
+
+791
+00:39:59,210 --> 00:40:02,550
+that means that the bytes between 15 and 26,
+
+792
+00:40:02,550 --> 00:40:06,330
+they are allowed to be sent and not yet acknowledged.
+
+793
+00:40:06,330 --> 00:40:07,890
+And everything out here,
+
+794
+00:40:07,890 --> 00:40:09,390
+you're not allowed to send right now.
+
+795
+00:40:09,390 --> 00:40:11,240
+They're not in the window.
+
+796
+00:40:11,240 --> 00:40:12,950
+Now, if you receive, say,
+
+797
+00:40:12,950 --> 00:40:19,280
+15, 16, 17, and 18, what you can do is you can slide this window over by 4,
+
+798
+00:40:19,280 --> 00:40:21,480
+and you can send 27, 28,
+
+799
+00:40:21,480 --> 00:40:22,490
+29, and 30.
+
+800
+00:40:22,490 --> 00:40:23,950
+So it looks like this.
+
+801
+00:40:23,950 --> 00:40:25,090
+This is before.
+
+802
+00:40:25,090 --> 00:40:27,210
+Now we've received 4 bytes.
+
+803
+00:40:27,210 --> 00:40:29,010
+Now the window's slid.
+
+804
+00:40:29,010 --> 00:40:30,210
+So it used to be here,
+
+805
+00:40:30,210 --> 00:40:35,410
+and it's slid to the right because we received 4 bytes at the start of the window,
+
+806
+00:40:35,410 --> 00:40:39,820
+so we can drag this window 4 to the right and send these 4 bytes.
+
+807
+00:40:39,820 --> 00:40:41,800
+This is kind of like the packet view.
+
+808
+00:40:41,800 --> 00:40:43,300
+Nothing too different here.
+
+809
+00:40:43,300 --> 00:40:48,150
+The case where the sliding window gets a little bit more annoying is a case like this.
+
+810
+00:40:48,150 --> 00:40:52,590
+What if you receive some bytes in the middle of the window?
+
+811
+00:40:52,590 --> 00:40:56,630
+You can't slide this thing because it's not really clear how to slide it.
+
+812
+00:40:56,630 --> 00:40:58,910
+I mean, do I include this?
+
+813
+00:40:58,910 --> 00:41:01,140
+But the window's only this size,
+
+814
+00:41:01,140 --> 00:41:03,490
+so I can't extend the window.
+
+815
+00:41:03,490 --> 00:41:07,720
+So the problem here is that my window is forced to be contiguous.
+
+816
+00:41:07,720 --> 00:41:13,110
+So what that means is you can only slide it to the right if the leftmost byte gets ACK.
+
+817
+00:41:13,110 --> 00:41:15,370
+Even if you get things in the middle,
+
+818
+00:41:15,370 --> 00:41:16,850
+like we did here, 19,
+
+819
+00:41:16,850 --> 00:41:20,490
+20, 21, and 22, the window stays put.
+
+820
+00:41:20,490 --> 00:41:23,590
+It stays here because you didn't receive 15.
+
+821
+00:41:23,590 --> 00:41:25,840
+That's what it means to be contiguous.
+
+822
+00:41:25,840 --> 00:41:31,250
+So the picture here is a little bit different from the packet view where we were counting individual packets.
+
+823
+00:41:31,250 --> 00:41:33,360
+Now that we can't do that anymore,
+
+824
+00:41:33,360 --> 00:41:36,610
+we establish a window that's contiguous,
+
+825
+00:41:36,610 --> 00:41:42,060
+and we say it only slides to the right if you receive the first unacknowledged byte,
+
+826
+00:41:42,060 --> 00:41:44,740
+the thing at the very left of the window.
+
+827
+00:41:44,740 --> 00:41:47,140
+So for example, if you now got 15,
+
+828
+00:41:47,140 --> 00:41:49,890
+now you can slide it to the right by one.
+
+829
+00:41:49,890 --> 00:41:55,450
+And if you got 15, 16, 17, 18, then you can slide it all the way to 23.
+
+830
+00:41:55,450 --> 00:42:00,970
+And the window size itself is determined by the algorithms we talked about last time.
+
+831
+00:42:02,970 --> 00:42:03,570
+Okay.
+
+832
+00:42:03,570 --> 00:42:04,170
+Yeah?
+
+833
+00:42:04,170 --> 00:42:10,070
+I think there is a way to not stop.
+
+834
+00:42:15,150 --> 00:42:15,690
+Yeah,
+
+835
+00:42:18,830 --> 00:42:20,190
+The question was about [unclear].
+
+836
+00:42:20,190 --> 00:42:21,280
+We'll do that at the end.
+
+837
+00:42:21,280 --> 00:42:23,430
+But for now, this is the implementation.
+
+838
+00:42:26,770 --> 00:42:30,490
+So let's put cumulative ACKs and sliding windows together.
+
+839
+00:42:30,490 --> 00:42:37,640
+So remember, a cumulative ACK says I received everything up to and not including a specific byte.
+
+840
+00:42:37,640 --> 00:42:39,710
+So if I get an ACK that says 15,
+
+841
+00:42:39,710 --> 00:42:46,530
+it means that my window must start at 15 and it goes all the way up to 15 plus W.
+
+842
+00:42:46,530 --> 00:42:50,720
+So it's kind of nice that we have this contiguous sliding window.
+
+843
+00:42:50,720 --> 00:42:57,150
+It works well with cumulative ACKs because a cumulative ACK tells you what's at the left of the window.
+
+844
+00:42:57,150 --> 00:43:00,070
+It says I've received everything up to,
+
+845
+00:43:00,070 --> 00:43:01,640
+but not including this byte.
+
+846
+00:43:01,640 --> 00:43:03,230
+This is the one I want next.
+
+847
+00:43:03,230 --> 00:43:05,360
+That must be where your window starts.
+
+848
+00:43:05,360 --> 00:43:09,700
+And then you just count up W bytes and that gives you the full window.
+
+849
+00:43:09,700 --> 00:43:11,490
+And as we saw last time,
+
+850
+00:43:11,490 --> 00:43:12,780
+how do you set W?
+
+851
+00:43:12,780 --> 00:43:14,660
+It's a minimum of two values.
+
+852
+00:43:14,660 --> 00:43:16,820
+First, do flow control.
+
+853
+00:43:16,820 --> 00:43:19,110
+Make sure you don't overwhelm the recipient.
+
+854
+00:43:19,110 --> 00:43:21,320
+Secondly, do congestion control.
+
+855
+00:43:21,320 --> 00:43:23,430
+Make sure you don't overload the network.
+
+856
+00:43:23,430 --> 00:43:25,630
+And that's a whole algorithm that's coming up later.
+
+857
+00:43:25,630 --> 00:43:27,860
+But that's how you set W.
+
+858
+00:43:27,860 --> 00:43:32,840
+So now you know how you find the start of the window and the end of the window.
+
+859
+00:43:32,840 --> 00:43:34,890
+The start comes from the ACK number.
+
+860
+00:43:34,890 --> 00:43:37,830
+The end comes from however you're setting W.
+
+861
+00:43:41,510 --> 00:43:44,220
+Okay, how do you detect loss?
+
+862
+00:43:44,220 --> 00:43:46,250
+Again, these are things we've already seen.
+
+863
+00:43:46,250 --> 00:43:50,820
+We are just moving them into the byte picture of TCP.
+
+864
+00:43:50,820 --> 00:43:53,670
+So to summarize all the things we talked about last time,
+
+865
+00:43:53,670 --> 00:43:55,370
+there are two ways to detect loss.
+
+866
+00:43:55,370 --> 00:43:57,720
+One of them is ACK-based,
+
+867
+00:43:57,720 --> 00:44:00,290
+where I receive duplicate X.
+
+868
+00:44:00,290 --> 00:44:04,450
+And that tells me that there's a gap because I'm missing a packet.
+
+869
+00:44:04,450 --> 00:44:07,490
+But I seem to be receiving all the ones that come later.
+
+870
+00:44:07,490 --> 00:44:11,560
+So if you receive three duplicate X, you resend a packet.
+
+871
+00:44:11,560 --> 00:44:14,900
+That is just like what we talked about last time.
+
+872
+00:44:14,900 --> 00:44:18,860
+The second way to detect loss is to keep a timer.
+
+873
+00:44:18,860 --> 00:44:24,960
+Now, something that's a little bit different from packet-based TCP, is that in packet-based TCP,
+
+874
+00:44:24,960 --> 00:44:29,160
+we pretended that every timer or every packet had a timer.
+
+875
+00:44:29,160 --> 00:44:33,570
+But now, it's not really clear where the packets start and end.
+
+876
+00:44:33,570 --> 00:44:36,510
+So we can't have a separate timer per packet.
+
+877
+00:44:36,510 --> 00:44:39,670
+So TCP just keeps one single timer.
+
+878
+00:44:39,670 --> 00:44:42,610
+And if that timer expires, we resend.
+
+879
+00:44:42,610 --> 00:44:44,590
+And what do we resend?
+
+880
+00:44:44,590 --> 00:44:49,630
+Remember last time we talked about how duplicate ACKs lead to a somewhat annoying edge case
+
+881
+00:44:49,630 --> 00:44:51,690
+if multiple things are lost.
+
+882
+00:44:51,690 --> 00:44:55,380
+And the number of duplicate ACKs continues to count up.
+
+883
+00:44:55,380 --> 00:44:58,700
+TCP solves all of those problems by saying,
+
+884
+00:44:58,700 --> 00:45:04,320
+if three duplicate ACKs arrive, or if the single timer expires,
+
+885
+00:45:04,320 --> 00:45:07,780
+just send whatever is at the left of the window.
+
+886
+00:45:07,780 --> 00:45:09,660
+That's the simplest thing you can do.
+
+887
+00:45:09,660 --> 00:45:12,890
+And that way we don't have to keep separate timers,
+
+888
+00:45:12,890 --> 00:45:17,070
+or worry about what happens if the duplicate counter goes beyond six.
+
+889
+00:45:17,070 --> 00:45:20,810
+All we do is we say, if you've detected loss,
+
+890
+00:45:20,810 --> 00:45:23,240
+either through ACKs or through the timer,
+
+891
+00:45:23,240 --> 00:45:25,770
+just take whatever is at the left of the window,
+
+892
+00:45:25,770 --> 00:45:28,230
+form a packet, and just send that thing.
+
+893
+00:45:28,230 --> 00:45:30,420
+And if the timer goes off 10 times,
+
+894
+00:45:30,420 --> 00:45:33,110
+you would just resend this thing 10 times.
+
+895
+00:45:33,110 --> 00:45:34,990
+That's how TCP works.
+
+896
+00:45:34,990 --> 00:45:39,430
+And solves the ambiguous ACK problem that we talked about last time.
+
+897
+00:45:44,640 --> 00:45:47,610
+OK, that's how you implement TCP.
+
+898
+00:45:47,610 --> 00:45:49,660
+The final thing we'll do.
+
+899
+00:45:49,660 --> 00:45:51,480
+And judging by some of the questions,
+
+900
+00:45:51,480 --> 00:45:53,320
+perhaps I should have dragged this up.
+
+901
+00:45:53,320 --> 00:45:56,200
+Well, it is to talk about the header and what's inside.
+
+902
+00:45:56,200 --> 00:45:59,160
+So this is kind of like when we talked about the IP header,
+
+903
+00:45:59,160 --> 00:46:01,210
+we'll think about what TCP does,
+
+904
+00:46:01,210 --> 00:46:06,860
+and we'll add header fields to support each of the different pieces of functionality.
+
+905
+00:46:06,860 --> 00:46:10,850
+We already said the transport layer supports demultiplexing.
+
+906
+00:46:10,850 --> 00:46:12,320
+That means you need ports.
+
+907
+00:46:12,320 --> 00:46:15,570
+So there they are, source port, destination port.
+
+908
+00:46:15,570 --> 00:46:18,710
+We said TCP provides reliability,
+
+909
+00:46:18,710 --> 00:46:22,370
+and it does so using sequence numbers and ACKs.
+
+910
+00:46:22,370 --> 00:46:27,230
+So there's the sequence number that tells me what bytes I am currently sending,
+
+911
+00:46:27,230 --> 00:46:31,110
+relative to my byte stream from me to the other side.
+
+912
+00:46:31,110 --> 00:46:34,070
+And then this acknowledgement is a cumulative ACK.
+
+913
+00:46:34,070 --> 00:46:36,240
+And I fill it in with a number that says,
+
+914
+00:46:36,240 --> 00:46:41,320
+I have received all of your bytes up until some number.
+
+915
+00:46:41,320 --> 00:46:46,260
+So the sequence number is from my byte stream, the one that I am sending,
+
+916
+00:46:46,260 --> 00:46:48,950
+and the ACK number, which I fill in,
+
+917
+00:46:48,950 --> 00:46:52,070
+is from the other side's byte stream that they're sending to me.
+
+918
+00:46:52,070 --> 00:46:53,190
+It's a little bit confusing,
+
+919
+00:46:53,190 --> 00:46:56,700
+but it's something we do to support bidirectional TCP.
+
+920
+00:46:58,060 --> 00:47:01,010
+And there's also a checksum for reliability.
+
+921
+00:47:01,010 --> 00:47:04,550
+Remember corrupt packets get caught using this checksum.
+
+922
+00:47:04,550 --> 00:47:06,530
+There is an advertised window.
+
+923
+00:47:06,530 --> 00:47:07,980
+If you remember from last time,
+
+924
+00:47:07,980 --> 00:47:09,480
+when we talked about flow control,
+
+925
+00:47:09,480 --> 00:47:11,030
+we said the recipient,
+
+926
+00:47:11,030 --> 00:47:12,630
+when it receives a packet,
+
+927
+00:47:12,630 --> 00:47:14,230
+it has to reply and say,
+
+928
+00:47:14,230 --> 00:47:18,260
+I have space to hold five more out of order packets.
+
+929
+00:47:18,260 --> 00:47:20,520
+So please don't send me more than five.
+
+930
+00:47:20,520 --> 00:47:25,820
+The way that you do that is you fill in this advertised window and you send that back.
+
+931
+00:47:25,820 --> 00:47:28,360
+So if I only have space for five more packets,
+
+932
+00:47:28,360 --> 00:47:30,160
+I fill in the number five here.
+
+933
+00:47:30,160 --> 00:47:32,410
+I send it back and that basically says,
+
+934
+00:47:32,410 --> 00:47:33,920
+I have five more packets.
+
+935
+00:47:33,920 --> 00:47:36,820
+You need to slow down and stop spamming me with packets.
+
+936
+00:47:36,820 --> 00:47:40,070
+I will not be able to handle more than five.
+
+937
+00:47:40,070 --> 00:47:41,740
+And finally, there's the flags,
+
+938
+00:47:41,740 --> 00:47:43,860
+which I hope I have this slide on.
+
+939
+00:47:43,860 --> 00:47:45,000
+It'd be very bad if I don't.
+
+940
+00:47:45,000 --> 00:47:46,320
+Okay, I do.
+
+941
+00:47:46,320 --> 00:47:53,470
+This is where you actually encode all of the special types of packets that we've seen throughout today.
+
+942
+00:47:53,470 --> 00:47:55,200
+There's four flags that we care about.
+
+943
+00:47:55,200 --> 00:47:56,790
+There's four that we don't care about.
+
+944
+00:47:56,790 --> 00:48:02,620
+So the four flags that we care about that you can turn on by setting one of the bits to one.
+
+945
+00:48:02,620 --> 00:48:04,590
+There's a SYN flag.
+
+946
+00:48:04,590 --> 00:48:06,860
+If you turn that on, you're basically saying,
+
+947
+00:48:06,860 --> 00:48:10,530
+look here and find my initial sequence number.
+
+948
+00:48:10,530 --> 00:48:14,640
+It's only used at the very beginning of the connection.
+
+949
+00:48:14,640 --> 00:48:15,890
+So if I turn that on,
+
+950
+00:48:15,890 --> 00:48:18,810
+you're basically telling anyone who receives the packet.
+
+951
+00:48:18,810 --> 00:48:19,780
+Look here.
+
+952
+00:48:19,780 --> 00:48:21,550
+There is something very valuable here.
+
+953
+00:48:21,550 --> 00:48:23,760
+It's my starting sequence number.
+
+954
+00:48:23,760 --> 00:48:25,840
+If you turn the ACK flag on,
+
+955
+00:48:25,840 --> 00:48:31,100
+it basically says, this number actually matters because I am telling you that I've received something.
+
+956
+00:48:31,100 --> 00:48:33,390
+So please read this number.
+
+957
+00:48:33,390 --> 00:48:35,250
+If you turn the ACK flag off,
+
+958
+00:48:35,250 --> 00:48:37,450
+you're basically saying, this number doesn't matter.
+
+959
+00:48:37,450 --> 00:48:38,930
+You're not acknowledging data.
+
+960
+00:48:38,930 --> 00:48:42,990
+That's pretty rare because usually you're sending data back and forth.
+
+961
+00:48:42,990 --> 00:48:49,010
+The only time I can think of when the ACK flag is off is right here.
+
+962
+00:48:49,010 --> 00:48:55,200
+This packet would have the ACK flag off because it's the very first packet and you're not acknowledging anything.
+
+963
+00:48:55,200 --> 00:48:57,490
+So that ACK number is basically garbage.
+
+964
+00:48:57,490 --> 00:48:59,430
+It doesn't really matter what's there.
+
+965
+00:48:59,430 --> 00:49:00,860
+Great.
+
+966
+00:49:00,860 --> 00:49:04,510
+And then the FIN packet or the FIN flag is set on.
+
+967
+00:49:04,510 --> 00:49:06,830
+If you are saying, I'm done.
+
+968
+00:49:06,830 --> 00:49:10,430
+This is the final packet you will receive from me in this connection.
+
+969
+00:49:10,430 --> 00:49:12,990
+But I'll stay here if you want to send me more data.
+
+970
+00:49:12,990 --> 00:49:16,800
+The final packet that you send has the FIN flag turned on.
+
+971
+00:49:16,800 --> 00:49:19,180
+And if you are abruptly terminating,
+
+972
+00:49:19,180 --> 00:49:24,000
+you set the reset flag on and you send that and you leave because the connection is over.
+
+973
+00:49:24,000 --> 00:49:27,040
+There are also other flags that we will not talk about.
+
+974
+00:49:29,360 --> 00:49:33,580
+Okay, there's a couple more fields that we're not highlighted earlier that we will not
+
+975
+00:49:33,580 --> 00:49:35,250
+spend a lot of time talking about.
+
+976
+00:49:35,250 --> 00:49:36,480
+But just to go through them,
+
+977
+00:49:36,480 --> 00:49:37,610
+there's a header length.
+
+978
+00:49:37,610 --> 00:49:39,610
+This is just like the IP header.
+
+979
+00:49:39,610 --> 00:49:42,410
+And it tells us how long the entire header is.
+
+980
+00:49:42,410 --> 00:49:47,740
+It is necessary because we have this annoying variable length options at the very end.
+
+981
+00:49:47,740 --> 00:49:51,210
+Just like IP does for extra functionality.
+
+982
+00:49:51,210 --> 00:49:54,200
+If this wasn't here, we would not need header length.
+
+983
+00:49:54,200 --> 00:49:57,390
+But it is here, so unfortunately we need the header length.
+
+984
+00:49:57,390 --> 00:49:59,230
+There's an urgent pointer.
+
+985
+00:49:59,230 --> 00:50:01,160
+People don't really use this nowadays,
+
+986
+00:50:01,160 --> 00:50:04,200
+but if you really want it to set some data as urgent,
+
+987
+00:50:04,200 --> 00:50:06,830
+you could put some value here for that.
+
+988
+00:50:06,830 --> 00:50:09,350
+But we are not going to talk about it any further.
+
+989
+00:50:09,350 --> 00:50:13,090
+And these bits are reserved in case you want to do anything in the future.
+
+990
+00:50:13,090 --> 00:50:16,260
+But for now, they're always set to zero and nobody cares about them.
+
+991
+00:50:16,260 --> 00:50:18,050
+So this is the entire header.
+
+992
+00:50:18,050 --> 00:50:21,050
+And after the header comes the bytes that you want to send,
+
+993
+00:50:21,050 --> 00:50:22,840
+the layer for payload.
+
+994
+00:50:22,840 --> 00:50:25,420
+And that's the entire TCP header.
+
+995
+00:50:26,680 --> 00:50:27,030
+Yep.
+
+996
+00:50:27,030 --> 00:50:33,300
+Well, let's say that we are on physical.com,
+
+997
+00:50:33,300 --> 00:50:36,070
+and we have like a video call going away.
+
+998
+00:50:36,070 --> 00:50:37,600
+That's a few people.
+
+999
+00:50:41,080 --> 00:50:42,280
+Maybe we're low to the web.
+
+1000
+00:50:43,920 --> 00:50:47,080
+Well, it would be that the board is for it and what would be a definite name.
+
+1001
+00:50:47,080 --> 00:50:48,350
+Yeah, the question was,
+
+1002
+00:50:48,350 --> 00:50:49,280
+how do you fill these in?
+
+1003
+00:50:49,280 --> 00:50:51,860
+It might make more sense once we talk about layer seven.
+
+1004
+00:50:51,860 --> 00:50:53,910
+But in almost all connections,
+
+1005
+00:50:53,910 --> 00:50:56,050
+when you start them, this is a random number.
+
+1006
+00:50:56,050 --> 00:50:57,330
+This is a well-known number,
+
+1007
+00:50:57,330 --> 00:51:00,730
+depending on what layer seven service you're using.
+
+1008
+00:51:00,730 --> 00:51:03,220
+But more about it when we talk about HTTP, probably.
+
+1009
+00:51:05,000 --> 00:51:07,780
+For now, you just have to know that ports to the multiplexing.
+
+1010
+00:51:09,980 --> 00:51:11,970
+Okay, to finish up TCP,
+
+1011
+00:51:11,970 --> 00:51:18,800
+we finished all the little eye crossing and T dotting or any other order of those to make
+
+1012
+00:51:18,800 --> 00:51:20,380
+TCP a great protocol.
+
+1013
+00:51:20,380 --> 00:51:23,290
+So it turns out, TCP, there are some flaws in it.
+
+1014
+00:51:23,290 --> 00:51:24,320
+It's not perfect.
+
+1015
+00:51:24,320 --> 00:51:26,340
+But I think it's pretty elegant.
+
+1016
+00:51:26,340 --> 00:51:30,280
+We were able to show you almost all of how it works with just two lectures,
+
+1017
+00:51:30,280 --> 00:51:31,720
+which is pretty impressive.
+
+1018
+00:51:31,720 --> 00:51:33,680
+And it has stood the test of time.
+
+1019
+00:51:33,680 --> 00:51:35,180
+It has been around for a long time.
+
+1020
+00:51:35,180 --> 00:51:39,570
+And it is still basically the workhorse of all the internet.
+
+1021
+00:51:39,570 --> 00:51:42,320
+So it's pretty impressive that it has worked for so long,
+
+1022
+00:51:42,320 --> 00:51:44,670
+even as the internet has blown up.
+
+1023
+00:51:44,670 --> 00:51:47,720
+So props to these two guys for actually inventing it.
+
+1024
+00:51:47,720 --> 00:51:49,380
+One thought experiment,
+
+1025
+00:51:49,380 --> 00:51:50,430
+maybe for the future,
+
+1026
+00:51:50,430 --> 00:51:52,990
+is whether TCP will continue to be good,
+
+1027
+00:51:52,990 --> 00:51:56,970
+even as the way that we use the internet changes.
+
+1028
+00:51:56,970 --> 00:52:00,980
+So for example, like AI training is now a huge source of data that people send.
+
+1029
+00:52:00,980 --> 00:52:03,450
+Video streaming is really big now.
+
+1030
+00:52:03,450 --> 00:52:06,330
+It's TCP really the best way to do video streaming.
+
+1031
+00:52:06,330 --> 00:52:10,240
+So we'll actually see some alternate solutions to TCP a little bit later.
+
+1032
+00:52:10,240 --> 00:52:12,200
+But still very impressive.
+
+1033
+00:52:12,200 --> 00:52:17,680
+It's been the workhorse of the internet for a couple decades and will continue to be for a
+
+1034
+00:52:17,680 --> 00:52:18,750
+very long time.
+
+1035
+00:52:18,750 --> 00:52:22,740
+Something else that's interesting about TCP is that it has evolved.
+
+1036
+00:52:22,740 --> 00:52:25,780
+So the initial design has changed over time.
+
+1037
+00:52:25,780 --> 00:52:30,900
+One very big change that was made to make TCP better was to add congestion control.
+
+1038
+00:52:30,900 --> 00:52:32,970
+And we'll talk about that next.
+
+1039
+00:52:32,970 --> 00:52:34,690
+It actually used to not be there.
+
+1040
+00:52:34,690 --> 00:52:36,260
+Now it is there.
+
+1041
+00:52:36,260 --> 00:52:38,760
+So TCP can be changed.
+
+1042
+00:52:38,760 --> 00:52:42,660
+And congestion control is an example of something that was added after the fact.
+
+1043
+00:52:42,660 --> 00:52:45,960
+And other improvements have been made over the years.
+
+1044
+00:52:45,960 --> 00:52:50,740
+How do you estimate that RTT timer to figure out when to resend packets?
+
+1045
+00:52:50,740 --> 00:52:54,210
+Estimation algorithms for that have improved over the years.
+
+1046
+00:52:54,210 --> 00:52:55,880
+How do you pick sequence numbers?
+
+1047
+00:52:55,880 --> 00:52:59,780
+It used to be zero, but then people changed it to random,
+
+1048
+00:52:59,780 --> 00:53:01,470
+to improve security.
+
+1049
+00:53:01,470 --> 00:53:03,820
+So changes have happened over the years.
+
+1050
+00:53:03,820 --> 00:53:07,530
+But a lot of the fundamentals were basically correct on the first try,
+
+1051
+00:53:07,530 --> 00:53:08,890
+which is very impressive.
+
+1052
+00:53:08,890 --> 00:53:12,200
+So windows, the byte stream abstraction,
+
+1053
+00:53:12,200 --> 00:53:14,260
+they nailed all of this on the first try.
+
+1054
+00:53:14,260 --> 00:53:15,720
+And as far as I can tell,
+
+1055
+00:53:15,720 --> 00:53:18,790
+these two guys have won basically all of the awards you can think of.
+
+1056
+00:53:18,790 --> 00:53:19,780
+They have the Turing Award.
+
+1057
+00:53:19,780 --> 00:53:23,360
+They have like honorary doctorates from like 20 different colleges.
+
+1058
+00:53:23,360 --> 00:53:29,680
+So, yeah, I guess if you want all the different awards inventing TCP is a very good way to do it.
+
+1059
+00:53:29,680 --> 00:53:34,480
+So that's it for implementing TCP unless you have any final questions.
+
+1060
+00:53:37,890 --> 00:53:42,970
+Okay, can I steal a couple minutes to do the start of congestion control because it's kind of long.
+
+1061
+00:53:46,410 --> 00:53:47,560
+Okay, I'm going to do that.
+
+1062
+00:53:47,560 --> 00:53:48,640
+There are no objections.
+
+1063
+00:53:48,640 --> 00:53:51,090
+If you want to go home and study for the midterm,
+
+1064
+00:53:51,090 --> 00:53:52,970
+I will not be offended either.
+
+1065
+00:53:52,970 --> 00:53:53,230
+Okay.
+
+1066
+00:53:56,150 --> 00:53:58,090
+So, okay.
+
+1067
+00:53:58,090 --> 00:54:03,890
+This part of lecture is the first of a two part lecture on congestion control.
+
+1068
+00:54:03,890 --> 00:54:08,120
+So, earlier, we've already told you that this thing exists,
+
+1069
+00:54:08,120 --> 00:54:12,390
+but we'll now do a two lecture deep dive into how it's actually implemented.
+
+1070
+00:54:14,550 --> 00:54:16,680
+I don't want this little arrow.
+
+1071
+00:54:16,680 --> 00:54:18,110
+So, that's gone.
+
+1072
+00:54:18,110 --> 00:54:24,030
+Okay, so the first part of the congestion control to part lecture is to first say,
+
+1073
+00:54:24,030 --> 00:54:26,140
+why do we need congestion control?
+
+1074
+00:54:26,140 --> 00:54:27,780
+What happens if we don't have it?
+
+1075
+00:54:27,780 --> 00:54:29,610
+Why is this such a hard problem?
+
+1076
+00:54:29,610 --> 00:54:32,070
+And what is the design space for solving it?
+
+1077
+00:54:32,070 --> 00:54:35,030
+There is one solution that the modern internet uses,
+
+1078
+00:54:35,030 --> 00:54:36,800
+but just like with TCP,
+
+1079
+00:54:36,800 --> 00:54:38,700
+lots of other solutions exist,
+
+1080
+00:54:38,700 --> 00:54:43,790
+so we'll take a look at the solution space and see other possible ways you could have
+
+1081
+00:54:43,790 --> 00:54:45,340
+answered this question.
+
+1082
+00:54:45,340 --> 00:54:50,110
+And then we will start thinking about how you actually implement the real solution that
+
+1083
+00:54:50,110 --> 00:54:53,870
+TCP uses by showing you how to react to congestion.
+
+1084
+00:54:53,870 --> 00:54:57,770
+So, that's the outline for this particular lecture,
+
+1085
+00:54:57,770 --> 00:55:03,310
+and then the second one will actually implement congestion control in all of this glory.
+
+1086
+00:55:03,310 --> 00:55:04,760
+It's honestly a very cool algorithm,
+
+1087
+00:55:04,760 --> 00:55:07,030
+so I hope you were excited.
+
+1088
+00:55:07,030 --> 00:55:09,670
+So, before I can tell you about congestion control,
+
+1089
+00:55:09,670 --> 00:55:11,930
+I should first tell you about congestion,
+
+1090
+00:55:11,930 --> 00:55:13,780
+and this is kind of a reminder.
+
+1091
+00:55:13,780 --> 00:55:17,530
+I think this slide is completely ripped from one of the earlier lectures,
+
+1092
+00:55:17,530 --> 00:55:20,630
+but remember that if two packets arrive at the same time,
+
+1093
+00:55:20,630 --> 00:55:22,490
+the router cannot process both of them.
+
+1094
+00:55:22,490 --> 00:55:27,370
+So, we send one, and we put the other one in the queue of packets that needs to be
+
+1095
+00:55:27,370 --> 00:55:31,530
+processed, and if the queue itself gets too full,
+
+1096
+00:55:31,530 --> 00:55:33,820
+then we just have to start dropping packets.
+
+1097
+00:55:33,820 --> 00:55:39,050
+The router just doesn't have enough capacity to send all of the incoming data,
+
+1098
+00:55:39,050 --> 00:55:40,510
+so the queue is full,
+
+1099
+00:55:40,510 --> 00:55:42,630
+we just start dropping packets.
+
+1100
+00:55:42,630 --> 00:55:44,810
+And that's something that could happen.
+
+1101
+00:55:44,810 --> 00:55:46,930
+And as a result of congestion,
+
+1102
+00:55:46,930 --> 00:55:48,110
+bad things happen.
+
+1103
+00:55:48,110 --> 00:55:50,720
+For example, your packet gets delayed.
+
+1104
+00:55:50,720 --> 00:55:52,090
+It should have arrived earlier,
+
+1105
+00:55:52,090 --> 00:55:54,070
+but it was stuck waiting in line,
+
+1106
+00:55:54,070 --> 00:55:55,960
+or your packet gets dropped.
+
+1107
+00:55:55,960 --> 00:55:58,430
+Both of these are bad for performance.
+
+1108
+00:55:58,430 --> 00:56:00,010
+We don't want these to happen.
+
+1109
+00:56:01,150 --> 00:56:02,840
+So, congestion delays packets,
+
+1110
+00:56:02,840 --> 00:56:04,190
+something we've talked about,
+
+1111
+00:56:04,190 --> 00:56:09,530
+and it turns out that congestion actually makes things really bad,
+
+1112
+00:56:09,530 --> 00:56:12,310
+even before you reach 100% load.
+
+1113
+00:56:12,310 --> 00:56:18,490
+So, what this picture is trying to tell you is the x-axis is how much we're sending over
+
+1114
+00:56:18,490 --> 00:56:21,490
+the network, and the y-axis is packet delay.
+
+1115
+00:56:21,490 --> 00:56:23,660
+So, if you send nothing over the network,
+
+1116
+00:56:23,660 --> 00:56:24,970
+the delay is very low.
+
+1117
+00:56:24,970 --> 00:56:26,360
+It's basically zero.
+
+1118
+00:56:26,360 --> 00:56:30,430
+And something interesting is that as your load increases,
+
+1119
+00:56:30,430 --> 00:56:34,270
+the waiting time actually increases exponentially.
+
+1120
+00:56:34,270 --> 00:56:36,730
+So, it starts slow, and then it blows up.
+
+1121
+00:56:36,730 --> 00:56:38,990
+And before you even reach 100%,
+
+1122
+00:56:38,990 --> 00:56:41,570
+this means that packets aren't being dropped yet.
+
+1123
+00:56:41,570 --> 00:56:45,150
+100% is presumably where you start dropping packets.
+
+1124
+00:56:45,150 --> 00:56:47,460
+The delay is already extremely bad.
+
+1125
+00:56:47,460 --> 00:56:49,140
+Everyone has to handle queues.
+
+1126
+00:56:49,140 --> 00:56:50,310
+You have to wait in line,
+
+1127
+00:56:50,310 --> 00:56:53,800
+and packets are going to show up a lot later.
+
+1128
+00:56:53,800 --> 00:56:56,340
+So, just because packets aren't getting dropped,
+
+1129
+00:56:56,340 --> 00:56:58,140
+doesn't mean they don't get delayed.
+
+1130
+00:56:58,140 --> 00:57:01,670
+And in fact, if you try to get all the way up to 100%,
+
+1131
+00:57:01,670 --> 00:57:03,800
+like just before packets get dropped,
+
+1132
+00:57:03,800 --> 00:57:05,690
+you've already caused very bad delay.
+
+1133
+00:57:05,690 --> 00:57:07,400
+Your queues are super long,
+
+1134
+00:57:07,400 --> 00:57:10,070
+everyone's waiting, your routers overloaded,
+
+1135
+00:57:10,070 --> 00:57:11,720
+so we don't want them.
+
+1136
+00:57:11,720 --> 00:57:13,890
+But we also don't want to stay here,
+
+1137
+00:57:13,890 --> 00:57:15,050
+because if you stay here,
+
+1138
+00:57:15,050 --> 00:57:16,740
+you're sending no data at all.
+
+1139
+00:57:16,740 --> 00:57:19,340
+You're wasting a lot of available capacity.
+
+1140
+00:57:19,340 --> 00:57:21,910
+So, we have to find the happy medium,
+
+1141
+00:57:21,910 --> 00:57:23,660
+where we're sending lots of data,
+
+1142
+00:57:23,660 --> 00:57:26,160
+but we're not causing the delay to blow up.
+
+1143
+00:57:26,160 --> 00:57:29,830
+And that's something we have to figure out as we design congestion control.
+
+1144
+00:57:32,250 --> 00:57:35,820
+So, a brief history of how congestion control came to be,
+
+1145
+00:57:35,820 --> 00:57:41,550
+and this history is going to be actually very useful to understand why the algorithm is
+
+1146
+00:57:41,550 --> 00:57:42,750
+the way it is.
+
+1147
+00:57:42,750 --> 00:57:44,260
+So, when we see the algorithm,
+
+1148
+00:57:44,260 --> 00:57:49,450
+it's actually pretty useful to understand why it became... it was implemented the way that
+
+1149
+00:57:49,450 --> 00:57:52,490
+it was, and why we didn't do something maybe cleaner.
+
+1150
+00:57:52,490 --> 00:57:56,910
+So, the reason why congestion control is implemented in the way you're about to see is
+
+1151
+00:57:56,910 --> 00:57:58,870
+because it wasn't there in the first place.
+
+1152
+00:57:58,870 --> 00:58:02,890
+When Kahn and Cerf, I think, were their names,
+
+1153
+00:58:02,890 --> 00:58:06,890
+invented TCP, they had not thought about congestion control.
+
+1154
+00:58:06,890 --> 00:58:09,320
+They just said, we have a reliable protocol,
+
+1155
+00:58:09,320 --> 00:58:11,050
+it's great, we are done.
+
+1156
+00:58:11,050 --> 00:58:15,760
+And what happened was sending was only limited by flow control.
+
+1157
+00:58:15,760 --> 00:58:17,200
+Remember last time we said,
+
+1158
+00:58:17,200 --> 00:58:19,360
+there's two ways to slow down sending.
+
+1159
+00:58:19,360 --> 00:58:20,930
+One is congestion control,
+
+1160
+00:58:20,930 --> 00:58:22,340
+which was invented later.
+
+1161
+00:58:22,340 --> 00:58:26,840
+So, originally, the only way to slow down sending was flow control,
+
+1162
+00:58:26,840 --> 00:58:29,900
+where you said, I only have space for five packets,
+
+1163
+00:58:29,900 --> 00:58:32,780
+slow down, don't send me any more than five packets.
+
+1164
+00:58:32,780 --> 00:58:36,310
+That was the only way you slow down sending.
+
+1165
+00:58:36,310 --> 00:58:38,490
+And what that meant was that,
+
+1166
+00:58:38,490 --> 00:58:40,860
+for example, if packets get dropped,
+
+1167
+00:58:40,860 --> 00:58:41,980
+you don't slow down.
+
+1168
+00:58:41,980 --> 00:58:46,030
+You just keep sending over and over and over at the same rate that you've always been
+
+1169
+00:58:46,030 --> 00:58:48,890
+sending, because there was no other form of control.
+
+1170
+00:58:48,890 --> 00:58:50,780
+It was just flow control,
+
+1171
+00:58:50,780 --> 00:58:53,620
+and besides that, go as fast as you possibly can,
+
+1172
+00:58:53,620 --> 00:58:57,800
+and that's what original TCP did.
+
+1173
+00:58:57,800 --> 00:59:03,410
+Now, unfortunately, everyone going as fast as they possibly can is not a great approach,
+
+1174
+00:59:03,410 --> 00:59:06,430
+because if everyone is going as fast as they can,
+
+1175
+00:59:06,430 --> 00:59:10,630
+you're going to run very close or over this 100% load.
+
+1176
+00:59:10,630 --> 00:59:13,260
+Nobody slowing down, it's like on the freeway,
+
+1177
+00:59:13,260 --> 00:59:15,690
+if everyone can go as fast as they possibly can,
+
+1178
+00:59:15,690 --> 00:59:17,850
+everyone's going to go really fast.
+
+1179
+00:59:17,850 --> 00:59:22,870
+And that led to something called congestion collapse happened in 1986,
+
+1180
+00:59:22,870 --> 00:59:26,070
+and what happened was there was this very critical link.
+
+1181
+00:59:26,070 --> 00:59:30,850
+This is very old, so we're talking old days where there weren't a lot of links to begin
+
+1182
+00:59:30,850 --> 00:59:35,650
+with, and there was this very important backbone link that just stopped working.
+
+1183
+00:59:35,650 --> 00:59:39,100
+All the routers along it were too flooded with data,
+
+1184
+00:59:39,100 --> 00:59:41,160
+so they just all stopped working.
+
+1185
+00:59:41,160 --> 00:59:46,840
+So what actually happens then is the link is no longer working.
+
+1186
+00:59:46,840 --> 00:59:48,130
+It's got super long cues,
+
+1187
+00:59:48,130 --> 00:59:49,530
+it's dropping packets.
+
+1188
+00:59:49,530 --> 00:59:53,150
+So what does everyone do in response to the queue being full?
+
+1189
+00:59:53,150 --> 00:59:55,660
+They just keep sending as fast as they possibly can,
+
+1190
+00:59:55,660 --> 00:59:57,860
+because that's what TCP says to do.
+
+1191
+00:59:57,860 --> 00:59:59,530
+So the link itself is full,
+
+1192
+00:59:59,530 --> 01:00:01,260
+packets are getting dropped,
+
+1193
+01:00:01,260 --> 01:00:02,930
+and what do I do when a packet is dropped?
+
+1194
+01:00:02,930 --> 01:00:05,880
+I just keep resending it over and over again,
+
+1195
+01:00:05,880 --> 01:00:07,200
+causing more flooding,
+
+1196
+01:00:07,200 --> 01:00:09,200
+and while those packets didn't get there either,
+
+1197
+01:00:09,200 --> 01:00:11,090
+so I keep flooding more and more and more,
+
+1198
+01:00:11,090 --> 01:00:13,470
+and that link was just completely toast.
+
+1199
+01:00:13,470 --> 01:00:18,530
+And if we read the quote that the two inventors of congestion control wrote,
+
+1200
+01:00:18,530 --> 01:00:21,250
+they basically said this was a congestion collapse,
+
+1201
+01:00:21,250 --> 01:00:24,280
+and a link, actually here at UC Berkeley,
+
+1202
+01:00:24,280 --> 01:00:27,130
+that was separated by roughly 400 yards,
+
+1203
+01:00:27,130 --> 01:00:28,550
+so like a five minute walk.
+
+1204
+01:00:28,550 --> 01:00:32,140
+It went from 32,000 bytes per second,
+
+1205
+01:00:32,140 --> 01:00:33,910
+that was fast for 1986,
+
+1206
+01:00:33,910 --> 01:00:36,790
+down to 40 bytes per second.
+
+1207
+01:00:36,790 --> 01:00:40,450
+So we went from 32,000 to 40.
+
+1208
+01:00:40,450 --> 01:00:43,640
+And these two were fascinated by why that happened,
+
+1209
+01:00:43,640 --> 01:00:45,200
+and they said in particular,
+
+1210
+01:00:45,200 --> 01:00:48,150
+we wonder if TCP was misbehaving,
+
+1211
+01:00:48,150 --> 01:00:53,160
+or if it could be tuned to work better under abysmal network conditions,
+
+1212
+01:00:53,160 --> 01:00:54,730
+like the one where the link is full.
+
+1213
+01:00:54,730 --> 01:00:57,300
+And the answer to both these questions was,
+
+1214
+01:00:57,300 --> 01:01:00,430
+yes, so that's where congestion control comes from.
+
+1215
+01:01:00,430 --> 01:01:01,840
+This link got flooded,
+
+1216
+01:01:01,840 --> 01:01:04,400
+everyone kept sending at the same fast rate,
+
+1217
+01:01:04,400 --> 01:01:06,330
+and these two had to come up with a fix.
+
+1218
+01:01:08,390 --> 01:01:14,640
+So this is not a clean state problem, which you have flooded.
+
+1219
+01:01:14,640 --> 01:01:17,110
+Yeah, the question was,
+
+1220
+01:01:17,110 --> 01:01:20,160
+is the word flooding here related to link state at all?
+
+1221
+01:01:20,160 --> 01:01:23,590
+It's not, we're just saying that the network itself has too many packets.
+
+1222
+01:01:25,130 --> 01:01:26,260
+Did they use link state?
+
+1223
+01:01:26,260 --> 01:01:26,710
+I don't know.
+
+1224
+01:01:27,870 --> 01:01:29,810
+The important thing is just that the network is flooded.
+
+1225
+01:01:32,290 --> 01:01:33,990
+So how do they solve it?
+
+1226
+01:01:33,990 --> 01:01:36,100
+We have these two people, carols and Jacobson.
+
+1227
+01:01:36,100 --> 01:01:37,110
+There's their names.
+
+1228
+01:01:37,110 --> 01:01:38,400
+There are their names again.
+
+1229
+01:01:38,400 --> 01:01:39,380
+They were here at Berkeley.
+
+1230
+01:01:39,380 --> 01:01:41,910
+They were working on an operating system.
+
+1231
+01:01:41,910 --> 01:01:47,140
+And remember, we said that TCP is implemented in your operating system.
+
+1232
+01:01:47,140 --> 01:01:55,130
+The reason why your computer can connect to the internet is because it has code that runs TCP, and it's on your computer.
+
+1233
+01:01:55,130 --> 01:01:58,430
+So because these two were working on an operating system,
+
+1234
+01:01:58,430 --> 01:02:01,240
+that meant they had access to the TCP code.
+
+1235
+01:02:01,240 --> 01:02:03,950
+So when they noticed the congestion collapse,
+
+1236
+01:02:03,950 --> 01:02:06,370
+they just went into the operating system,
+
+1237
+01:02:06,370 --> 01:02:10,220
+added a couple of fixes in the code of TCP itself,
+
+1238
+01:02:10,220 --> 01:02:13,430
+and turns out what they did worked pretty well.
+
+1239
+01:02:13,430 --> 01:02:14,740
+And it's what we'll seek.
+
+1240
+01:02:14,740 --> 01:02:15,780
+And because it worked,
+
+1241
+01:02:15,780 --> 01:02:18,040
+everyone was like, well, that works.
+
+1242
+01:02:18,040 --> 01:02:21,180
+So we're going to add it to our operating system as well.
+
+1243
+01:02:21,180 --> 01:02:26,860
+So very quickly, everyone added the fix and the canonical implementation of TCP,
+
+1244
+01:02:26,860 --> 01:02:28,910
+the one that all of our computers have,
+
+1245
+01:02:28,910 --> 01:02:32,760
+they all basically have a copy of the code that these two guys wrote.
+
+1246
+01:02:32,760 --> 01:02:35,340
+So that's how congestion control was implemented.
+
+1247
+01:02:35,340 --> 01:02:39,350
+It was a fix in response to this problem that happened all of a sudden.
+
+1248
+01:02:39,350 --> 01:02:41,250
+It wasn't there in the beginning.
+
+1249
+01:02:41,250 --> 01:02:43,280
+We threw it in there at the end,
+
+1250
+01:02:43,280 --> 01:02:45,440
+or after TCP was finished,
+
+1251
+01:02:45,440 --> 01:02:48,150
+to make it better and fix this problem.
+
+1252
+01:02:48,150 --> 01:02:51,860
+And that is actually going to have a big impact on the design.
+
+1253
+01:02:51,860 --> 01:02:53,680
+It's not something we made from scratch.
+
+1254
+01:02:53,680 --> 01:02:56,160
+It's something we tossed in at the end.
+
+1255
+01:02:56,160 --> 01:02:58,430
+And so it's an ad hoc patch,
+
+1256
+01:02:58,430 --> 01:02:59,930
+not in the original design.
+
+1257
+01:02:59,930 --> 01:03:01,960
+And we put it in the routers.
+
+1258
+01:03:01,960 --> 01:03:02,930
+Not the routers.
+
+1259
+01:03:02,930 --> 01:03:04,910
+We put it in the operating system,
+
+1260
+01:03:04,910 --> 01:03:08,390
+possibly just because they had access to the operating system.
+
+1261
+01:03:08,390 --> 01:03:10,490
+If they had access to routers,
+
+1262
+01:03:10,490 --> 01:03:11,970
+the solution might be different.
+
+1263
+01:03:11,970 --> 01:03:13,940
+But that's what they had access to.
+
+1264
+01:03:13,940 --> 01:03:17,170
+That's why the solution will live in the code for TCP.
+
+1265
+01:03:18,750 --> 01:03:20,130
+So fast forward to today,
+
+1266
+01:03:20,130 --> 01:03:23,440
+how well was this fix in terms of succeeding?
+
+1267
+01:03:23,440 --> 01:03:24,600
+It worked pretty well.
+
+1268
+01:03:24,600 --> 01:03:31,240
+So since then, there have been fixes and the congestion control algorithm has been improved.
+
+1269
+01:03:31,240 --> 01:03:34,680
+But most of the original ideals are actually still there.
+
+1270
+01:03:34,680 --> 01:03:37,570
+And since then, we haven't really had any congestion collapses.
+
+1271
+01:03:37,570 --> 01:03:41,430
+So it seems like what they've done is pretty effective.
+
+1272
+01:03:41,430 --> 01:03:45,090
+So that's your little history story of how congestion control came to be.
+
+1273
+01:03:49,560 --> 01:03:55,160
+Okay, now that we know where congestion control came from and why it was implemented,
+
+1274
+01:03:55,160 --> 01:03:57,560
+let's talk about why this is such a hard problem.
+
+1275
+01:03:57,560 --> 01:04:02,860
+So here are some examples to show you why congestion control is hard.
+
+1276
+01:04:02,860 --> 01:04:05,680
+So let's say that we have two flows,
+
+1277
+01:04:05,680 --> 01:04:10,820
+A sending data to C, and A also wants to send data to F.
+
+1278
+01:04:10,820 --> 01:04:16,220
+So that means that some links are shared and it's kind of like painting little nits,
+
+1279
+01:04:16,220 --> 01:04:19,220
+but let's pretend like the numbers are bandwidths.
+
+1280
+01:04:19,220 --> 01:04:22,450
+And let's just ignore the bandwidths of these links with no number.
+
+1281
+01:04:22,450 --> 01:04:23,680
+We'll just pretend they're infinite.
+
+1282
+01:04:23,680 --> 01:04:26,390
+This is just, for example, people.
+
+1283
+01:04:26,390 --> 01:04:29,560
+So let's say A wants to send data to C,
+
+1284
+01:04:29,560 --> 01:04:32,320
+and A also wants to send data to F.
+
+1285
+01:04:32,320 --> 01:04:34,510
+So we, yes, the masterminds,
+
+1286
+01:04:34,510 --> 01:04:40,190
+we can look at this whole picture and try to come up with the optimal rate at which A sends data.
+
+1287
+01:04:40,190 --> 01:04:42,550
+So if I look at this path in gold,
+
+1288
+01:04:42,550 --> 01:04:44,630
+it seems like the bottleneck is two.
+
+1289
+01:04:44,630 --> 01:04:48,640
+So A should send data at rate two gigabits per second.
+
+1290
+01:04:48,640 --> 01:04:51,510
+And this path on pink has a bottleneck of 10.
+
+1291
+01:04:51,510 --> 01:04:54,550
+So let's send data at 10 gigabits per second.
+
+1292
+01:04:54,550 --> 01:04:56,640
+So us, as the masterminds,
+
+1293
+01:04:56,640 --> 01:04:59,290
+we can see that 10 and 2 are the correct numbers.
+
+1294
+01:04:59,290 --> 01:05:03,030
+But A, how does A know that these are the correct numbers?
+
+1295
+01:05:03,030 --> 01:05:05,030
+Because A is the one sending out data.
+
+1296
+01:05:05,030 --> 01:05:07,820
+How does A know that 10 and 2 are the correct numbers?
+
+1297
+01:05:07,820 --> 01:05:09,010
+It's not so clear.
+
+1298
+01:05:09,010 --> 01:05:12,560
+And the number is actually different depending on who you're sending data to.
+
+1299
+01:05:13,880 --> 01:05:15,200
+But it gets worse.
+
+1300
+01:05:15,200 --> 01:05:19,070
+Here's an example where I'm sending data to E in both cases,
+
+1301
+01:05:19,070 --> 01:05:22,070
+but it depends on which path the packet takes.
+
+1302
+01:05:22,070 --> 01:05:24,530
+If the packet takes this path up top,
+
+1303
+01:05:24,530 --> 01:05:27,010
+we can see that the bottleneck is one.
+
+1304
+01:05:27,010 --> 01:05:28,950
+But if we take the path down here,
+
+1305
+01:05:28,950 --> 01:05:30,360
+the bottleneck is 10.
+
+1306
+01:05:30,360 --> 01:05:32,120
+And again, if you're A,
+
+1307
+01:05:32,120 --> 01:05:36,680
+how do you know if you're supposed to send that one, or 10, or something in between?
+
+1308
+01:05:36,680 --> 01:05:38,860
+You don't have a picture of this network.
+
+1309
+01:05:38,860 --> 01:05:42,200
+You don't know exactly what path your packet is taking.
+
+1310
+01:05:42,200 --> 01:05:43,860
+So it's not really clear,
+
+1311
+01:05:43,860 --> 01:05:47,640
+do you use 1, do you use 10, or something else?
+
+1312
+01:05:47,640 --> 01:05:50,840
+Another challenge of congestion control.
+
+1313
+01:05:50,840 --> 01:05:54,980
+And it gets worse, because what if you're not the only one sending packets?
+
+1314
+01:05:54,980 --> 01:05:57,210
+What if A is sending packets to F,
+
+1315
+01:05:57,210 --> 01:05:59,530
+and B is sending packets to E,
+
+1316
+01:05:59,530 --> 01:06:02,180
+and they just so happen to share certain links?
+
+1317
+01:06:02,180 --> 01:06:08,940
+For example, this link right here between R1 and R2 is shared between these two connections.
+
+1318
+01:06:08,940 --> 01:06:10,340
+So if we want to be fair,
+
+1319
+01:06:10,340 --> 01:06:14,230
+we might say that A, you can send 1 gigabit per second,
+
+1320
+01:06:14,230 --> 01:06:16,720
+and B, you can send 2 gigabits per second.
+
+1321
+01:06:16,720 --> 01:06:18,900
+So that's one possible answer.
+
+1322
+01:06:18,900 --> 01:06:23,160
+Maybe another answer is that maybe A gets more, maybe B gets less.
+
+1323
+01:06:23,160 --> 01:06:25,490
+How do they both know that the answer is one?
+
+1324
+01:06:25,490 --> 01:06:28,300
+How do they know that someone else is sending data along that link?
+
+1325
+01:06:28,300 --> 01:06:30,680
+How do they know that one is the answer?
+
+1326
+01:06:30,680 --> 01:06:34,680
+Again, we're starting to feel why this is such a hard problem to solve.
+
+1327
+01:06:36,380 --> 01:06:37,850
+Now, what if someone else joins?
+
+1328
+01:06:37,850 --> 01:06:40,620
+What if D says I want to send data to D,
+
+1329
+01:06:40,620 --> 01:06:43,370
+so G is sending data to D?
+
+1330
+01:06:43,370 --> 01:06:46,140
+Well, now it's kind of not clear what to do,
+
+1331
+01:06:46,140 --> 01:06:51,580
+because B to E was already using 1 gigabit of capacity.
+
+1332
+01:06:51,580 --> 01:06:58,660
+So here, B to E was using all 1 gigabit per second of capacity on this link.
+
+1333
+01:06:58,660 --> 01:07:00,280
+If someone else joins,
+
+1334
+01:07:00,280 --> 01:07:02,080
+now we have to tell B to slow down.
+
+1335
+01:07:02,080 --> 01:07:05,340
+It has to say, well, you can't send that one anymore.
+
+1336
+01:07:05,340 --> 01:07:07,160
+You have to send that 0.5,
+
+1337
+01:07:07,160 --> 01:07:10,210
+so that we can give 0.5 to this flow in blue.
+
+1338
+01:07:10,210 --> 01:07:14,680
+So somehow, someone else joining causes B to slow down.
+
+1339
+01:07:14,680 --> 01:07:16,360
+How does B know to slow down?
+
+1340
+01:07:16,360 --> 01:07:17,100
+It's not clear.
+
+1341
+01:07:17,100 --> 01:07:21,170
+And even worse, if B slows down to 0.5,
+
+1342
+01:07:21,170 --> 01:07:23,760
+well, what about this link with Cost 2?
+
+1343
+01:07:23,760 --> 01:07:26,020
+Could A to F now speed up?
+
+1344
+01:07:26,020 --> 01:07:28,510
+Because B is only using 0.5 here,
+
+1345
+01:07:28,510 --> 01:07:31,970
+so maybe A should speed up to 1.5?
+
+1346
+01:07:31,970 --> 01:07:34,530
+So we have all these different connections,
+
+1347
+01:07:34,530 --> 01:07:39,620
+and this connection in blue and this connection in gold have no links in common,
+
+1348
+01:07:39,620 --> 01:07:44,300
+and yet adding the blue flow actually affected the gold flow.
+
+1349
+01:07:44,300 --> 01:07:47,580
+So blue caused pink to slow down,
+
+1350
+01:07:47,580 --> 01:07:50,730
+and then pink slowing down caused gold to speed up.
+
+1351
+01:07:50,730 --> 01:07:53,750
+And now we have this 0.5 and 1.5 balance.
+
+1352
+01:07:53,750 --> 01:07:56,780
+So again, we haven't solved any of these problems yet.
+
+1353
+01:07:56,780 --> 01:08:01,440
+We're just trying to get across that congestion control is a hard problem to fix.
+
+1354
+01:08:01,440 --> 01:08:08,600
+And even when we have this global picture of the entire network and all the flows on the
+
+1355
+01:08:08,600 --> 01:08:12,600
+network, we are having kind of a hard time figuring out what the optimal rates are.
+
+1356
+01:08:12,600 --> 01:08:17,020
+So this is the problem that the designers were faced with and had to solve.
+
+1357
+01:08:25,060 --> 01:08:28,960
+The question was, do routers have the same bandwidth?
+
+1358
+01:08:28,960 --> 01:08:31,010
+Bandwidth is something associated with the link.
+
+1359
+01:08:31,010 --> 01:08:32,730
+When we talked about link properties,
+
+1360
+01:08:32,730 --> 01:08:35,560
+bandwidth is associated with links, not the routers.
+
+1361
+01:08:37,400 --> 01:08:41,340
+The question was router processing capacity, at least for this slide,
+
+1362
+01:08:41,340 --> 01:08:42,770
+we're assuming it's infinite.
+
+1363
+01:08:42,770 --> 01:08:45,350
+Routers could have finite processing capacity,
+
+1364
+01:08:45,350 --> 01:08:46,880
+but not thinking about that here.
+
+1365
+01:08:49,840 --> 01:08:52,930
+So to summarize why congestion control is so hard,
+
+1366
+01:08:52,930 --> 01:08:55,950
+we already saw that if you're sending data,
+
+1367
+01:08:55,950 --> 01:08:58,780
+and you want to find the correct rate to send data,
+
+1368
+01:08:58,780 --> 01:09:01,640
+that depends on where you're sending data to.
+
+1369
+01:09:01,640 --> 01:09:04,450
+What path you take to that destination,
+
+1370
+01:09:04,450 --> 01:09:06,750
+who else is using links on that path,
+
+1371
+01:09:06,750 --> 01:09:09,940
+who else is using links with those connections,
+
+1372
+01:09:09,940 --> 01:09:11,500
+and so on and so forth.
+
+1373
+01:09:11,500 --> 01:09:16,520
+So it's a problem that has all these different dependencies for you to find the optimal number.
+
+1374
+01:09:16,520 --> 01:09:19,260
+And the second problem is that it's a global problem.
+
+1375
+01:09:19,260 --> 01:09:21,830
+So if you want the truly best answer,
+
+1376
+01:09:21,830 --> 01:09:26,720
+for example, you want to derive that .5 and 1.5 are the best numbers,
+
+1377
+01:09:26,720 --> 01:09:29,100
+you need a global view of the network,
+
+1378
+01:09:29,100 --> 01:09:30,760
+and all of its connections,
+
+1379
+01:09:30,760 --> 01:09:32,230
+just like we did.
+
+1380
+01:09:32,230 --> 01:09:34,520
+So solving this without a global view,
+
+1381
+01:09:34,520 --> 01:09:36,520
+which is the situation real-world hosts face,
+
+1382
+01:09:36,520 --> 01:09:38,650
+is another challenge we have to solve.
+
+1383
+01:09:38,650 --> 01:09:40,940
+It's a very interdependent problem.
+
+1384
+01:09:40,940 --> 01:09:43,340
+There's no way for you to solve it by yourself,
+
+1385
+01:09:43,340 --> 01:09:45,790
+because it depends on what everyone else is doing,
+
+1386
+01:09:45,790 --> 01:09:49,050
+and yet you have to solve it without a global view.
+
+1387
+01:09:49,050 --> 01:09:54,310
+So hopefully we scared you into believing that this is a pretty tricky problem to solve,
+
+1388
+01:09:54,310 --> 01:09:55,820
+but we will solve it.
+
+1389
+01:09:55,820 --> 01:09:57,820
+We have to solve it, so we will.
+
+1390
+01:10:00,640 --> 01:10:07,210
+So it turns out there are actually some analogs to this problem that exist in other fields of computer science.
+
+1391
+01:10:07,210 --> 01:10:09,450
+So we didn't really have to start from scratch,
+
+1392
+01:10:09,450 --> 01:10:12,520
+although there are some unique challenges to congestion control.
+
+1393
+01:10:12,520 --> 01:10:16,330
+So if you have ever taken a data-based class,
+
+1394
+01:10:16,330 --> 01:10:18,340
+maybe an operating systems class,
+
+1395
+01:10:18,340 --> 01:10:22,800
+you've probably seen resource allocation problems.
+
+1396
+01:10:22,800 --> 01:10:27,690
+These are problems where we have a limited amount of things, whatever that thing is,
+
+1397
+01:10:27,690 --> 01:10:32,320
+and we have to distribute that thing among lots of people who want it in a way that seems
+
+1398
+01:10:32,320 --> 01:10:36,060
+fair, or a way that makes everyone happy, whatever that means.
+
+1399
+01:10:36,060 --> 01:10:40,490
+So for example, if you've taken an operating systems class,
+
+1400
+01:10:40,490 --> 01:10:43,000
+your CPU has limited cycles,
+
+1401
+01:10:43,000 --> 01:10:47,430
+and yet you have all these different programs competing for CPU time.
+
+1402
+01:10:47,430 --> 01:10:51,300
+So your CPU has to decide how much time do I give to this program,
+
+1403
+01:10:51,300 --> 01:10:53,170
+how much time do I give to this program,
+
+1404
+01:10:53,170 --> 01:10:55,180
+how do I make sure that everyone's happy,
+
+1405
+01:10:55,180 --> 01:10:58,900
+that's something you might do in an operating systems course.
+
+1406
+01:10:58,900 --> 01:11:01,850
+Or maybe like a database course you have to figure out,
+
+1407
+01:11:01,850 --> 01:11:03,570
+there's a limited amount of memory,
+
+1408
+01:11:03,570 --> 01:11:08,220
+how do I give enough memory to this process, this process, and this process,
+
+1409
+01:11:08,220 --> 01:11:10,100
+how do I make everyone happy.
+
+1410
+01:11:10,100 --> 01:11:14,980
+So giving limited resources out to everyone is a resource allocation problem,
+
+1411
+01:11:14,980 --> 01:11:20,280
+and congestion control is just one example of a resource allocation problem.
+
+1412
+01:11:20,280 --> 01:11:21,640
+Bandwidth is limited,
+
+1413
+01:11:21,640 --> 01:11:23,120
+everyone wants bandwidth,
+
+1414
+01:11:23,120 --> 01:11:26,300
+how do we dish it out in a way that makes everyone happy.
+
+1415
+01:11:26,300 --> 01:11:29,780
+But unlike problems like CPU scheduling,
+
+1416
+01:11:29,780 --> 01:11:34,200
+congestion control is even harder because of the things we've talked about.
+
+1417
+01:11:34,200 --> 01:11:38,050
+A change in one place can affect everyone else,
+
+1418
+01:11:38,050 --> 01:11:40,880
+that's something that's not quite true in CPU scheduling.
+
+1419
+01:11:40,880 --> 01:11:43,030
+The topology is changing,
+
+1420
+01:11:43,030 --> 01:11:46,300
+that's something that's not entirely true in CPU scheduling.
+
+1421
+01:11:46,300 --> 01:11:48,020
+Things are always changing,
+
+1422
+01:11:48,020 --> 01:11:52,640
+the connections are starting and ending at totally unexpected times.
+
+1423
+01:11:52,640 --> 01:11:55,230
+And again, there's no global view,
+
+1424
+01:11:55,230 --> 01:11:56,980
+that's probably the biggest difference.
+
+1425
+01:11:56,980 --> 01:12:01,780
+If you're the CPU, you know exactly what programs are running on the computer.
+
+1426
+01:12:01,780 --> 01:12:05,530
+But here, you don't know what connections exist on the network.
+
+1427
+01:12:05,530 --> 01:12:07,520
+You don't even know what the network looks like,
+
+1428
+01:12:07,520 --> 01:12:11,830
+and yet you have to solve this problem all by yourself.
+
+1429
+01:12:11,830 --> 01:12:13,660
+So that's a pretty tricky thing we have to solve.
+
+1430
+01:12:19,430 --> 01:12:21,730
+Okay, the last thing we will talk about,
+
+1431
+01:12:21,730 --> 01:12:26,020
+before we actually dive into solving congestion control for real,
+
+1432
+01:12:26,020 --> 01:12:29,830
+is to think about the space of possible solutions.
+
+1433
+01:12:29,830 --> 01:12:32,850
+There's actually lots of different ways to tackle this problem,
+
+1434
+01:12:32,850 --> 01:12:37,730
+and even though the TCP folks chose a specific solution,
+
+1435
+01:12:37,730 --> 01:12:41,190
+it doesn't mean we should rule out any other possible solution.
+
+1436
+01:12:41,190 --> 01:12:43,890
+So let's take a look at some other things you could have done.
+
+1437
+01:12:43,890 --> 01:12:47,460
+So all the different algorithms we will see,
+
+1438
+01:12:47,460 --> 01:12:50,230
+they all have pretty similar design goals.
+
+1439
+01:12:50,230 --> 01:12:52,960
+So one thing we want is to avoid congestion.
+
+1440
+01:12:52,960 --> 01:12:59,190
+We do not want to spam the network with so many packets that the delay is getting out of
+
+1441
+01:12:59,190 --> 01:13:01,270
+control and packets are getting dropped.
+
+1442
+01:13:01,270 --> 01:13:05,320
+So we want to not send too much to avoid congestion.
+
+1443
+01:13:05,320 --> 01:13:08,510
+But we also saw we don't want to send too little,
+
+1444
+01:13:08,510 --> 01:13:11,080
+because if you just send absolutely nothing,
+
+1445
+01:13:11,080 --> 01:13:13,010
+you don't have any congestion,
+
+1446
+01:13:13,010 --> 01:13:16,230
+but now you're wasting a lot of unused bandwidth.
+
+1447
+01:13:16,230 --> 01:13:17,570
+So that's bad too.
+
+1448
+01:13:17,570 --> 01:13:18,900
+So don't send too much,
+
+1449
+01:13:18,900 --> 01:13:21,220
+but don't send too little either.
+
+1450
+01:13:21,220 --> 01:13:24,230
+So one and two are tradeoffs that you have to balance.
+
+1451
+01:13:24,230 --> 01:13:29,450
+Another thing that we should keep in mind is we would like some form of fairness.
+
+1452
+01:13:29,450 --> 01:13:34,770
+We don't want one connection to hog all of the bandwidth and cause everyone else's
+
+1453
+01:13:34,770 --> 01:13:36,490
+availability to drop to zero.
+
+1454
+01:13:36,490 --> 01:13:39,860
+That would be a pretty bad way to allocate resources.
+
+1455
+01:13:39,860 --> 01:13:42,350
+Now fairness is kind of subjective.
+
+1456
+01:13:42,350 --> 01:13:43,730
+What does it mean to be fair?
+
+1457
+01:13:43,730 --> 01:13:45,790
+That's something we have to explore too.
+
+1458
+01:13:45,790 --> 01:13:47,650
+Who decides what's fair?
+
+1459
+01:13:47,650 --> 01:13:49,220
+What does it mean to be fair?
+
+1460
+01:13:49,220 --> 01:13:51,740
+If you get more and I get less,
+
+1461
+01:13:51,740 --> 01:13:52,810
+is that fair?
+
+1462
+01:13:52,810 --> 01:13:54,450
+Maybe you're more important.
+
+1463
+01:13:54,450 --> 01:13:55,350
+So you should get more.
+
+1464
+01:13:55,350 --> 01:13:56,270
+Is that fair?
+
+1465
+01:13:56,270 --> 01:13:59,850
+So there's all these different notions of fairness that we have to solve as well.
+
+1466
+01:13:59,850 --> 01:14:05,630
+And finally, we have to make sure that the algorithm is practical and realistic to implement.
+
+1467
+01:14:05,630 --> 01:14:11,090
+So we can't do something like we were doing earlier where we had this picture and we looked at it and we said,
+
+1468
+01:14:11,090 --> 01:14:13,640
+okay, you get 0.5 and you get 1.5,
+
+1469
+01:14:13,640 --> 01:14:16,100
+this would never work on the real internet.
+
+1470
+01:14:16,100 --> 01:14:22,190
+So we need something that's actually practical that can be done at every host separately, for example.
+
+1471
+01:14:22,190 --> 01:14:25,690
+And the ultimate goal is to trade off between all four of these.
+
+1472
+01:14:25,690 --> 01:14:27,260
+It's not just to maximize one.
+
+1473
+01:14:27,260 --> 01:14:31,890
+As mentioned, you could solve problem one by sending one byte per minute.
+
+1474
+01:14:31,890 --> 01:14:33,110
+Okay, great.
+
+1475
+01:14:33,110 --> 01:14:36,890
+You're not congesting the network because you're only sending one byte per minute,
+
+1476
+01:14:36,890 --> 01:14:39,980
+but you're giving the user an absolutely terrible experience.
+
+1477
+01:14:39,980 --> 01:14:41,570
+So we can't do that.
+
+1478
+01:14:41,570 --> 01:14:45,770
+So these are all four goals that we have to balance in any good solution.
+
+1479
+01:14:48,270 --> 01:14:52,270
+So that being said, what are all the different types of solutions that exist?
+
+1480
+01:14:52,270 --> 01:14:55,930
+Here are three different categories of solutions.
+
+1481
+01:14:55,930 --> 01:14:59,610
+And each one has a whole space of possible things you can do.
+
+1482
+01:14:59,610 --> 01:15:02,100
+So we'll go through each one one by one.
+
+1483
+01:15:02,100 --> 01:15:06,410
+One thing you could do is actually go back to our old friend reservations.
+
+1484
+01:15:06,410 --> 01:15:08,390
+Remember circuits switching reservations,
+
+1485
+01:15:08,390 --> 01:15:14,370
+where we said that you can reserve bandwidth at the start of your connection that
+
+1486
+01:15:14,370 --> 01:15:16,980
+that bandwidth is yours and belongs to no one else.
+
+1487
+01:15:16,980 --> 01:15:20,690
+And when you're done, you release it for everyone else to use.
+
+1488
+01:15:20,690 --> 01:15:25,350
+That actually works because if you reserve bandwidth, you can avoid congestion.
+
+1489
+01:15:25,350 --> 01:15:31,180
+The link can say, I'm going to take my bandwidth of five.
+
+1490
+01:15:31,180 --> 01:15:32,910
+This person has reserved two.
+
+1491
+01:15:32,910 --> 01:15:35,720
+This person has reserved three.
+
+1492
+01:15:35,720 --> 01:15:39,080
+So I am full, so I'm not going to take any more reservations.
+
+1493
+01:15:39,080 --> 01:15:45,270
+That's one way to give resources to everyone and to make sure that no one is congesting the network.
+
+1494
+01:15:45,270 --> 01:15:49,280
+So it does work, but there are some problems with it.
+
+1495
+01:15:49,280 --> 01:15:53,010
+So one problem is you have to know how much bandwidth you want ahead of time.
+
+1496
+01:15:53,010 --> 01:15:55,010
+That might not always be true.
+
+1497
+01:15:55,010 --> 01:15:56,300
+When you start a connection,
+
+1498
+01:15:56,300 --> 01:15:58,520
+do you know how much data you're downloading?
+
+1499
+01:15:58,520 --> 01:15:59,730
+Maybe not.
+
+1500
+01:15:59,730 --> 01:16:05,030
+And another problem is it's hard to implement because the entire internet doesn't use
+
+1501
+01:16:05,030 --> 01:16:08,230
+circuit switching for all the reasons that we talked about last time.
+
+1502
+01:16:08,230 --> 01:16:11,740
+So it's not entirely clear how you would actually do this.
+
+1503
+01:16:11,740 --> 01:16:17,630
+You'd have to switch the whole internet to reservations and that's not something we can easily do.
+
+1504
+01:16:17,630 --> 01:16:20,100
+So there are some problems with reservations.
+
+1505
+01:16:20,100 --> 01:16:22,680
+It's also not the most efficient use of bandwidth.
+
+1506
+01:16:22,680 --> 01:16:25,350
+If you reserve five and you're only using two,
+
+1507
+01:16:25,350 --> 01:16:26,980
+you're letting three go unused.
+
+1508
+01:16:26,980 --> 01:16:27,850
+Not so great.
+
+1509
+01:16:29,030 --> 01:16:34,190
+Now, a whole another category that's separate from reservations is to actually stick some
+
+1510
+01:16:34,190 --> 01:16:36,500
+pricing into the whole problem.
+
+1511
+01:16:36,500 --> 01:16:39,840
+So if you ask an economist how to solve congestion control,
+
+1512
+01:16:39,840 --> 01:16:42,560
+they would probably tell you to do something like this.
+
+1513
+01:16:42,560 --> 01:16:44,150
+So the analogy here is,
+
+1514
+01:16:44,150 --> 01:16:45,880
+if you've ever been on the highway,
+
+1515
+01:16:45,880 --> 01:16:50,860
+you see those express lanes and they tell you how much it costs to drive along them,
+
+1516
+01:16:50,860 --> 01:16:53,430
+but the cost changes depending on the time of day.
+
+1517
+01:16:53,430 --> 01:16:56,230
+So if you drive on that lane late at night,
+
+1518
+01:16:56,230 --> 01:16:58,830
+when there's no traffic, it costs you a dollar,
+
+1519
+01:16:58,830 --> 01:17:02,790
+but when there's a lot of traffic and that lane will save you a lot of time,
+
+1520
+01:17:02,790 --> 01:17:04,360
+it costs you $10.
+
+1521
+01:17:04,360 --> 01:17:08,480
+We could take that same idea and apply it to the internet.
+
+1522
+01:17:08,480 --> 01:17:14,050
+We can say, if you want to use the network and it's congested, you got to pay more.
+
+1523
+01:17:14,050 --> 01:17:19,530
+And that will cause people to stop using the network and cause the network to become less congested.
+
+1524
+01:17:19,530 --> 01:17:23,760
+And if no one's using the network, then using the network is very cheap.
+
+1525
+01:17:23,760 --> 01:17:29,770
+So you can crank up the price when the network is congested and cause people to stop using
+
+1526
+01:17:29,770 --> 01:17:31,770
+the network, because it's too much to pay.
+
+1527
+01:17:31,770 --> 01:17:36,770
+Or you could say, the people who pay the most get the best traffic and everyone who
+
+1528
+01:17:36,770 --> 01:17:38,750
+doesn't pay, they get dropped.
+
+1529
+01:17:38,750 --> 01:17:41,320
+So that also reduces the amount of demand.
+
+1530
+01:17:41,320 --> 01:17:43,330
+We just abandon the people who aren't paying.
+
+1531
+01:17:43,330 --> 01:17:49,530
+The main problem here is that it requires a business model that doesn't really exist on the internet.
+
+1532
+01:17:49,530 --> 01:17:51,440
+When we talked about packet switching,
+
+1533
+01:17:51,440 --> 01:17:54,390
+we weren't really keeping track of who was paying.
+
+1534
+01:17:54,390 --> 01:17:57,060
+Like the IP header, it doesn't say how much you're paying.
+
+1535
+01:17:57,060 --> 01:18:02,280
+So it's not really clear how you would prioritize people who pay more.
+
+1536
+01:18:02,280 --> 01:18:05,910
+So for better or worse, pricing is not what people did.
+
+1537
+01:18:05,910 --> 01:18:09,090
+It requires a model that just doesn't exist on the internet.
+
+1538
+01:18:09,090 --> 01:18:10,910
+So the final solution,
+
+1539
+01:18:10,910 --> 01:18:13,080
+and the one that people actually use,
+
+1540
+01:18:13,080 --> 01:18:15,270
+is something called dynamic adjustment.
+
+1541
+01:18:15,270 --> 01:18:16,740
+And here what you do is,
+
+1542
+01:18:16,740 --> 01:18:19,200
+you figure out how congested the network is,
+
+1543
+01:18:19,200 --> 01:18:21,530
+and that's something we have to figure out how to do.
+
+1544
+01:18:21,530 --> 01:18:22,650
+You try to figure out,
+
+1545
+01:18:22,650 --> 01:18:24,090
+is it really busy right now,
+
+1546
+01:18:24,090 --> 01:18:25,570
+or is it pretty open?
+
+1547
+01:18:25,570 --> 01:18:27,490
+And you adjust your rate accordingly.
+
+1548
+01:18:27,490 --> 01:18:31,000
+If you notice that it's really busy, you slow down.
+
+1549
+01:18:31,000 --> 01:18:32,440
+And if it's not that busy,
+
+1550
+01:18:32,440 --> 01:18:34,150
+you can keep sending out your current rate.
+
+1551
+01:18:34,150 --> 01:18:36,970
+So this is what the modern internet does.
+
+1552
+01:18:36,970 --> 01:18:38,540
+Everyone sends packets.
+
+1553
+01:18:38,540 --> 01:18:42,310
+But if you notice that things are getting pretty slow,
+
+1554
+01:18:42,310 --> 01:18:44,230
+it seems like the network's pretty congested,
+
+1555
+01:18:44,230 --> 01:18:46,360
+you back off and you slow down.
+
+1556
+01:18:46,360 --> 01:18:49,880
+The main downside here is that everyone has to be good citizens.
+
+1557
+01:18:49,880 --> 01:18:50,830
+You can't cheat.
+
+1558
+01:18:50,830 --> 01:18:54,440
+We rely on everyone to follow the rules.
+
+1559
+01:18:54,440 --> 01:18:57,300
+If it's congested, everyone needs to slow down.
+
+1560
+01:18:57,300 --> 01:19:00,310
+If it's congested and you just keep sending at the same rate,
+
+1561
+01:19:00,310 --> 01:19:02,350
+you're going to cause congestion collapse.
+
+1562
+01:19:02,350 --> 01:19:03,090
+Don't do that.
+
+1563
+01:19:03,090 --> 01:19:08,650
+So everyone has to be good citizens and slow down when the network is congested.
+
+1564
+01:19:08,650 --> 01:19:09,770
+And later at the very end,
+
+1565
+01:19:09,770 --> 01:19:12,150
+we'll talk about how to prevent cheating.
+
+1566
+01:19:12,150 --> 01:19:15,180
+But this third approach is what people chose.
+
+1567
+01:19:15,180 --> 01:19:17,890
+But do know that in different internet designs,
+
+1568
+01:19:17,890 --> 01:19:21,150
+these other two categories could have also been viable.
+
+1569
+01:19:22,750 --> 01:19:24,950
+So here's the taxonomy so far.
+
+1570
+01:19:24,950 --> 01:19:29,810
+There are three possible approaches or categories of approaches that we've talked about.
+
+1571
+01:19:29,810 --> 01:19:34,560
+And everything we're going to study is here in the dynamic adjustment section.
+
+1572
+01:19:34,560 --> 01:19:37,640
+But do be aware that other approaches are possible.
+
+1573
+01:19:37,640 --> 01:19:41,390
+For example, if you rebuilt the internet using reservations,
+
+1574
+01:19:41,390 --> 01:19:43,950
+then maybe reservations is what you would do.
+
+1575
+01:19:43,950 --> 01:19:47,770
+But because congestion control was built on the modern internet,
+
+1576
+01:19:47,770 --> 01:19:49,830
+and we don't have reservations,
+
+1577
+01:19:49,830 --> 01:19:51,720
+and we don't have pricing models,
+
+1578
+01:19:51,720 --> 01:19:54,600
+we have to stick with dynamic adjustment.
+
+1579
+01:19:54,600 --> 01:19:57,430
+That is the best fit for the modern internet.
+
+1580
+01:20:01,310 --> 01:20:03,560
+Okay, so I guess next time if you come back,
+
+1581
+01:20:03,560 --> 01:20:07,350
+we get to dive into dynamic adjustment and see how it actually works.
+
+1582
+01:20:07,350 --> 01:20:09,390
+But that's a preview of congestion control.
+
+1583
+01:20:09,390 --> 01:20:11,570
+So we will see you next time.
+
+1584
+01:20:11,570 --> 01:20:12,850
+And good luck on your midterm.

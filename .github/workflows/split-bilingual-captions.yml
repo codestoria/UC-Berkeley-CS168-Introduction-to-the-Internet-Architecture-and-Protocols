@@ -1,0 +1,43 @@
+name: Split bilingual lecture captions
+
+on:
+  push:
+    paths:
+      - 'spring2025/captions/**/*.srt'
+      - '!spring2025/captions/**/*.en.srt'
+      - '!spring2025/captions/**/*.zh.srt'
+      - 'scripts/split_bilingual_srt.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: split-captions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  split-captions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Match Chinese terminal punctuation to English
+        run: python3 scripts/fix_chinese_punctuation.py spring2025/captions
+
+      - name: Generate English and Chinese SRT files
+        run: python3 scripts/split_bilingual_srt.py spring2025/captions
+
+      - name: Commit generated caption files
+        if: github.ref_type == 'branch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- spring2025/captions
+          if git diff --cached --quiet; then
+            echo "Generated captions are already up to date."
+            exit 0
+          fi
+          git commit -m "chore: regenerate split lecture captions"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
