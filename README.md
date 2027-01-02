@@ -41,4 +41,4 @@ Official course websites, textbooks, and open materials for UC Berkeley CS 168:
 
 ## 📌 Disclaimer
 
-This repository is for personal learning, note-taking, and code organization based on coursework from UC Berkeley CS 168 *Introduction to the Internet: Architecture and Protocols*. All original course materials, project specifications, textbook content, and problem sets remain the property of their respective creators — the CS 168 course staff and the University of California, Berkeley.
+This repository is for personal learning, note-taking, and code organization based on coursework from UC Berkeley CS 168: *Introduction to the Internet: Architecture and Protocols*. All original course materials, project specifications, textbook content, and problem sets remain the property of their respective creators — the CS 168 course staff and the University of California, Berkeley.
